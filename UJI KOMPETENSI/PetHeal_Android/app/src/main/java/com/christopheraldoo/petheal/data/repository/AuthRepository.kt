@@ -609,6 +609,38 @@ class AuthRepository @Inject constructor(
         }
     }
     
+    /**
+     * Simpan rekening tujuan refund. Endpoint profil yang sama dipakai agar
+     * tidak ada kontrak baru; server memvalidasi ketiga field sebagai satu
+     * kesatuan.
+     */
+    suspend fun updateRefundAccount(
+        bankName: String,
+        accountNumber: String,
+        accountHolder: String
+    ): Result<User> {
+        return try {
+            val response = apiService.updateProfile(
+                mapOf(
+                    "refund_bank_name" to bankName.trim(),
+                    "refund_account_number" to accountNumber.trim(),
+                    "refund_account_holder" to accountHolder.trim()
+                )
+            )
+            val user = response.body()?.data
+            if (response.isSuccessful && response.body()?.success == true && user != null) {
+                Result.Success(user)
+            } else {
+                Result.Error(
+                    response.body()?.message
+                        ?: "Rekening pengembalian dana gagal disimpan."
+                )
+            }
+        } catch (e: Exception) {
+            Result.Error(userFriendlyExceptionMessage(e))
+        }
+    }
+
     suspend fun updateProfile(name: String, phone: String?): Result<User> {
         return try {
             val response = apiService.updateProfile(

@@ -33,7 +33,8 @@ data class MedicalRecordsUiState(
     val currentPage: Int = 0,
     val lastPage: Int = 0,
     val totalRecords: Int = 0,
-    val hasMore: Boolean = false
+    val hasMore: Boolean = false,
+    val medicalRecordLockEnabled: Boolean? = null
 )
 
 data class MedicalRecordDetailUiState(
@@ -147,9 +148,17 @@ class MedicalRecordsViewModel @Inject constructor(
 
     fun loadRecords(forceRefresh: Boolean = false) {
         if (!forceRefresh && hasLoadedAllRecords && _listState.value.records.isNotEmpty()) {
+            viewModelScope.launch {
+                _listState.value = _listState.value.copy(
+                    medicalRecordLockEnabled = preferencesManager.medicalRecordLockEnabled.first()
+                )
+            }
             return
         }
         viewModelScope.launch {
+            _listState.value = _listState.value.copy(
+                medicalRecordLockEnabled = preferencesManager.medicalRecordLockEnabled.first()
+            )
             val hasCachedRecords = _listState.value.records.isNotEmpty()
             if (!hasCachedRecords || forceRefresh) {
                 _listState.value = _listState.value.copy(

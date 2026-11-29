@@ -473,4 +473,53 @@ class PetShopTest extends TestCase
 
         $this->assertSame(ProductOrder::STATUS_AWAITING_CONFIRMATION, $order->fresh()->status);
     }
+
+    public function test_order_detail_exposes_refund_transfer_proof_for_owner(): void
+    {
+        $order = $this->placePayAtClinicOrder();
+        $order->forceFill([
+            'payment_status' => ProductOrder::PAYMENT_REFUNDED,
+            'status' => ProductOrder::STATUS_REJECTED,
+        ])->save();
+
+        $payment = \App\Models\Payment::create([
+            'payment_code' => \App\Models\Payment::generatePaymentCode(),
+            'provider' => 'midtrans',
+            'payment_type' => \App\Models\Payment::TYPE_PET_SHOP,
+            'clinic_id' => $order->clinic_id,
+            'user_id' => $order->user_id,
+            'payable_type' => ProductOrder::class,
+            'payable_id' => $order->id,
+            'provider_order_id' => 'SHOP-REFUND-' . $order->order_number,
+            'environment' => 'sandbox',
+            'gross_amount' => (int) $order->total_amount,
+            'currency' => 'IDR',
+            'status' => \App\Models\Payment::STATUS_REFUNDED,
+        ]);
+
+        $refund = \App\Models\PaymentRefund::create([
+            'payment_id' => $payment->id,
+            'refund_code' => \App\Models\PaymentRefund::generateRefundCode(),
+            'amount' => (int) $order->total_amount,
+            'reason' => 'Pesanan ditolak klinik.',
+            'status' => \App\Models\PaymentRefund::STATUS_SUCCEEDED,
+            'processed_at' => now(),
+            'proof_path' => 'refund-proofs/petshop-qa.jpg',
+            'proof_type' => 'image',
+        ]);
+
+        $response = $this->apiAs($this->owner)
+            ->getJson('/api/pet-shop/orders/' . $order->id)
+            ->assertOk();
+
+        $response->assertJsonPath('data.refund_proofs.0.id', $refund->id)
+            ->assertJsonPath('data.refund_proofs.0.method', 'transfer')
+            ->assertJsonPath('data.refund_proofs.0.proof_type', 'image')
+            ->assertJsonPath('data.refund_proofs.0.reference', $refund->refund_code);
+
+        $proof = $response->json('data.refund_proofs.0');
+        $this->assertStringContainsString('/storage/refund-proofs/petshop-qa.jpg', $proof['proof_url']);
+        $this->assertArrayNotHasKey('proof_path', $proof);
+    }
+
 }

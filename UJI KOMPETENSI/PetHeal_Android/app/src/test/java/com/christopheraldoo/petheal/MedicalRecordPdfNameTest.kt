@@ -1,6 +1,7 @@
 package com.christopheraldoo.petheal
 
 import com.christopheraldoo.petheal.util.medicalRecordPdfFileName
+import com.christopheraldoo.petheal.util.vaccinationCertificateFileName
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -28,6 +29,18 @@ class MedicalRecordPdfNameTest {
         val second = medicalRecordPdfFileName(42, "Mochi QA", Date(60_000))
 
         assertNotEquals(first, second)
+    }
+
+    @Test
+    fun `vaccination certificate name is unique and readable`() {
+        val name = vaccinationCertificateFileName(9, "Mochi QA", Date(0))
+
+        assertTrue(name.startsWith("SertifikatVaksin-Mochi-QA-"))
+        assertTrue(name.endsWith(".pdf"))
+        assertNotEquals(
+            name,
+            vaccinationCertificateFileName(9, "Mochi QA", Date(60_000))
+        )
     }
 
     @Test

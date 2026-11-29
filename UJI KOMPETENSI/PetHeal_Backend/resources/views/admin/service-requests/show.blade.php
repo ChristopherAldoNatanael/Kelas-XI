@@ -42,6 +42,11 @@
                         <dt class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Pemilik</dt>
                         <dd class="text-sm font-medium text-slate-800 dark:text-slate-200">{{ $request->user->name ?? '—' }}</dd>
                         <dd class="text-xs text-slate-500 dark:text-slate-400">{{ $request->user->email ?? '' }}</dd>
+                        @if($request->createdBy)
+                            <dd class="mt-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                                Diajukan pengasuh: {{ $request->createdBy->name }}
+                            </dd>
+                        @endif
                     </div>
                     <div>
                         <dt class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Hewan</dt>

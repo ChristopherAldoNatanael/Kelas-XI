@@ -258,6 +258,36 @@ class PetRepository @Inject constructor(
         }
     }
 
+
+    /**
+     * Sertifikat vaksinasi satu klik. Server mengembalikan PDF; nama file
+     * dibuat ulang di perangkat agar tidak bergantung header Content-Disposition.
+     */
+    suspend fun downloadVaccinationCertificate(petId: Int): Result<ByteArray> {
+        return try {
+            val response = apiService.downloadVaccinationCertificate(petId)
+            if (response.isSuccessful) {
+                val bytes = response.body()?.bytes()
+                if (bytes != null && bytes.isNotEmpty()) {
+                    Result.Success(bytes)
+                } else {
+                    Result.Error("Sertifikat vaksinasi kosong. Coba lagi.")
+                }
+            } else {
+                logError("downloadVaccinationCertificate($petId)", response.code(), null)
+                val message = when (response.code()) {
+                    422 -> "Belum ada data vaksinasi untuk membuat sertifikat."
+                    404 -> "Data hewan tidak ditemukan."
+                    else -> "Sertifikat vaksinasi belum dapat diunduh."
+                }
+                Result.Error(message)
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "downloadVaccinationCertificate($petId) exception", e)
+            Result.Error(userFriendlyExceptionMessage(e))
+        }
+    }
+
     suspend fun addVaccination(
         petId: Int,
         vaccineName: String,

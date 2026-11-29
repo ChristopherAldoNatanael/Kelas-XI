@@ -7,6 +7,49 @@ Compose, dan `ApiService`. Bukan asumsi dari daftar fitur lama.
 Dokumen ini **tidak** mengklaim fitur yang sudah selesai sebagai gap. Untuk
 riwayat implementasi lihat `OWNER_FLOW_IMPLEMENTATION.md` dan `CAREGIVER.md`.
 
+
+---
+
+## 0. Status implementasi terbaru (29 November 2026, malam)
+
+Enam gap pertama **sudah dikerjakan dan diuji**. Jangan mengerjakannya ulang.
+Rincian fase 1 ada di `OWNER_GAPS_PHASE1.md`; fase 2 ada di
+`OWNER_GAPS_PHASE2.md`; chat dokter ada di `CHAT_DOKTER.md`.
+
+| # | Gap | Status |
+|---|---|---|
+| 1 | Rekening pengembalian dana di profil | ✅ Selesai |
+| 2 | Dialog batal booking berbayar menjelaskan refund | ✅ Selesai |
+| 3 | Pengasuh dapat membuat booking & permintaan layanan | ✅ Selesai (pemilik tetap pembayar) |
+| 4 | Notifikasi pengasuh saat rencana perawatan berubah | ✅ Selesai |
+| 5 | Pemilik dapat membatalkan permintaan layanan | ✅ Selesai |
+| 6 | Kirim ulang undangan pengasuh | ✅ Selesai |
+| 7 | Layar/notifikasi hasil lab | ✅ Selesai |
+| 8 | Satu invoice untuk beberapa hewan | ⏳ Belum (dilewati atas permintaan) |
+| 9 | Chat dokter real-time | ✅ Selesai |
+| 10 | Sertifikat vaksin sekali klik | ✅ Selesai |
+| 11 | Kunci biometrik rekam medis | ✅ Selesai |
+| 12 | Bukti refund Pet Shop | ✅ Selesai |
+
+### Aturan yang sudah final untuk gap 3
+
+- `bookings.user_id` dan `service_requests.user_id` tetap **pemilik hewan**.
+- `created_by_user_id` hanya mencatat pengasuh yang membuat transaksi.
+- Pengasuh **tidak** diarahkan ke layar pembayaran setelah membuat booking;
+  aplikasi membuka detail booking dan pemilik menerima notifikasi.
+- Refund, rekam medis, dan tagihan tetap milik pemilik.
+- Pengasuh dengan izin apa pun boleh membuat booking/permintaan untuk hewan
+  yang dibagikan; pembayaran tetap tugas pemilik.
+
+### Jangan diubah tanpa alasan
+
+- Jangan mengganti `user_id` menjadi pengasuh. Itu akan memindahkan tagihan,
+  refund, dan rekam medis ke orang yang salah.
+- Jangan mengaktifkan pembayaran Midtrans untuk pengasuh pada booking milik
+  pemilik tanpa keputusan produk baru.
+- Jangan menyembunyikan nominal dari pemilik; yang disembunyikan hanya dari
+  pengasuh.
+
 ---
 
 ## 1. Ringkasan

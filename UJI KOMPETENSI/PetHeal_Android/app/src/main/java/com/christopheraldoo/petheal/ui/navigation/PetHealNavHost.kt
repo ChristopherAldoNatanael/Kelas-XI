@@ -42,6 +42,9 @@ import com.christopheraldoo.petheal.ui.screens.booking.CreateBookingScreen
 import com.christopheraldoo.petheal.ui.screens.doctor.DoctorDetailScreen
 import com.christopheraldoo.petheal.ui.screens.doctor.DoctorsScreen
 import com.christopheraldoo.petheal.ui.screens.home.HomeScreen
+import com.christopheraldoo.petheal.ui.screens.chat.ChatConversationScreen
+import com.christopheraldoo.petheal.ui.screens.chat.ChatListScreen
+import com.christopheraldoo.petheal.ui.screens.lab.LabResultsScreen
 import com.christopheraldoo.petheal.ui.screens.medicalrecord.MedicalRecordDetailScreen
 import com.christopheraldoo.petheal.ui.screens.servicerequest.ServiceRequestsScreen
 import com.christopheraldoo.petheal.ui.screens.medicalrecord.MedicalRecordsScreen
@@ -629,10 +632,17 @@ fun PetHealNavHost(
                 doctorId = doctorId,
                 petId = petId,
                 onNavigateBack = { goBack() },
-                onBookingCreated = { bookingId, isDp, amount, methodsCsv ->
-                    // Navigate to payment screen with correct payment type and amount
-                    goTo(Screen.Payment.createRoute(bookingId, isDp, amount, methodsCsv = methodsCsv)) {
-                        popUpTo(Screen.CreateBooking.route) { inclusive = true }
+                onBookingCreated = { bookingId, isDp, amount, methodsCsv, isCaregiverBooking ->
+                    if (isCaregiverBooking) {
+                        // Pengasuh tidak boleh membayar tagihan milik pemilik.
+                        // Booking masuk ke detail; pemilik menerima notifikasi.
+                        goTo(Screen.BookingDetail.createRoute(bookingId)) {
+                            popUpTo(Screen.CreateBooking.route) { inclusive = true }
+                        }
+                    } else {
+                        goTo(Screen.Payment.createRoute(bookingId, isDp, amount, methodsCsv = methodsCsv)) {
+                            popUpTo(Screen.CreateBooking.route) { inclusive = true }
+                        }
                     }
                 },
                 medicalRecordId = sourceRecordId.takeIf { it > 0 },
@@ -671,11 +681,48 @@ fun PetHealNavHost(
                             petId = petId
                         )
                     )
+                },
+                onChatDoctor = { bookingId, doctorId, petId ->
+                    goTo(Screen.ChatConversation.createRoute(doctorId = doctorId, petId = petId, bookingId = bookingId))
                 }
             )
         }
 
         // Medical Record Screens
+        composable(Screen.Chats.route) {
+            ChatListScreen(
+                onNavigateBack = { goBack() },
+                onOpenConversation = { conversationId ->
+                    goTo(Screen.ChatConversation.createRoute(conversationId = conversationId))
+                }
+            )
+        }
+
+        composable(
+            route = Screen.ChatConversation.route,
+            arguments = listOf(
+                navArgument("conversationId") { type = NavType.IntType; defaultValue = 0 },
+                navArgument("doctorId") { type = NavType.IntType; defaultValue = 0 },
+                navArgument("petId") { type = NavType.IntType; defaultValue = 0 },
+                navArgument("bookingId") { type = NavType.IntType; defaultValue = 0 }
+            )
+        ) { entry ->
+            ChatConversationScreen(
+                conversationId = entry.arguments?.getInt("conversationId")?.takeIf { it > 0 },
+                doctorId = entry.arguments?.getInt("doctorId")?.takeIf { it > 0 },
+                petId = entry.arguments?.getInt("petId")?.takeIf { it > 0 },
+                bookingId = entry.arguments?.getInt("bookingId")?.takeIf { it > 0 },
+                onNavigateBack = { goBack() }
+            )
+        }
+
+        composable(Screen.LabResults.route) {
+            LabResultsScreen(
+                onNavigateBack = { goBack() },
+                onOpenMedicalRecords = { navigateTab(com.christopheraldoo.petheal.ui.components.PetHealTab.Records) }
+            )
+        }
+
         composable(Screen.MedicalRecords.route) {
             MedicalRecordsScreen(
                 onNavigateBack = { goBack() },
@@ -779,6 +826,8 @@ fun PetHealNavHost(
                 },
                 onNavigateToNotifications = { goTo(Screen.Notifications.route) },
                 onNavigateToServiceRequests = { goTo(Screen.ServiceRequests.createRoute()) },
+                onNavigateToLabResults = { goTo(Screen.LabResults.route) },
+                onNavigateToChats = { goTo(Screen.Chats.route) },
                 onNavigateToCaregivers = { goTo(Screen.CaregiverHub.route) },
                 onNavigateToPrivacy = { goTo(Screen.PrivacySecurity.route) },
                 onNavigateToHelp = { goTo(Screen.HelpSupport.route) },
@@ -800,6 +849,10 @@ fun PetHealNavHost(
                 onNavigateBack = { goBack() },
                 onOpenBooking = { bookingId -> goTo(Screen.BookingDetail.createRoute(bookingId)) },
                 onOpenMedicalRecord = { recordId -> goTo(Screen.MedicalRecordDetail.createRoute(recordId)) },
+                onOpenLabResults = { goTo(Screen.LabResults.route) },
+                onOpenChat = { conversationId ->
+                    goTo(Screen.ChatConversation.createRoute(conversationId = conversationId))
+                },
                 onOpenPet = { petId -> goTo(Screen.PetDetail.createRoute(petId)) },
                 onOpenDoctor = { doctorId -> goTo(Screen.DoctorDetail.createRoute(doctorId)) },
                 onOpenServiceRequest = { requestId ->

@@ -123,7 +123,7 @@ class PetShopOrderController extends Controller
             'clinic:id,name,slug,address,phone,email,logo_path,primary_color,latitude,longitude',
             'items',
             'statusHistories',
-            'payments',
+            'payments.refunds',
         ])
             ->where('user_id', $request->user()->id)
             ->find($id);
@@ -545,6 +545,24 @@ class PetShopOrderController extends Controller
                 'recorded_by' => $payment->metadata['recorded_by_name'] ?? null,
                 'paid_at' => $payment->paid_at?->toIso8601String(),
             ] : null;
+
+            // Bukti transfer refund hanya untuk pembeli yang berhak. Tidak ada
+            // proof_path/location disk yang dikirim ke aplikasi.
+            $payload['refund_proofs'] = $payment
+                ? $payment->refunds
+                    ->filter(fn ($refund) => $refund->status === \App\Models\PaymentRefund::STATUS_SUCCEEDED && filled($refund->proof_path))
+                    ->map(fn ($refund) => [
+                        'id' => $refund->id,
+                        'amount' => (int) $refund->amount,
+                        'method' => 'transfer',
+                        'method_label' => 'Transfer bank',
+                        'reference' => $refund->refund_code,
+                        'reason' => $refund->reason,
+                        'proof_url' => $refund->proofUrl(),
+                        'proof_type' => $refund->proof_type ?: 'image',
+                        'created_at' => $refund->processed_at?->toIso8601String() ?? $refund->created_at?->toIso8601String(),
+                    ])->values()->all()
+                : [];
 
             $payload['timeline'] = $order->statusHistories->map(fn ($history) => [
                 'from_status' => $history->from_status,

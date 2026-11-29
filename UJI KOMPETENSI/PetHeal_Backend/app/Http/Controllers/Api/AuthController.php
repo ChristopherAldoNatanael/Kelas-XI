@@ -559,6 +559,12 @@ class AuthController extends Controller
             'role'       => $user->role,
             'photo'      => $user->photo,
             'phone'      => $user->phone,
+            'refund_bank_name' => $user->refund_bank_name,
+            'refund_account_number' => $user->refund_account_number,
+            'refund_account_holder' => $user->refund_account_holder,
+            'refund_account_complete' => filled($user->refund_bank_name)
+                && filled($user->refund_account_number)
+                && filled($user->refund_account_holder),
             'firebase_uid' => $user->firebase_uid,
             'created_at' => $user->created_at,
             'updated_at' => $user->updated_at,
@@ -592,9 +598,32 @@ class AuthController extends Controller
             'name' => 'sometimes|string|max:255',
             'phone' => 'sometimes|nullable|string|max:20',
             'photo' => 'sometimes|nullable|string',
+            'refund_bank_name' => 'sometimes|nullable|string|max:100',
+            'refund_account_number' => 'sometimes|nullable|string|max:50',
+            'refund_account_holder' => 'sometimes|nullable|string|max:150',
+        ], [
+            'refund_bank_name.max' => 'Nama bank terlalu panjang.',
+            'refund_account_number.max' => 'Nomor rekening terlalu panjang.',
+            'refund_account_holder.max' => 'Nama pemilik rekening terlalu panjang.',
         ]);
 
         $user = $request->user();
+
+        $refundFields = ['refund_bank_name', 'refund_account_number', 'refund_account_holder'];
+        $touchesRefundAccount = collect($refundFields)->contains(fn ($field) => $request->has($field));
+        if ($touchesRefundAccount) {
+            $values = collect($refundFields)->mapWithKeys(
+                fn ($field) => [$field => trim((string) $request->input($field, $user->{$field}))]
+            );
+            $filledCount = $values->filter(fn ($value) => $value !== '')->count();
+
+            if ($filledCount > 0 && $filledCount < count($refundFields)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Lengkapi nama bank, nomor rekening, dan nama pemilik rekening.',
+                ], 422);
+            }
+        }
 
         if ($request->has('name')) {
             $user->name = $request->input('name');
@@ -608,6 +637,12 @@ class AuthController extends Controller
             $user->photo = $request->input('photo');
         }
 
+        foreach ($refundFields as $field) {
+            if ($request->has($field)) {
+                $user->{$field} = trim((string) $request->input($field)) ?: null;
+            }
+        }
+
         $user->save();
 
         $data = [
@@ -617,6 +652,12 @@ class AuthController extends Controller
             'role'       => $user->role,
             'photo'      => $user->photo,
             'phone'      => $user->phone,
+            'refund_bank_name' => $user->refund_bank_name,
+            'refund_account_number' => $user->refund_account_number,
+            'refund_account_holder' => $user->refund_account_holder,
+            'refund_account_complete' => filled($user->refund_bank_name)
+                && filled($user->refund_account_number)
+                && filled($user->refund_account_holder),
             'firebase_uid' => $user->firebase_uid,
             'created_at' => $user->created_at,
             'updated_at' => $user->updated_at,

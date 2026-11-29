@@ -315,16 +315,27 @@
                                         <p class="mt-1 text-[11px] text-slate-500">{{ $refund->note }}</p>
                                     @endif
 
+                                    @if($refund->proof_path)
+                                        <a href="{{ $refund->proofUrl() }}" target="_blank" rel="noopener"
+                                           class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-300">
+                                            Lihat bukti transfer
+                                        </a>
+                                    @endif
+
                                     @if(in_array($refund->status, ['requested','pending'], true))
-                                        <form method="POST" action="{{ route('admin.pet-shop.refunds.confirm', $refund) }}" class="mt-2 flex flex-col gap-2 sm:flex-row">
+                                        <form method="POST" action="{{ route('admin.pet-shop.refunds.confirm', $refund) }}"
+                                              enctype="multipart/form-data" class="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                                             @csrf
                                             <input name="note" class="admin-input flex-1 !py-1.5 !text-xs" placeholder="{{ __('petshop.refund_note') }}">
                                             <select name="result" class="admin-input !py-1.5 !text-xs sm:w-40">
                                                 <option value="succeeded">{{ __('petshop.refund_succeeded') }}</option>
                                                 <option value="failed">{{ __('petshop.refund_failed') }}</option>
                                             </select>
+                                            <input type="file" name="proof" accept="image/jpeg,image/png,image/webp,application/pdf"
+                                                   class="block w-full text-[11px] text-slate-500 file:mr-2 file:rounded-lg file:border-0 file:bg-slate-100 file:px-2 file:py-1.5 file:text-[11px] file:font-semibold file:text-slate-700 dark:file:bg-slate-800 dark:file:text-slate-200 sm:w-auto">
                                             <button type="submit" class="admin-btn-secondary !px-3 !py-1.5 !text-[11px]">{{ __('petshop.confirm_refund') }}</button>
                                         </form>
+                                        <p class="mt-1 text-[10px] text-slate-500">Unggah bukti transfer (JPG/PNG/PDF, maks. 5 MB) agar pembeli dapat melihatnya di aplikasi.</p>
                                     @endif
                                 </div>
                             @endforeach

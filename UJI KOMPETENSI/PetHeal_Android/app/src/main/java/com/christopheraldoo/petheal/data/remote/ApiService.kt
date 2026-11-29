@@ -135,6 +135,10 @@ interface ApiService {
     @GET("pets/{petId}/vaccinations")
     suspend fun getVaccinations(@Path("petId") petId: Int): Response<VaccinationsResponse>
 
+    @Streaming
+    @GET("pets/{petId}/vaccination-certificate")
+    suspend fun downloadVaccinationCertificate(@Path("petId") petId: Int): Response<ResponseBody>
+
     @POST("pets/{petId}/vaccinations")
     suspend fun addVaccination(
         @Path("petId") petId: Int,
@@ -318,6 +322,12 @@ interface ApiService {
         @Body body: Map<String, String>
     ): Response<ServiceRequestResponse>
 
+    @POST("service-requests/{id}/cancel")
+    suspend fun cancelServiceRequest(
+        @Path("id") id: Int,
+        @Body body: Map<String, String>
+    ): Response<ServiceRequestResponse>
+
     @POST("service-requests/{id}/reject")
     suspend fun rejectServiceRequest(
         @Path("id") id: Int,
@@ -336,6 +346,9 @@ interface ApiService {
     suspend fun getMedicalRecordSummaries(
         @Query("page") page: Int = 1
     ): Response<MedicalRecordsResponse>
+
+    @GET("lab-results")
+    suspend fun getLabResults(): Response<LabResultsResponse>
 
     @GET("medical-records")
     suspend fun getMedicalRecords(
@@ -386,6 +399,12 @@ interface ApiService {
         @Path("petId") petId: Int,
         @Path("id") id: Int,
         @Body request: CaregiverPermissionRequest
+    ): Response<CaregiverActionResponse>
+
+    @POST("pets/{petId}/caregivers/{id}/resend")
+    suspend fun resendCaregiverInvitation(
+        @Path("petId") petId: Int,
+        @Path("id") id: Int
     ): Response<CaregiverActionResponse>
 
     @DELETE("pets/{petId}/caregivers/{id}")
@@ -559,4 +578,31 @@ interface ApiService {
     @Streaming
     @GET("pet-shop/orders/{id}/pickup-pass/qr")
     suspend fun getPetShopPickupPassQr(@Path("id") id: Int): Response<ResponseBody>
+
+    // ============= CHAT DOKTER =============
+    @GET("chat/conversations")
+    suspend fun getChatConversations(): Response<ChatConversationsResponse>
+
+    @POST("chat/conversations")
+    suspend fun startChatConversation(@Body request: ChatStartRequest): Response<ChatConversationResponse>
+
+    @GET("chat/conversations/{id}/messages")
+    suspend fun getChatMessages(
+        @Path("id") id: Int,
+        @Query("after_id") afterId: Int? = null
+    ): Response<ChatMessagesResponse>
+
+    @POST("chat/conversations/{id}/messages")
+    suspend fun sendChatMessage(
+        @Path("id") id: Int,
+        @Body request: ChatSendRequest
+    ): Response<ChatMessageResponse>
+
+    @GET("chat/conversations/{id}/poll")
+    suspend fun pollChatMessages(
+        @Path("id") id: Int,
+        @Query("after_id") afterId: Int
+    ): Response<ChatPollResponse>
+
+
 }

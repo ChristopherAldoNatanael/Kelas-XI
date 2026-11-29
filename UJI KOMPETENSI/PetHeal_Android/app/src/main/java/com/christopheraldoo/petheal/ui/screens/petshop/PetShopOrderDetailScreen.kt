@@ -77,6 +77,7 @@ import com.christopheraldoo.petheal.ui.theme.OnBackground
 import com.christopheraldoo.petheal.ui.theme.Outline
 import com.christopheraldoo.petheal.ui.theme.PetHealRadius
 import com.christopheraldoo.petheal.ui.theme.Primary
+import com.christopheraldoo.petheal.ui.screens.booking.RefundProofCard
 import com.christopheraldoo.petheal.ui.theme.PrimaryLight
 import com.christopheraldoo.petheal.ui.theme.Surface
 import com.christopheraldoo.petheal.ui.theme.SurfaceMuted
@@ -276,6 +277,10 @@ fun PetShopOrderDetailScreen(
 
                     item { ShopSectionTitle("Pembayaran") }
                     item { PaymentCard(order) }
+
+                    if (order.refundProofs.isNotEmpty()) {
+                        item { RefundProofCard(order.refundProofs) }
+                    }
 
                     if (order.receiptAvailable) {
                         item {

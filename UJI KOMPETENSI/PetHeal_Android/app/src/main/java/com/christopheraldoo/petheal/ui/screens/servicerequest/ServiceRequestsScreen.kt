@@ -208,6 +208,7 @@ fun ServiceRequestsScreen(
                 actionInProgressId = state.actionInProgressId,
                 onAccept = viewModel::acceptOffer,
                 onReject = viewModel::rejectOffer,
+                onCancel = { id, reason -> viewModel.cancelRequest(id, reason) },
                 onOpenBooking = onNavigateToBooking,
                 isUploadingAttachment = state.isUploadingAttachment,
                 attachmentMessage = state.attachmentMessage,
@@ -389,6 +390,7 @@ private fun ServiceRequestDetail(
     actionInProgressId: Int?,
     onAccept: (Int, String?) -> Unit,
     onReject: (Int, String?) -> Unit,
+    onCancel: (Int, String?) -> Unit = { _, _ -> },
     onOpenBooking: (Int) -> Unit,
     isUploadingAttachment: Boolean = false,
     attachmentMessage: String? = null,
@@ -398,6 +400,7 @@ private fun ServiceRequestDetail(
 ) {
     var confirmAccept by remember { mutableStateOf(false) }
     var confirmReject by remember { mutableStateOf(false) }
+    var confirmCancel by remember { mutableStateOf(false) }
     val busy = actionInProgressId != null
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -606,6 +609,21 @@ private fun ServiceRequestDetail(
             item { LoadingBlock("Memuat detail…") }
         }
 
+        if (request.canCancel && request.id != null) {
+            item {
+                OutlinedButton(
+                    onClick = { confirmCancel = true },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth().height(46.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, Error.copy(alpha = 0.45f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Error)
+                ) {
+                    Text("Batalkan permintaan", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                }
+            }
+        }
+
         if (request.canRespond && request.id != null) {
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
@@ -672,6 +690,30 @@ private fun ServiceRequestDetail(
             },
             dismissButton = {
                 TextButton(onClick = { confirmAccept = false }) { Text("Batal", color = Brand.textSecondary) }
+            }
+        )
+    }
+
+    if (confirmCancel && request.id != null) {
+        AlertDialog(
+            onDismissRequest = { confirmCancel = false },
+            title = { Text("Batalkan permintaan?") },
+            text = {
+                Text(
+                    "Permintaan ini akan ditutup dan tidak lagi ditinjau klinik. " +
+                        "Riwayat tetap tersimpan dan Anda dapat membuat permintaan baru kapan saja."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmCancel = false
+                    onCancel(request.id, null)
+                }) { Text("Batalkan", color = Error, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmCancel = false }) {
+                    Text("Tutup", color = Brand.textSecondary)
+                }
             }
         )
     }

@@ -18,6 +18,7 @@ class Booking extends Model
 
     protected $fillable = [
         'user_id',
+        'created_by_user_id',
         'pet_id',
         'doctor_id',
         'service_id',
@@ -126,6 +127,15 @@ class Booking extends Model
     /**
      * Get the clinic this booking belongs to
      */
+    /**
+     * Pengasuh yang membuat transaksi, bila berbeda dari pemilik hewan.
+     * Hanya untuk tampilan internal; tidak masuk serializer Android.
+     */
+    public function createdBy()
+    {
+        return $this->belongsTo(User::class, 'created_by_user_id');
+    }
+
     public function clinic()
     {
         return $this->belongsTo(Clinic::class);

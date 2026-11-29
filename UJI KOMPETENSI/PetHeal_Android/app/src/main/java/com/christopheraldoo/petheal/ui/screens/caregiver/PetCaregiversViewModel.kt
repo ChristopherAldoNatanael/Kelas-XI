@@ -115,6 +115,23 @@ class PetCaregiversViewModel @Inject constructor(
         }
     }
 
+    fun resend(petId: Int, id: Int) {
+        if (_state.value.isSubmitting) return
+        viewModelScope.launch {
+            _state.update { it.copy(isSubmitting = true, message = null, error = null) }
+            when (val result = repository.resend(petId, id)) {
+                is Result.Success -> {
+                    _state.update { it.copy(isSubmitting = false, message = "Undangan dikirim ulang.") }
+                    load(petId)
+                }
+                is Result.Error -> _state.update {
+                    it.copy(isSubmitting = false, error = result.message)
+                }
+                else -> _state.update { it.copy(isSubmitting = false) }
+            }
+        }
+    }
+
     fun revoke(petId: Int, id: Int) {
         viewModelScope.launch {
             _state.update { it.copy(isSubmitting = true, message = null) }

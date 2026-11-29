@@ -8,6 +8,7 @@ use App\Models\Booking;
 use App\Models\Doctor;
 use App\Models\MedicalRecord;
 use App\Models\Payment;
+use App\Models\Pet;
 use App\Models\PaymentMethod;
 use App\Models\Service;
 use App\Support\PetAccess;
@@ -268,7 +269,10 @@ class BookingController extends Controller
 
         $doctorRule = Rule::exists('doctors', 'id')->where('is_active', true);
         $serviceRule = Rule::exists('services', 'id')->where('is_active', true);
-        $petRule = Rule::exists('pets', 'id')->where('user_id', $user->id);
+        // Pengasuh boleh membuat booking untuk hewan yang dibagikan. Pemilik
+        // hewan tetap menjadi `user_id` (pembayaran, refund, rekam medis).
+        $accessiblePetIds = PetAccess::accessiblePetIds($user);
+        $petRule = Rule::exists('pets', 'id')->whereIn('id', $accessiblePetIds);
         if ($userClinicId) {
             $doctorRule->where('clinic_id', $userClinicId);
             $serviceRule->where('clinic_id', $userClinicId);
@@ -290,8 +294,8 @@ class BookingController extends Controller
             'payment_method_id' => 'nullable|exists:payment_methods,id',
         ]);
 
-        // Verify pet belongs to user
-        $pet = $request->user()->pets()->find($request->input('pet_id'));
+        // Verifikasi akses hewan: pemilik atau pengasuh aktif.
+        $pet = Pet::whereIn('id', $accessiblePetIds)->find($request->input('pet_id'));
         if (!$pet) {
             return response()->json([
                 'success' => false,
@@ -429,7 +433,12 @@ class BookingController extends Controller
                 ->value('name');
         }
 
-        $booking = DB::transaction(function () use ($request, $paymentType, $totalAmount, $dpAmount, $paidAmount, $remainingAmount, $paymentStatus, $doctor, $paymentMethodName) {
+        $petOwnerId = (int) $pet->user_id;
+        $createdByUserId = (int) $request->user()->id === $petOwnerId
+            ? null
+            : (int) $request->user()->id;
+
+        $booking = DB::transaction(function () use ($request, $paymentType, $totalAmount, $dpAmount, $paidAmount, $remainingAmount, $paymentStatus, $doctor, $paymentMethodName, $petOwnerId, $createdByUserId) {
             // Double-book check scoped within the same clinic
             $existingBooking = Booking::where('doctor_id', $request->input('doctor_id'))
                 ->where('clinic_id', $doctor->clinic_id)
@@ -444,7 +453,8 @@ class BookingController extends Controller
             }
 
             return Booking::create([
-                'user_id' => $request->user()->id,
+                'user_id' => $petOwnerId,
+                'created_by_user_id' => $createdByUserId,
                 'pet_id' => $request->input('pet_id'),
                 'doctor_id' => $request->input('doctor_id'),
                 'service_id' => $request->input('service_id'),
@@ -479,7 +489,7 @@ class BookingController extends Controller
 
         // Send notification (booking_date is now a plain string via accessor)
         $this->fcmService->sendBookingStatusUpdate(
-            $request->user()->id,
+            (int) $booking->user_id,
             $pet->name,
             'pending',
             $booking->booking_date,

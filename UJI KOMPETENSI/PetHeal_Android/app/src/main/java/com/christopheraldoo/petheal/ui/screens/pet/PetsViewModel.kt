@@ -40,6 +40,7 @@ data class PetDetailUiState(
     val careSummary: CareSummaryData? = null,
     val isLoading: Boolean = false,
     val isHealthActionLoading: Boolean = false,
+    val certificateBytes: ByteArray? = null,
     val error: String? = null,
     val healthMessage: String? = null,
     val isDeleted: Boolean = false
@@ -322,6 +323,35 @@ class PetsViewModel @Inject constructor(
                 else -> Unit
             }
         }
+    }
+
+    /**
+     * Unduh sertifikat vaksin. Byte disimpan di state agar layar yang menyimpan
+     * ke Downloads; ViewModel tidak memegang Context.
+     */
+    fun downloadVaccinationCertificate(petId: Int) {
+        if (_detailState.value.isHealthActionLoading) return
+        viewModelScope.launch {
+            _detailState.value = _detailState.value.copy(
+                isHealthActionLoading = true,
+                healthMessage = null
+            )
+            when (val result = petRepository.downloadVaccinationCertificate(petId)) {
+                is Result.Success -> _detailState.value = _detailState.value.copy(
+                    isHealthActionLoading = false,
+                    certificateBytes = result.data
+                )
+                is Result.Error -> _detailState.value = _detailState.value.copy(
+                    isHealthActionLoading = false,
+                    healthMessage = result.message
+                )
+                Result.Loading -> Unit
+            }
+        }
+    }
+
+    fun consumeVaccinationCertificate() {
+        _detailState.value = _detailState.value.copy(certificateBytes = null)
     }
 
     fun deleteVaccination(petId: Int, vaccinationId: Int) {

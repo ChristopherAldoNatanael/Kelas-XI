@@ -106,6 +106,10 @@ class ServiceRequestRepository @Inject constructor(
         return respond(id, note) { apiService.acceptServiceRequest(id, it) }
     }
 
+    suspend fun cancelRequest(id: Int, reason: String?): Result<ServiceRequest> {
+        return respond(id, reason) { apiService.cancelServiceRequest(id, it) }
+    }
+
     suspend fun rejectOffer(id: Int, note: String?): Result<ServiceRequest> {
         return respond(id, note) { apiService.rejectServiceRequest(id, it) }
     }

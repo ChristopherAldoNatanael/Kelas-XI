@@ -121,6 +121,22 @@ sealed class Screen(val route: String) {
 
     // ── Medical Records ─────────────────────────────────────────────────────
     object MedicalRecords      : Screen("medical-records")
+    object LabResults          : Screen("lab-results")
+
+    // ── Chat dokter ─────────────────────────────────────────────────────────
+    object Chats : Screen("chats")
+    object ChatConversation : Screen("chats/{conversationId}?doctorId={doctorId}&petId={petId}&bookingId={bookingId}") {
+        /**
+         * conversationId = 0 berarti mulai percakapan baru dari booking.
+         * doctorId/petId/bookingId hanya dipakai saat memulai baru.
+         */
+        fun createRoute(
+            conversationId: Int = 0,
+            doctorId: Int? = null,
+            petId: Int? = null,
+            bookingId: Int? = null
+        ): String = "chats/$conversationId?doctorId=${doctorId ?: 0}&petId=${petId ?: 0}&bookingId=${bookingId ?: 0}"
+    }
     object MedicalRecordDetail : Screen("medical-records/{recordId}") {
         fun createRoute(recordId: Int) = "medical-records/$recordId"
     }    // ── Profile ─────────────────────────────────────────────────────────────

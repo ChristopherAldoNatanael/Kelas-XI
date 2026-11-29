@@ -27,6 +27,9 @@ class User extends Authenticatable
         'password',
         'role',
         'phone',
+        'refund_bank_name',
+        'refund_account_number',
+        'refund_account_holder',
         'photo',
         'clinic_id',
         'email_verified_at',
@@ -106,6 +109,12 @@ class User extends Authenticatable
     /**
      * Get user's bookings
      */
+    /** Percakapan sebagai pemilik hewan (bukan sebagai dokter). */
+    public function chatConversations()
+    {
+        return $this->hasMany(ChatConversation::class, 'owner_id');
+    }
+
     public function bookings()
     {
         return $this->hasMany(Booking::class);

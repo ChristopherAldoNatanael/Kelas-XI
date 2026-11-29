@@ -5,8 +5,38 @@ Cakupan: 43 file diubah, 21 file baru, 1 file dihapus.
 Catatan: alur **bayar di tempat** sudah masuk commit `b092765`, jadi tidak dihitung
 dalam 65 perubahan ini.
 
-Dokumen rujukan: `docs/testing/OWNER_FLOW_IMPLEMENTATION.md` dan
-`docs/testing/CAREGIVER.md`.
+Dokumen rujukan: `docs/testing/OWNER_FLOW_IMPLEMENTATION.md`,
+`docs/testing/CAREGIVER.md`, `docs/testing/OWNER_GAPS_PHASE1.md`, `docs/testing/OWNER_GAPS_PHASE2.md`, dan
+`docs/testing/CHAT_DOKTER.md`.
+
+Pemeriksaan tambahan untuk gap pemilik fase 1:
+
+- Profil → **Rekening pengembalian dana**: simpan 3 kolom sekaligus; isi
+  sebagian harus ditolak.
+- Booking berbayar → **Batalkan**: panel nominal refund muncul.
+- Akun pengasuh → buat booking untuk hewan yang dibagikan: setelah dibuat,
+  aplikasi membuka detail (bukan pembayaran), pemilik menerima notifikasi.
+- Akun pengasuh → buat permintaan layanan; pemilik melihatnya di daftar.
+- Permintaan layanan → **Batalkan permintaan** sebelum menjadi booking.
+- Akses Keluarga → undangan pending → **Kirim ulang**.
+- Profil → **Hasil laboratorium**: hanya hasil terverifikasi yang tampil;
+  nilai rendah/tinggi berlabel teks.
+- Profil hewan → Vaksinasi → **Sertifikat**: PDF tersimpan dan notifikasi
+  Buka/Bagikan muncul.
+- Privasi & Keamanan → **Kunci rekam medis**: buka tab Rekam Medis, muncul
+  permintaan sidik jari/PIN; daftar tidak terlihat sebelum berhasil.
+- Pet Shop → pesanan dengan refund → detail menampilkan **Bukti transfer dari
+  klinik**; gambar bisa dipratinjau, PDF terbuka di penampil perangkat.
+- Booking → Detail → **Chat dokter di aplikasi**: kirim pesan, lalu balas dari
+  portal dokter web **Pesan Pemilik**; pesan harus muncul di Android tanpa
+  reload.
+- Profil → **Pesan dokter**: daftar percakapan, jumlah belum dibaca, dan riwayat
+  tetap ada setelah aplikasi ditutup.
+- Akun pemilik lain tidak boleh membuka percakapan lewat URL langsung.
+- Chat list Android menampilkan foto profil dokter; chat list web menampilkan
+  foto pemilik.
+- Setelah dokter membuka percakapan, pesan terakhir pemilik berubah menjadi
+  **✓✓ Dibaca · jam** tanpa reload.
 
 ---
 

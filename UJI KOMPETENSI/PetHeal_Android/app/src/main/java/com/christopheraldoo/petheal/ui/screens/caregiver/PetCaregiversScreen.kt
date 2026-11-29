@@ -200,6 +200,7 @@ fun PetCaregiversScreen(
                     PendingRow(
                         link = link,
                         isBusy = state.isSubmitting,
+                        onResend = { link.id?.let { viewModel.resend(petId, it) } },
                         onRevoke = { revokeTarget = link }
                     )
                 }
@@ -613,6 +614,7 @@ private fun CaregiverRow(
 private fun PendingRow(
     link: PetCaregiverLink,
     isBusy: Boolean,
+    onResend: () -> Unit,
     onRevoke: () -> Unit
 ) {
     Surface(
@@ -639,6 +641,9 @@ private fun PendingRow(
                     fontSize = 10.5.sp,
                     color = TextSecondary
                 )
+            }
+            TextButton(onClick = onResend, enabled = !isBusy) {
+                Text("Kirim ulang", color = Brand.primaryDeep, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
             }
             TextButton(onClick = onRevoke, enabled = !isBusy) {
                 Text("Batalkan", color = Error, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)

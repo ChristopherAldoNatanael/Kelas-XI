@@ -25,6 +25,10 @@ data class ProfileUiState(
     // Upload foto profil via badge kamera.
     val isUploadingPhoto: Boolean = false,
     val photoMessage: String? = null,
+    // Rekening pengembalian dana (refund transfer).
+    val isSavingRefundAccount: Boolean = false,
+    val refundAccountMessage: String? = null,
+    val refundAccountError: String? = null,
     // OTP konfirmasi email: hapus akun & ganti email.
     val deleteOtp: OtpFlowState = OtpFlowState(),
     val emailOtp: OtpFlowState = OtpFlowState(),
@@ -133,6 +137,54 @@ class ProfileViewModel @Inject constructor(
 
     fun onPhoneChange(value: String) {
         _editState.value = _editState.value.copy(phone = value, error = null)
+    }
+
+    fun clearRefundAccountNotice() {
+        _profileState.value = _profileState.value.copy(
+            refundAccountMessage = null,
+            refundAccountError = null
+        )
+    }
+
+    fun saveRefundAccount(bankName: String, accountNumber: String, accountHolder: String) {
+        val bank = bankName.trim()
+        val number = accountNumber.trim()
+        val holder = accountHolder.trim()
+
+        if (bank.isEmpty() || number.isEmpty() || holder.isEmpty()) {
+            _profileState.value = _profileState.value.copy(
+                refundAccountError = "Lengkapi nama bank, nomor rekening, dan nama pemilik rekening.",
+                refundAccountMessage = null
+            )
+            return
+        }
+
+        viewModelScope.launch {
+            _profileState.value = _profileState.value.copy(
+                isSavingRefundAccount = true,
+                refundAccountError = null,
+                refundAccountMessage = null
+            )
+            when (val result = authRepository.updateRefundAccount(bank, number, holder)) {
+                is Result.Success -> {
+                    _profileState.value = _profileState.value.copy(
+                        isSavingRefundAccount = false,
+                        user = result.data,
+                        refundAccountMessage = "Rekening pengembalian dana tersimpan.",
+                        refundAccountError = null
+                    )
+                }
+                is Result.Error -> {
+                    _profileState.value = _profileState.value.copy(
+                        isSavingRefundAccount = false,
+                        refundAccountError = result.message
+                    )
+                }
+                else -> {
+                    _profileState.value = _profileState.value.copy(isSavingRefundAccount = false)
+                }
+            }
+        }
     }
 
     fun updateProfile() {

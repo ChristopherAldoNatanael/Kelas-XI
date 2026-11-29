@@ -70,6 +70,7 @@ class ServiceRequest extends Model
     protected $fillable = [
         'code',
         'user_id',
+        'created_by_user_id',
         'pet_id',
         'clinic_id',
         'doctor_id',
@@ -121,6 +122,15 @@ class ServiceRequest extends Model
     public function pet()
     {
         return $this->belongsTo(Pet::class);
+    }
+
+    /**
+     * Pengasuh yang membuat transaksi, bila berbeda dari pemilik hewan.
+     * Hanya untuk tampilan internal; tidak masuk serializer Android.
+     */
+    public function createdBy()
+    {
+        return $this->belongsTo(User::class, 'created_by_user_id');
     }
 
     public function clinic()

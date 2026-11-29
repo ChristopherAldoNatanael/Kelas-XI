@@ -89,6 +89,7 @@ class NotificationController extends Controller
             'caregiver_id' => isset($data['caregiver_id']) ? (int) $data['caregiver_id'] : null,
             'pet_id' => isset($data['pet_id']) ? (int) $data['pet_id'] : null,
             'doctor_id' => isset($data['doctor_id']) ? (int) $data['doctor_id'] : null,
+            'conversation_id' => isset($data['conversation_id']) ? (int) $data['conversation_id'] : null,
             'timestamp' => ($notification->created_at?->timestamp ?? now()->timestamp) * 1000,
             'is_read' => $notification->read_at !== null,
         ];

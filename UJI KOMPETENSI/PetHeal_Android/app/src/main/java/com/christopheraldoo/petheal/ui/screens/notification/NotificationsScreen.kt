@@ -36,9 +36,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.Biotech
+import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.FamilyRestroom
+import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.ShoppingBag
 import androidx.compose.material.icons.filled.SupportAgent
@@ -94,6 +97,8 @@ fun NotificationsScreen(
     onNavigateBack: () -> Unit,
     onOpenBooking: (Int) -> Unit = {},
     onOpenMedicalRecord: (Int) -> Unit = {},
+    onOpenLabResults: () -> Unit = {},
+    onOpenChat: (Int) -> Unit = {},
     onOpenPet: (Int) -> Unit = {},
     onOpenDoctor: (Int) -> Unit = {},
     onOpenServiceRequest: (Int) -> Unit = {},
@@ -249,7 +254,13 @@ fun NotificationsScreen(
                             val target: (() -> Unit)? = when {
                                 serviceRequestId != null -> ({ onOpenServiceRequest(serviceRequestId) })
                                 petShopOrderId != null -> ({ onOpenPetShopOrder(petShopOrderId) })
+                                notif.type == "caregiver_care_plan" && petId != null ->
+                                    ({ onOpenPet(petId) })
                                 notif.type.startsWith("caregiver") -> ({ onOpenCaregivers() })
+                                notif.type == "lab_result_ready" -> ({ onOpenLabResults() })
+                                notif.type == "chat_message" && notif.conversationId != null -> ({
+                                    onOpenChat(notif.conversationId!!)
+                                })
                                 recordId != null -> ({ onOpenMedicalRecord(recordId) })
                                 bookingId != null -> ({ onOpenBooking(bookingId) })
                                 petId != null -> ({ onOpenPet(petId) })
@@ -418,7 +429,10 @@ private fun notificationIcon(type: String): ImageVector = when (type) {
     "service_request" -> Icons.Filled.SupportAgent
     "pet_shop_order" -> Icons.Filled.ShoppingBag
     "medical_record_ready" -> Icons.Filled.EventAvailable
+    "lab_result_ready" -> Icons.Filled.Biotech
+    "chat_message" -> Icons.Filled.Chat
     "caregiver_invitation", "caregiver_update" -> Icons.Filled.FamilyRestroom
+    "caregiver_care_plan" -> Icons.Filled.HealthAndSafety
     else -> Icons.Filled.Notifications
 }
 
@@ -429,7 +443,10 @@ private fun notificationIconBg(type: String): Color = when (type) {
     "service_request" -> InfoSoft
     "pet_shop_order" -> PrimaryLight
     "medical_record_ready" -> PrimaryLight
-    "caregiver_invitation", "caregiver_update" -> PrimaryLight
+    "lab_result_ready" -> InfoSoft
+    "chat_message" -> PrimaryLight
+    "caregiver_invitation", "caregiver_update" -> Primary
+    "caregiver_care_plan" -> PrimaryLight
     else -> Color.White
 }
 
@@ -440,6 +457,8 @@ private fun notificationIconTint(type: String): Color = when (type) {
     "service_request" -> Info
     "pet_shop_order" -> Primary
     "medical_record_ready" -> Primary
+    "lab_result_ready" -> Info
+    "chat_message" -> Primary
     "caregiver_invitation", "caregiver_update" -> Primary
     else -> TextSecondary
 }

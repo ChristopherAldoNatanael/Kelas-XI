@@ -36,13 +36,14 @@ fun OptimizedAsyncImage(
     placeholder: Painter? = null,
     error: Painter? = null,
     colorFilter: ColorFilter? = null,
+    crossfade: Boolean = true,
     onError: ((AsyncImagePainter.State.Error) -> Unit)? = null
 ) {
     AsyncImage(
         model = ImageRequest.Builder(LocalContext.current)
             .data(model)
             .size(sizePx) // ✅ Resize BEFORE decode → huge memory savings!
-            .crossfade(true)
+            .crossfade(crossfade)
             .build(),
         contentDescription = contentDescription,
         modifier = modifier,
@@ -74,7 +75,8 @@ fun ThumbnailImage(
         sizePx = 100, // Thumbnail: 100px
         contentScale = contentScale,
         placeholder = placeholder,
-        error = error
+        error = error,
+        crossfade = false
     )
 }
 

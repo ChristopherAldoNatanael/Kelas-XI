@@ -11,6 +11,10 @@ data class User(
     val role: String? = null,
     val phone: String? = null,
     val photo: String? = null,
+    @SerializedName("refund_bank_name") val refundBankName: String? = null,
+    @SerializedName("refund_account_number") val refundAccountNumber: String? = null,
+    @SerializedName("refund_account_holder") val refundAccountHolder: String? = null,
+    @SerializedName("refund_account_complete") val refundAccountComplete: Boolean = false,
     // PHASE 7: backend binds every user to one clinic (userResponse includes it).
     val clinic: ClinicRef? = null,
     @SerializedName("created_at") val createdAt: String? = null,
@@ -957,6 +961,7 @@ data class AppNotification(
     @SerializedName("caregiver_id") val caregiverId: Int? = null,
     @SerializedName("pet_id") val petId: Int? = null,
     @SerializedName("doctor_id") val doctorId: Int? = null,
+    @SerializedName("conversation_id") val conversationId: Int? = null,
     val timestamp: Long,        // epoch-ms
     @SerializedName("is_read") val isRead: Boolean = false
 )
@@ -1115,6 +1120,7 @@ data class ServiceRequest(
     val attachments: List<ServiceRequestAttachment> = emptyList(),
     val offer: ServiceRequestOffer? = null,
     @SerializedName("can_respond") val canRespond: Boolean = false,
+    @SerializedName("can_cancel") val canCancel: Boolean = false,
     @SerializedName("doctor_recommendation") val doctorRecommendation: String? = null,
     @SerializedName("doctor_notes") val doctorNotes: String? = null,
     @SerializedName("admin_notes") val adminNotes: String? = null,
@@ -1160,4 +1166,53 @@ data class ServiceRequestCreateRequest(
     @SerializedName("preferred_time") val preferredTime: String? = null,
     @SerializedName("medical_record_id") val medicalRecordId: Int? = null,
     @SerializedName("doctor_id") val doctorId: Int? = null
+)
+
+// ── Hasil laboratorium (pemilik) ─────────────────────────────────────────
+// Hanya hasil yang sudah diverifikasi dokter yang dikirim server. Model ini
+// sengaja tidak membawa harga, diagnosis, atau data internal laboratorium.
+
+data class LabResultItem(
+    val id: Int? = null,
+    @SerializedName("test_name") val testName: String? = null,
+    val parameter: String? = null,
+    val value: String? = null,
+    val unit: String? = null,
+    @SerializedName("reference_range") val referenceRange: String? = null,
+    val flag: String? = null,
+    val status: String? = null,
+    @SerializedName("resulted_at") val resultedAt: String? = null,
+    @SerializedName("verified_at") val verifiedAt: String? = null,
+    val notes: String? = null
+)
+
+data class LabResultPetRef(
+    val id: Int? = null,
+    val name: String? = null,
+    val species: String? = null
+)
+
+data class LabResultClinicRef(
+    val id: Int? = null,
+    val name: String? = null
+)
+
+data class LabResultOrder(
+    @SerializedName("order_id") val orderId: Int? = null,
+    @SerializedName("record_id") val recordId: Int? = null,
+    @SerializedName("record_number") val recordNumber: String? = null,
+    @SerializedName("visit_date") val visitDate: String? = null,
+    val pet: LabResultPetRef? = null,
+    val clinic: LabResultClinicRef? = null,
+    @SerializedName("doctor_name") val doctorName: String? = null,
+    @SerializedName("ordered_at") val orderedAt: String? = null,
+    @SerializedName("verified_at") val verifiedAt: String? = null,
+    val priority: String? = null,
+    @SerializedName("has_abnormal") val hasAbnormal: Boolean = false,
+    val items: List<LabResultItem> = emptyList()
+)
+
+data class LabResultsResponse(
+    val success: Boolean,
+    val data: List<LabResultOrder>? = null
 )

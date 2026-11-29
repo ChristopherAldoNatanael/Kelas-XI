@@ -157,7 +157,9 @@ data class PetShopOrder(
     @SerializedName("picked_up_at") val pickedUpAt: String? = null,
     val timeline: List<PetShopTimelineEntry> = emptyList(),
     /** Ringkasan baris pembayaran terakhir; null bila belum ada pembayaran. */
-    val payment: PetShopOrderPayment? = null
+    val payment: PetShopOrderPayment? = null,
+    /** Bukti transfer refund; hanya diisi pada detail pesanan milik pembeli. */
+    @SerializedName("refund_proofs") val refundProofs: List<RefundProof> = emptyList()
 ) {
     val isOnline: Boolean get() = paymentMethod == METHOD_ONLINE
     val isPaid: Boolean get() = paymentStatus == PAYMENT_PAID

@@ -84,6 +84,8 @@ fun ProfileScreen(
     onLogout: () -> Unit,
     onNavigateToNotifications: () -> Unit,
     onNavigateToServiceRequests: () -> Unit = {},
+    onNavigateToChats: () -> Unit = {},
+    onNavigateToLabResults: () -> Unit = {},
     onNavigateToCaregivers: () -> Unit = {},
     onNavigateToPrivacy: () -> Unit,
     onNavigateToHelp: () -> Unit,
@@ -105,6 +107,7 @@ fun ProfileScreen(
     // (batas backend 4096KB) → upload otomatis.
     val context = LocalContext.current
     var showPhotoSheet by remember { mutableStateOf(false) }
+    var showRefundAccountDialog by remember { mutableStateOf(false) }
     var pendingLaunch by remember { mutableStateOf<String?>(null) } // "camera" | "gallery"
     var previewPhotoUri by remember { mutableStateOf<Uri?>(null) }
     var isProcessingPhoto by remember { mutableStateOf(false) }
@@ -469,6 +472,26 @@ fun ProfileScreen(
         )
     }
 
+    if (showRefundAccountDialog) {
+        RefundAccountDialog(
+            bankName = state.user?.refundBankName.orEmpty(),
+            accountNumber = state.user?.refundAccountNumber.orEmpty(),
+            accountHolder = state.user?.refundAccountHolder.orEmpty(),
+            isSaving = state.isSavingRefundAccount,
+            error = state.refundAccountError,
+            message = state.refundAccountMessage,
+            onDismiss = {
+                if (!state.isSavingRefundAccount) {
+                    showRefundAccountDialog = false
+                    viewModel.clearRefundAccountNotice()
+                }
+            },
+            onSave = { bank, number, holder ->
+                viewModel.saveRefundAccount(bank, number, holder)
+            }
+        )
+    }
+
     // ── Photo source sheet (gaya sama seperti form hewan) ───────────────
     if (showPhotoSheet) {
         ProfilePhotoSheet(
@@ -694,9 +717,30 @@ fun ProfileScreen(
                     )
                     Divider(color = BorderDark, thickness = 0.5.dp)
                     ProfileActionRow(
+                        icon = Icons.Outlined.Chat,
+                        label = "Pesan dokter",
+                        subtitle = "Percakapan dengan dokter klinik",
+                        onClick = onNavigateToChats
+                    )
+                    Divider(color = BorderDark, thickness = 0.5.dp)
+                    ProfileActionRow(
                         icon = Icons.Outlined.SupportAgent,
                         label = "Permintaan Layanan",
                         onClick = onNavigateToServiceRequests
+                    )
+                    Divider(color = BorderDark, thickness = 0.5.dp)
+                    ProfileActionRow(
+                        icon = Icons.Outlined.Biotech,
+                        label = "Hasil laboratorium",
+                        subtitle = "Hasil pemeriksaan yang sudah diverifikasi dokter",
+                        onClick = onNavigateToLabResults
+                    )
+                    Divider(color = BorderDark, thickness = 0.5.dp)
+                    ProfileActionRow(
+                        icon = Icons.Outlined.AccountBalance,
+                        label = "Rekening pengembalian dana",
+                        subtitle = refundAccountSummary(state.user),
+                        onClick = { showRefundAccountDialog = true }
                     )
                     Divider(color = BorderDark, thickness = 0.5.dp)
                     ProfileActionRow(
@@ -1285,6 +1329,7 @@ private fun ProfileInfoRow(
 private fun ProfileActionRow(
     icon: ImageVector,
     label: String,
+    subtitle: String? = null,
     onClick: () -> Unit
 ) {
     Row(
@@ -1304,7 +1349,12 @@ private fun ProfileActionRow(
             Icon(icon, contentDescription = null, tint = Primary, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.width(12.dp))
-        Text(label, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            subtitle?.takeIf { it.isNotBlank() }?.let {
+                Text(it, color = TextSecDark, fontSize = 11.sp, maxLines = 1)
+            }
+        }
         Icon(
             imageVector = Icons.Filled.ChevronRight,
             contentDescription = null,
@@ -1458,4 +1508,112 @@ private fun ProfilePhotoSheet(
             }
         }
     }
+}
+
+
+/** Ringkasan singkat tanpa menampilkan nomor rekening penuh. */
+private fun refundAccountSummary(user: com.christopheraldoo.petheal.data.model.User?): String {
+    val bank = user?.refundBankName?.takeIf { it.isNotBlank() }
+    val number = user?.refundAccountNumber?.takeIf { it.isNotBlank() }
+    if (bank == null || number == null) {
+        return "Belum diatur · diperlukan untuk refund transfer"
+    }
+    val masked = if (number.length > 4) "•••• " + number.takeLast(4) else number
+    return "$bank · $masked"
+}
+
+@Composable
+private fun RefundAccountDialog(
+    bankName: String,
+    accountNumber: String,
+    accountHolder: String,
+    isSaving: Boolean,
+    error: String?,
+    message: String?,
+    onDismiss: () -> Unit,
+    onSave: (String, String, String) -> Unit
+) {
+    var bank by remember { mutableStateOf(bankName) }
+    var number by remember { mutableStateOf(accountNumber) }
+    var holder by remember { mutableStateOf(accountHolder) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("Rekening pengembalian dana", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(
+                    "Dipakai klinik saat mengembalikan pembayaran melalui transfer bank.",
+                    fontSize = 11.sp,
+                    lineHeight = 16.sp,
+                    color = TextSecDark
+                )
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = bank,
+                    onValueChange = { bank = it.take(100) },
+                    label = { Text("Nama bank") },
+                    placeholder = { Text("mis. BCA / Mandiri") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = number,
+                    onValueChange = { number = it.filter { ch -> ch.isDigit() }.take(50) },
+                    label = { Text("Nomor rekening") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = holder,
+                    onValueChange = { holder = it.take(150) },
+                    label = { Text("Nama pemilik rekening") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                error?.let {
+                    Text(it, fontSize = 11.sp, lineHeight = 15.sp, color = Error)
+                }
+                message?.let {
+                    Text(it, fontSize = 11.sp, lineHeight = 15.sp, color = SuccessDeep)
+                }
+                Text(
+                    "Pastikan nama pemilik rekening sama dengan nama pasien agar refund tidak tertahan.",
+                    fontSize = 10.5.sp,
+                    lineHeight = 15.sp,
+                    color = TextSecDark
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(bank, number, holder) },
+                enabled = !isSaving,
+                colors = ButtonDefaults.buttonColors(containerColor = Primary)
+            ) {
+                if (isSaving) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        color = Color.White,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text("Simpan", fontWeight = FontWeight.Bold)
+                }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isSaving) {
+                Text("Tutup", color = TextSecDark)
+            }
+        }
+    )
 }

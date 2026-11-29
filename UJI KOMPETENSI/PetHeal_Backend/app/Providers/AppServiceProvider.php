@@ -77,6 +77,11 @@ class AppServiceProvider extends ServiceProvider
         });
         
         // Configure rate limiters
+        // Stream chat: satu koneksi bisa berumur 25 detik lalu menyambung ulang.
+        RateLimiter::for('chat-stream', function (Request $request) {
+            return Limit::perMinute(120)->by($request->ip());
+        });
+
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());
         });

@@ -42,6 +42,8 @@ class PetCaregiverTest extends TestCase
         $this->mock(FCMService::class, function ($mock) {
             $mock->shouldReceive('sendCaregiverInvitation')->andReturn(true);
             $mock->shouldReceive('sendCaregiverUpdate')->andReturn(true);
+            $mock->shouldReceive('sendBookingStatusUpdate')->andReturn(true);
+            $mock->shouldReceive('sendServiceRequestEvent')->andReturn(true);
         });
 
         $this->owner = $this->user('Pemilik ' . $suffix, 'owner-' . $suffix . '@test.local');
@@ -289,4 +291,77 @@ class PetCaregiverTest extends TestCase
 
         $this->invite()->assertStatus(422);
     }
+
+    public function test_caregiver_can_create_booking_and_service_request_for_shared_pet(): void
+    {
+        $this->acceptInvitation();
+
+        $bookingDate = now()->next('Monday')->toDateString();
+
+        $booking = $this->api($this->caregiver)->postJson('/api/bookings', [
+            'pet_id' => $this->pet->id,
+            'doctor_id' => $this->doctor->id,
+            'service_id' => $this->service->id,
+            'booking_date' => $bookingDate,
+            'booking_time' => '09:00',
+            'payment_type' => 'full',
+            'clinic_slug' => $this->clinic->slug,
+        ]);
+
+        $booking->assertCreated();
+        $bookingId = $booking->json('data.id');
+        $this->assertNotNull($bookingId);
+
+        $this->assertDatabaseHas('bookings', [
+            'id' => $bookingId,
+            'user_id' => $this->owner->id,
+            'created_by_user_id' => $this->caregiver->id,
+            'pet_id' => $this->pet->id,
+        ]);
+
+        $request = $this->api($this->caregiver)->postJson('/api/service-requests', [
+            'clinic_id' => $this->clinic->id,
+            'pet_id' => $this->pet->id,
+            'need_type' => 'consultation',
+            'complaint' => 'Mochi perlu kontrol lanjutan setelah obat habis.',
+        ]);
+
+        $request->assertCreated();
+        $requestId = $request->json('data.id');
+        $this->assertNotNull($requestId);
+
+        $this->assertDatabaseHas('service_requests', [
+            'id' => $requestId,
+            'user_id' => $this->owner->id,
+            'created_by_user_id' => $this->caregiver->id,
+            'pet_id' => $this->pet->id,
+        ]);
+
+        $this->api($this->caregiver)->getJson('/api/service-requests')
+            ->assertOk()
+            ->assertJsonFragment(['id' => $requestId]);
+    }
+
+
+    public function test_owner_can_resend_pending_invitation(): void
+    {
+        $this->invite()->assertCreated();
+
+        $link = PetCaregiver::where('pet_id', $this->pet->id)
+            ->where('user_id', $this->caregiver->id)
+            ->firstOrFail();
+
+        $link->forceFill(['expires_at' => now()->addDay()])->save();
+
+        $this->api($this->owner)
+            ->postJson('/api/pets/' . $this->pet->id . '/caregivers/' . $link->id . '/resend')
+            ->assertOk();
+
+        $link->refresh();
+        $this->assertTrue(
+            $link->expires_at->greaterThan(now()->addDays(10)),
+            'Kirim ulang harus memperpanjang masa berlaku undangan.'
+        );
+    }
+
 }

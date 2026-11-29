@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.christopheraldoo.petheal.data.local.PreferencesManager
+import com.christopheraldoo.petheal.util.BiometricLock
 import com.christopheraldoo.petheal.ui.theme.Error
 import com.christopheraldoo.petheal.ui.theme.Primary
 import com.christopheraldoo.petheal.ui.theme.SuccessDeep
@@ -309,6 +311,43 @@ fun PrivacySecurityScreen(
                     modifier = Modifier.padding(start = 40.dp, end = 4.dp, bottom = 4.dp)
                 )
                 Divider(color = secondaryColor.copy(alpha = 0.2f))
+                val biometricAvailable = remember { BiometricLock.canAuthenticate(context) }
+                SettingsActionRow(
+                    icon = Icons.Default.Fingerprint,
+                    label = "Kunci rekam medis",
+                    showChevron = false,
+                    onClick = {
+                        if (!biometricAvailable) {
+                            Toast.makeText(
+                                context,
+                                "Atur sidik jari atau PIN layar kunci terlebih dahulu di pengaturan Android.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        } else {
+                            viewModel.setMedicalRecordLockEnabled(!uiState.medicalRecordLockEnabled)
+                        }
+                    },
+                    trailing = {
+                        Switch(
+                            checked = uiState.medicalRecordLockEnabled,
+                            onCheckedChange = null,
+                            enabled = biometricAvailable,
+                            colors = SwitchDefaults.colors(checkedTrackColor = Primary)
+                        )
+                    }
+                )
+                Text(
+                    if (biometricAvailable) {
+                        "Minta sidik jari atau PIN perangkat setiap membuka rekam medis. Data rekam medis tetap tidak disimpan di perangkat."
+                    } else {
+                        "Belum ada sidik jari atau PIN layar kunci di perangkat ini. Atur dulu di pengaturan Android."
+                    },
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    color = secondaryColor,
+                    modifier = Modifier.padding(start = 40.dp, end = 4.dp, bottom = 4.dp)
+                )
+                Divider(color = secondaryColor.copy(alpha = 0.2f))
                 SettingsActionRow(
                     icon = Icons.Default.SwitchLeft,
                     // Label jujur: layar ini menjelaskan izin lalu membawa
@@ -341,7 +380,7 @@ fun PrivacySecurityScreen(
                     }
                     Text("Hanya pengaturan yang benar-benar aktif yang ditampilkan di sini.", color = textColor, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "Biometric sign-in dan autentikasi dua langkah disembunyikan sampai benar-benar memiliki perlindungan akun yang nyata. Ini menjaga layar tetap jujur dan menghindari UI yang terlihat siap tetapi tidak melakukan apa-apa.",
+                        "Kunci rekam medis memakai sidik jari atau PIN perangkat. Login biometrik dan autentikasi dua langkah belum tersedia karena belum ada perlindungan akun yang nyata di server.",
                         color = secondaryColor,
                         fontSize = 13.sp,
                         lineHeight = 20.sp,

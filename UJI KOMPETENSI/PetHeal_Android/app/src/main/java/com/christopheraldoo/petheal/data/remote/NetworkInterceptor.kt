@@ -39,6 +39,16 @@ class NetworkInterceptor @Inject constructor(
 
     private val cacheReadyLatch = CountDownLatch(1)
 
+    init {
+        // Cold start: pakai salinan SharedPreferences yang ditulis saat login /
+        // pilih klinik. Ini menghapus tunggu DataStore pada permintaan pertama.
+        if (preferencesManager.hasSessionSnapshot()) {
+            cachedToken = preferencesManager.cachedSessionTokenNow()
+            cachedClinicSlug = preferencesManager.cachedClinicSlugNow()
+            markCacheReady()
+        }
+    }
+
     /** Menjaga agar alur "sesi berakhir" hanya berjalan sekali per sesi. */
     private val sessionExpiredEmitted = AtomicBoolean(false)
 

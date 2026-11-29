@@ -20,8 +20,10 @@ use Illuminate\Support\Str;
  */
 class LabOrderService
 {
-    public function __construct(private readonly LabReferenceService $references)
-    {
+    public function __construct(
+        private readonly LabReferenceService $references,
+        private readonly FCMService $fcm
+    ) {
     }
 
     public function create(MedicalRecord $record, array $data, User $actor): LabOrder
@@ -363,7 +365,29 @@ class LabOrderService
             'verified_at' => now(),
         ])->save();
 
-        return $result->refresh();
+        $result->refresh();
+
+        // Beri tahu pemilik hewan, bukan pengasuh. Hasil laboratorium adalah
+        // bagian rekam medis yang tidak dibagikan ke pengasuh.
+        try {
+            $record = $result->record()->with(['pet:id,user_id,name', 'clinic:id'])->first();
+            if ($record?->pet?->user_id) {
+                $this->fcm->sendLabResultReady(
+                    (int) $record->pet->user_id,
+                    (string) ($record->pet->name ?? 'hewan'),
+                    (int) $result->medical_record_id,
+                    $result->lab_order_id ? (int) $result->lab_order_id : null,
+                    (int) $result->clinic_id
+                );
+            }
+        } catch (\Throwable $e) {
+            \Log::warning('Gagal mengirim notifikasi hasil laboratorium', [
+                'lab_result_id' => $result->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        return $result;
     }
 
     public function correctResult(

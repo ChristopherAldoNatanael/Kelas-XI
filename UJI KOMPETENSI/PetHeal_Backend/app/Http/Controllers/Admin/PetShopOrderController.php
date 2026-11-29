@@ -11,6 +11,7 @@ use App\Services\PickupPassService;
 use App\Services\ProductOrderService;
 use App\Services\ReceiptService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -195,6 +196,7 @@ class PetShopOrderController extends Controller
         $validated = $request->validate([
             'result' => 'required|in:succeeded,failed',
             'note' => 'nullable|string|max:255',
+            'proof' => 'nullable|file|mimes:jpg,jpeg,png,webp,pdf|max:5120',
         ]);
 
         $this->payments->confirmRefund(
@@ -203,6 +205,20 @@ class PetShopOrderController extends Controller
             $validated['note'] ?? null,
             $request->user()
         );
+
+        // Bukti transfer hanya bermakna untuk refund yang berhasil. Simpan
+        // setelah status dikonfirmasi agar tidak ada bukti menggantung pada
+        // refund yang gagal.
+        if ($validated['result'] === 'succeeded' && $request->hasFile('proof')) {
+            $file = $request->file('proof');
+            $path = $file->store('refund-proofs', 'public');
+            $extension = strtolower($file->getClientOriginalExtension());
+
+            $refund->refresh()->forceFill([
+                'proof_path' => $path,
+                'proof_type' => $extension === 'pdf' ? 'pdf' : 'image',
+            ])->save();
+        }
 
         return back()->with('success', __('petshop.refund_updated'));
     }

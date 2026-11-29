@@ -1611,6 +1611,7 @@ fun BookingDetailScreen(
     onNavigateToMedicalRecord: ((Int) -> Unit)? = null,
     onNavigateToMedicalExtraPayment: ((Int, Int, Double) -> Unit)? = null,
     onBookReplacement: ((clinicSlug: String?, petId: Int?) -> Unit)? = null,
+    onChatDoctor: ((bookingId: Int, doctorId: Int, petId: Int) -> Unit)? = null,
     viewModel: BookingViewModel = hiltViewModel()
 ) {
     val state by viewModel.detailState.collectAsStateLifecycleAware()
@@ -1637,6 +1638,7 @@ fun BookingDetailScreen(
         }
     }
     var cancelReason by remember { mutableStateOf("") }
+    val cancelPaidAmount = (state.booking?.paidAmount ?: 0.0)
     val focusManager = LocalFocusManager.current
 
     // Jangan tutup dialog sebelum request benar-benar sukses. Kalau API
@@ -1652,6 +1654,32 @@ fun BookingDetailScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Yakin ingin membatalkan janji temu ini?")
+                    if (cancelPaidAmount > 0.0) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = WarningSoft,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    "Booking ini sudah dibayar ${formatRupiah(cancelPaidAmount)}.",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = WarningText
+                                )
+                                Text(
+                                    "Setelah dibatalkan, klinik akan memproses pengembalian dana. " +
+                                        "Pastikan rekening pengembalian dana sudah diisi di Profil.",
+                                    fontSize = 10.5.sp,
+                                    lineHeight = 15.sp,
+                                    color = WarningText.copy(alpha = 0.92f)
+                                )
+                            }
+                        }
+                    }
                     OutlinedTextField(
                         value = cancelReason,
                         onValueChange = { cancelReason = it },
@@ -2395,6 +2423,29 @@ fun BookingDetailScreen(
                         Spacer(Modifier.height(12.dp))
                     }
 
+                    // Chat dokter in-app. Berbeda dari WhatsApp klinik: pesan
+                    // tersimpan di riwayat klinik dan dokter membalas dari portal.
+                    val chatDoctorId = booking?.doctor?.id
+                    val chatPetId = booking?.pet?.id
+                    if (chatDoctorId != null && chatPetId != null && onChatDoctor != null) {
+                        OutlinedButton(
+                            onClick = { onChatDoctor(bookingId, chatDoctorId, chatPetId) },
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, Brand.primary.copy(alpha = 0.45f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Brand.primaryDeep)
+                        ) {
+                            Icon(Icons.Filled.Forum, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(7.dp))
+                            Text(
+                                "Chat dokter di aplikasi",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 12.sp
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
+
                     // Kontak klinik dari detail booking: kebutuhan hari-H yang
                     // paling sering (terlambat, tanya lokasi, konfirmasi).
                     if (booking?.status?.lowercase() in listOf("pending", "confirmed") &&
@@ -2852,7 +2903,7 @@ fun CreateBookingScreen(
     doctorId: Int,
     petId: Int,
     onNavigateBack: () -> Unit,
-    onBookingCreated: (Int, Boolean, Double, String) -> Unit,  // (bookingId, isDp, amount, midtransMethodsCsv)
+    onBookingCreated: (Int, Boolean, Double, String, Boolean) -> Unit,  // (bookingId, isDp, amount, midtransMethodsCsv, isCaregiver)
     medicalRecordId: Int? = null,
     onRequestOtherService: (clinicSlug: String?, petId: Int?) -> Unit = { _, _ -> },
     viewModel: BookingViewModel = hiltViewModel()
@@ -2882,8 +2933,11 @@ fun CreateBookingScreen(
             // metode tersebut. "" = daftar lengkap (perilaku lama).
             val methodsCsv = state.selectedPaymentMethod?.toMidtransCodes()?.joinToString(",").orEmpty()
             Log.d("CreateBooking", "Booking created: id=$createdId, isDp=$isDp, amount=$amount, methods=$methodsCsv")
+            val isCaregiverBooking = state.pets
+                .firstOrNull { it.id == state.selectedPetId }
+                ?.isCaregiver == true
             viewModel.clearCreateState()
-            onBookingCreated(createdId, isDp, amount, methodsCsv)
+            onBookingCreated(createdId, isDp, amount, methodsCsv, isCaregiverBooking)
         }
     }
 

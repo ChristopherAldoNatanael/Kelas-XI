@@ -393,6 +393,35 @@ class ServiceRequestsViewModel @Inject constructor(
         }
     }
 
+    fun cancelRequest(id: Int, reason: String? = null) {
+        if (_state.value.actionInProgressId != null) return
+
+        viewModelScope.launch {
+            _state.value = _state.value.copy(
+                actionInProgressId = id,
+                actionMessage = null,
+                actionError = null
+            )
+
+            when (val result = repository.cancelRequest(id, reason)) {
+                is Result.Success -> {
+                    val updated = result.data
+                    _state.value = _state.value.copy(
+                        actionInProgressId = null,
+                        detail = if (_state.value.detail?.id == updated.id) updated else _state.value.detail,
+                        requests = _state.value.requests.map { if (it.id == updated.id) updated else it },
+                        actionMessage = "Permintaan layanan dibatalkan."
+                    )
+                }
+                is Result.Error -> _state.value = _state.value.copy(
+                    actionInProgressId = null,
+                    actionError = result.message
+                )
+                else -> _state.value = _state.value.copy(actionInProgressId = null)
+            }
+        }
+    }
+
     fun clearMessages() {
         _state.value = _state.value.copy(
             submitMessage = null,

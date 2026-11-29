@@ -48,6 +48,11 @@ class Pet extends Model
     /**
      * Get bookings for this pet
      */
+    public function chatConversations()
+    {
+        return $this->hasMany(ChatConversation::class, 'pet_id');
+    }
+
     public function bookings()
     {
         return $this->hasMany(Booking::class);

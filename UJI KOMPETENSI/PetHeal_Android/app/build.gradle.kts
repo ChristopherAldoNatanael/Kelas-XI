@@ -132,6 +132,7 @@ dependencies {
     // "memanaskan" JIT sendiri (penyebab layar terasa patah-patah di build debug).
     implementation("androidx.profileinstaller:profileinstaller:1.3.1")
     implementation("androidx.appcompat:appcompat:1.6.1")
+    implementation("androidx.biometric:biometric:1.1.0")
     implementation("com.google.android.material:material:1.10.0")
     implementation("androidx.activity:activity-compose:1.8.1")
 

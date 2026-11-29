@@ -745,6 +745,64 @@ class FCMService
      * Izin dikirim di payload agar aplikasi dapat menampilkan konsekuensinya
      * sebelum pengguna menekan Setujui. Tidak ada data medis di notifikasi.
      */
+
+    /**
+     * Hasil laboratorium sudah diverifikasi dokter.
+     *
+     * Tidak ada nilai atau diagnosis di notifikasi; pemilik membuka layar
+     * hasil laboratorium untuk melihat detail dan rentang rujukan.
+     */
+
+    /**
+     * Pesan baru dari dokter ke pemilik.
+     *
+     * Isi pesan sengaja tidak dimasukkan ke notifikasi agar layar kunci tidak
+     * membocorkan percakapan medis. Aplikasi membuka ruang chat yang tepat.
+     */
+    public function sendChatMessage(
+        int $userId,
+        int $conversationId,
+        string $petName,
+        string $doctorName,
+        string $preview
+    ): bool {
+        return $this->sendToUser(
+            $userId,
+            'Pesan baru dari dokter',
+            "{$doctorName} membalas pesan tentang {$petName}.",
+            [
+                'type' => 'chat_message',
+                'category' => 'chat',
+                'conversation_id' => $conversationId,
+                'pet_name' => $petName,
+                'doctor_name' => $doctorName,
+                'preview' => mb_substr($preview, 0, 80),
+            ]
+        );
+    }
+
+    public function sendLabResultReady(
+        int $userId,
+        string $petName,
+        int $recordId,
+        ?int $orderId = null,
+        ?int $clinicId = null
+    ): bool {
+        return $this->sendToUser(
+            $userId,
+            'Hasil laboratorium siap',
+            "Hasil pemeriksaan laboratorium {$petName} sudah diverifikasi dokter.",
+            [
+                'type' => 'lab_result_ready',
+                'category' => 'lab',
+                'medical_record_id' => $recordId,
+                'lab_order_id' => $orderId,
+                'pet_name' => $petName,
+                'clinic_id' => $clinicId,
+            ]
+        );
+    }
+
     public function sendCaregiverInvitation(PetCaregiver $link): bool
     {
         $petName = $link->pet?->name ?? 'hewan';
@@ -758,6 +816,29 @@ class FCMService
             'pet_name' => $petName,
             'status' => (string) $link->status,
             'permission' => (string) $link->permission,
+        ], 'petheal_notifications');
+    }
+
+    /**
+     * Panduan perawatan berubah untuk pengasuh.
+     *
+     * Sengaja tidak memuat diagnosis atau isi rekam medis; pengasuh hanya
+     * diberi tahu bahwa daftar obat/jadwal kontrol perlu dibuka ulang.
+     */
+    public function sendCaregiverCarePlanUpdated(
+        int $userId,
+        int $petId,
+        string $petName,
+        int $recordId,
+        ?int $clinicId
+    ): bool {
+        return $this->sendToUser($userId, 'Panduan perawatan diperbarui', "Panduan perawatan {$petName} sudah diperbarui. Buka profil hewan untuk melihat obat dan jadwal kontrol.", [
+            'type' => 'caregiver_care_plan',
+            'category' => 'caregiver',
+            'medical_record_id' => $recordId,
+            'pet_id' => $petId,
+            'pet_name' => $petName,
+            'clinic_id' => $clinicId,
         ], 'petheal_notifications');
     }
 

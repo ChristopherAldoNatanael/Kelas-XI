@@ -90,6 +90,20 @@ class CaregiverRepository @Inject constructor(
         }
     }
 
+    suspend fun resend(petId: Int, id: Int): Result<Unit> {
+        return try {
+            val response = apiService.resendCaregiverInvitation(petId, id)
+            if (response.isSuccessful && response.body()?.success == true) {
+                Result.Success(Unit)
+            } else {
+                Result.Error(response.errorMessage("Undangan gagal dikirim ulang."))
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "resend($petId,$id)", e)
+            Result.Error(userFriendlyExceptionMessage(e))
+        }
+    }
+
     suspend fun revoke(petId: Int, id: Int): Result<Unit> {
         return try {
             val response = apiService.revokePetCaregiver(petId, id)

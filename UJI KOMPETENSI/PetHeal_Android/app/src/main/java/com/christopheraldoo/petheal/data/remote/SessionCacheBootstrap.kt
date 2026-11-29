@@ -35,6 +35,7 @@ class SessionCacheBootstrap @Inject constructor(
                 .collect { (token, slug) ->
                     networkInterceptor.updateToken(token)
                     networkInterceptor.updateClinicSlug(slug)
+                    preferencesManager.updateSessionSnapshot(token, slug)
                 }
         }
     }

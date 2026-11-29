@@ -38,6 +38,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Article
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -95,6 +97,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -134,6 +137,7 @@ import com.christopheraldoo.petheal.util.formatDateSafe
 import com.christopheraldoo.petheal.util.formatRupiah
 import com.christopheraldoo.petheal.util.formatRupiahCompact
 import com.christopheraldoo.petheal.util.MedicalRecordPdfResult
+import com.christopheraldoo.petheal.util.BiometricLock
 import com.christopheraldoo.petheal.util.saveOrOpenMedicalRecordPdf
 import com.christopheraldoo.petheal.util.saveOrOpenPdf
 import com.christopheraldoo.petheal.util.speciesLabelOf
@@ -155,9 +159,40 @@ fun MedicalRecordsScreen(
     viewModel: MedicalRecordsViewModel = hiltViewModel()
 ) {
     val state by viewModel.listState.collectAsStateLifecycleAware()
+    val context = LocalContext.current
+    val activity = context as? FragmentActivity
+    var medicalRecordsUnlocked by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.loadRecords()
+    }
+
+    LaunchedEffect(state.medicalRecordLockEnabled) {
+        if (state.medicalRecordLockEnabled == true && !medicalRecordsUnlocked) {
+            BiometricLock.prompt(
+                activity = activity,
+                onSuccess = { medicalRecordsUnlocked = true },
+                onFailed = { medicalRecordsUnlocked = false }
+            )
+        }
+    }
+
+    if (state.medicalRecordLockEnabled == null) {
+        MedicalRecordSkeletonList()
+        return
+    }
+
+    if (state.medicalRecordLockEnabled == true && !medicalRecordsUnlocked) {
+        MedicalRecordsLocked(
+            onUnlock = {
+                BiometricLock.prompt(
+                    activity = activity,
+                    onSuccess = { medicalRecordsUnlocked = true },
+                    onFailed = { medicalRecordsUnlocked = false }
+                )
+            }
+        )
+        return
     }
 
     Surface(
@@ -2793,4 +2828,60 @@ private fun OwnerPrivacyRequestDialog(
             }
         }
     )
+}
+
+/**
+ * Tirai kunci rekam medis. Bukan sekadar dialog: daftar rekam medis tidak
+ * dirender sama sekali sebelum autentikasi berhasil, sehingga tidak ada data
+ * yang sempat terlihat di belakang dialog.
+ */
+@Composable
+private fun MedicalRecordsLocked(onUnlock: () -> Unit) {
+    Surface(modifier = Modifier.fillMaxSize(), color = Brand.page) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 32.dp),
+            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .background(Primary.copy(alpha = 0.10f), RoundedCornerShape(24.dp)),
+                contentAlignment = androidx.compose.ui.Alignment.Center
+            ) {
+                Icon(
+                    Icons.Filled.Lock,
+                    contentDescription = null,
+                    tint = Primary,
+                    modifier = Modifier.size(34.dp)
+                )
+            }
+            Text(
+                "Rekam medis terkunci",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = OnBackground,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 18.dp)
+            )
+            Text(
+                "Buka dengan sidik jari atau PIN perangkat untuk melihat rekam medis hewan.",
+                fontSize = 13.sp,
+                lineHeight = 20.sp,
+                color = TextSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+            Button(
+                onClick = onUnlock,
+                modifier = Modifier.padding(top = 20.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Primary)
+            ) {
+                Icon(Icons.Filled.Fingerprint, contentDescription = null, modifier = Modifier.size(18.dp))
+                Text("Buka kunci", modifier = Modifier.padding(start = 8.dp))
+            }
+        }
+    }
 }

@@ -244,3 +244,15 @@ Cek manual:
 - tidak ada console error;
 - `curl -I` aset menunjukkan `Cache-Control` dan `Content-Encoding` sesuai
   konfigurasi server.
+
+---
+
+## Android loading (29 November 2026)
+
+Optimasi cold start dan pemuatan data Android dicatat terpisah di
+`docs/performance/ANDROID_LOADING_OPTIMIZATION.md`.
+
+Ringkas: ImageLoader dibuat lazy, snapshot sesi sinkron untuk interceptor,
+splash dipersingkat, TTL cache master data dinaikkan, aksi tulis netral tidak
+menghapus cache, dan pemeriksaan ulasan/dokter terdekat dibatasi. Cold launch
+berikutnya di emulator turun dari 16–24 dtk menjadi ~5 dtk.

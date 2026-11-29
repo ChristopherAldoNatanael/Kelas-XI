@@ -19,7 +19,8 @@ data class SettingsUiState(
     val isSendingReset: Boolean = false,
     val resetMessage: String? = null,
     val error: String? = null,
-    val queueVoiceEnabled: Boolean = true
+    val queueVoiceEnabled: Boolean = true,
+    val medicalRecordLockEnabled: Boolean = false
 )
 
 @HiltViewModel
@@ -36,8 +37,17 @@ class SettingsViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(
                 authProvider = preferencesManager.authProvider.first(),
                 userEmail = preferencesManager.userEmail.first(),
-                queueVoiceEnabled = preferencesManager.queueVoiceEnabled.first()
+                queueVoiceEnabled = preferencesManager.queueVoiceEnabled.first(),
+                medicalRecordLockEnabled = preferencesManager.medicalRecordLockEnabled.first()
             )
+        }
+    }
+
+    /** Kunci rekam medis dengan biometrik/PIN perangkat. */
+    fun setMedicalRecordLockEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesManager.setMedicalRecordLockEnabled(enabled)
+            _uiState.value = _uiState.value.copy(medicalRecordLockEnabled = enabled)
         }
     }
 

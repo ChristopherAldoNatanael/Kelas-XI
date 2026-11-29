@@ -128,6 +128,11 @@
                                 <p class="truncate text-xs text-slate-500 dark:text-slate-400">
                                     {{ $booking->user->phone ?? $booking->user->email }}
                                 </p>
+                                @if($booking->createdBy)
+                                    <p class="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+                                        Dibuat oleh pengasuh · {{ $booking->createdBy->name }}
+                                    </p>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -304,6 +309,20 @@
                             @if($refundable > 0)
                                 {{-- Kontak pasien: pembatalan sering terjadi sebelum pasien
                                      pernah datang, jadi klinik belum punya nomor rekening. --}}
+                                @if($booking->user?->refund_account_number)
+                                    <div class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50/70 px-4 py-3 dark:border-emerald-900/60 dark:bg-emerald-900/20">
+                                        <p class="text-xs font-bold text-emerald-900 dark:text-emerald-200">Rekening pengembalian dana</p>
+                                        <p class="mt-1 text-sm font-semibold text-slate-800 dark:text-slate-100">
+                                            {{ $booking->user->refund_bank_name }} · {{ $booking->user->refund_account_number }}
+                                        </p>
+                                        <p class="text-[11px] text-slate-600 dark:text-slate-300">
+                                            a.n. {{ $booking->user->refund_account_holder }}
+                                        </p>
+                                        <p class="mt-1 text-[10px] text-emerald-800/80 dark:text-emerald-200/70">
+                                            Diisi pemilik di aplikasi. Cocokkan dengan nama pasien sebelum transfer.
+                                        </p>
+                                    </div>
+                                @endif
                                 <div class="mt-3 rounded-lg border border-sky-200 bg-sky-50/60 px-4 py-3 dark:border-sky-900/60 dark:bg-sky-900/20">
                                     <p class="text-xs font-bold text-sky-900 dark:text-sky-200">{{ __('admin.refund_contact_title') }}</p>
                                     <p class="mt-1 text-[11px] leading-5 text-sky-900/80 dark:text-sky-200/80">{{ __('admin.refund_contact_help') }}</p>

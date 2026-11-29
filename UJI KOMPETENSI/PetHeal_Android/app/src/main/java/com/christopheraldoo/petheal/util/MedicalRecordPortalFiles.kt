@@ -237,3 +237,102 @@ fun medicalRecordPdfCacheUri(context: Context, recordId: Int): Uri? = try {
 } catch (_: Exception) {
     null
 }
+
+/** Nama berkas sertifikat vaksin, unik per unduhan. */
+internal fun vaccinationCertificateFileName(
+    petId: Int,
+    petName: String?,
+    now: Date = Date()
+): String {
+    val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(now)
+    val slug = petName
+        ?.replace(Regex("[^A-Za-z0-9]+"), "-")
+        ?.trim('-')
+        ?.take(24)
+        .orEmpty()
+        .ifBlank { "Hewan-$petId" }
+    return "SertifikatVaksin-$slug-$stamp.pdf"
+}
+
+/**
+ * Sertifikat vaksinasi satu klik: simpan ke Downloads/PetHeal, lalu tampilkan
+ * notifikasi dengan aksi Buka dan Bagikan.
+ */
+fun saveVaccinationCertificate(
+    context: Context,
+    bytes: ByteArray,
+    petId: Int,
+    petName: String?
+): MedicalRecordPdfResult {
+    val fileName = vaccinationCertificateFileName(petId, petName)
+    val saved = saveOrOpenPdf(context, bytes, fileName)
+    if (saved !is MedicalRecordPdfResult.Saved) return saved
+
+    val notified = notifyVaccinationCertificateDownloaded(
+        context = context,
+        uri = saved.uri,
+        displayName = saved.displayName,
+        petId = petId
+    )
+    return saved.copy(notificationShown = notified)
+}
+
+private fun notifyVaccinationCertificateDownloaded(
+    context: Context,
+    uri: Uri?,
+    displayName: String,
+    petId: Int
+): Boolean {
+    if (uri == null) return false
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+        PackageManager.PERMISSION_GRANTED
+    ) {
+        return false
+    }
+    if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
+
+    NotificationChannels.ensureCreated(context)
+
+    val openIntent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, "application/pdf")
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "application/pdf"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    val chooser = Intent.createChooser(shareIntent, "Bagikan sertifikat vaksin")
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    val notificationId = 40_000 + petId
+    val openPending = PendingIntent.getActivity(context, notificationId, openIntent, flags)
+    val sharePending = PendingIntent.getActivity(context, notificationId + 1, chooser, flags)
+
+    val notification = NotificationCompat.Builder(context, NotificationChannels.DOCUMENTS)
+        .setSmallIcon(R.drawable.ic_notification)
+        .setContentTitle("Sertifikat vaksin siap dibuka")
+        .setContentText("Tersimpan di Downloads/PetHeal · $displayName")
+        .setStyle(NotificationCompat.BigTextStyle().bigText(
+            "Sertifikat vaksinasi tersimpan di Downloads/PetHeal. " +
+                "Ketuk untuk membuka atau bagikan."
+        ))
+        .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+        .setCategory(NotificationCompat.CATEGORY_STATUS)
+        .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+        .setAutoCancel(true)
+        .setContentIntent(openPending)
+        .addAction(android.R.drawable.ic_menu_view, "Buka", openPending)
+        .addAction(android.R.drawable.ic_menu_share, "Bagikan", sharePending)
+        .build()
+
+    return try {
+        NotificationManagerCompat.from(context).notify(notificationId, notification)
+        true
+    } catch (_: SecurityException) {
+        false
+    }
+}

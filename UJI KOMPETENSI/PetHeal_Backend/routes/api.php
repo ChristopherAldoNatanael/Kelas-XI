@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookingController;
+use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\DeviceTokenController;
 use App\Http\Controllers\Api\DoctorController;
 use App\Http\Controllers\Api\HealthController;
@@ -85,6 +86,10 @@ Route::get('/services/{id}', [App\Http\Controllers\Api\ServiceController::class,
 Route::post('/midtrans/webhook', [App\Http\Controllers\Api\MidtransWebhookController::class, 'handle'])
     ->middleware('throttle:webhook');
 
+// Stream chat memakai token pendek (EventSource tidak bisa mengirim header).
+Route::get('/chat/stream', [\App\Http\Controllers\ChatSseController::class, 'api'])
+    ->middleware('throttle:chat-stream');
+
 // Protected routes (authentication required)
 Route::middleware(['throttle:api', \App\Http\Middleware\ApiAuthenticate::class])->group(function () {
     // Auth routes
@@ -136,6 +141,8 @@ Route::middleware(['throttle:api', \App\Http\Middleware\ApiAuthenticate::class])
         ->whereNumber('petId')->middleware('throttle:api');
     Route::patch('/pets/{petId}/caregivers/{id}', [App\Http\Controllers\Api\PetCaregiverController::class, 'updatePermission'])
         ->whereNumber('petId')->whereNumber('id');
+    Route::post('/pets/{petId}/caregivers/{id}/resend', [App\Http\Controllers\Api\PetCaregiverController::class, 'resend'])
+        ->whereNumber('petId')->whereNumber('id')->middleware('throttle:api');
     Route::delete('/pets/{petId}/caregivers/{id}', [App\Http\Controllers\Api\PetCaregiverController::class, 'revoke'])
         ->whereNumber('petId')->whereNumber('id');
 
@@ -146,6 +153,7 @@ Route::middleware(['throttle:api', \App\Http\Middleware\ApiAuthenticate::class])
     Route::post('/pets/{petId}/weight-records', [WeightRecordController::class, 'store']);
     Route::delete('/pets/{petId}/weight-records/{recordId}', [WeightRecordController::class, 'destroy']);
     Route::get('/pets/{petId}/vaccinations', [VaccinationController::class, 'index']);
+    Route::get('/pets/{petId}/vaccination-certificate', [VaccinationController::class, 'certificate']);
     Route::post('/pets/{petId}/vaccinations', [VaccinationController::class, 'store']);
     Route::put('/pets/{petId}/vaccinations/{vaccinationId}', [VaccinationController::class, 'update']);
     Route::delete('/pets/{petId}/vaccinations/{vaccinationId}', [VaccinationController::class, 'destroy']);
@@ -166,6 +174,9 @@ Route::middleware(['throttle:api', \App\Http\Middleware\ApiAuthenticate::class])
     Route::get('/service-requests/{id}', [App\Http\Controllers\Api\ServiceRequestController::class, 'show'])
         ->whereNumber('id');
     Route::post('/service-requests/{id}/accept', [App\Http\Controllers\Api\ServiceRequestController::class, 'accept'])
+        ->whereNumber('id')
+        ->middleware('throttle:api');
+    Route::post('/service-requests/{id}/cancel', [App\Http\Controllers\Api\ServiceRequestController::class, 'cancel'])
         ->whereNumber('id')
         ->middleware('throttle:api');
     Route::post('/service-requests/{id}/reject', [App\Http\Controllers\Api\ServiceRequestController::class, 'reject'])
@@ -207,7 +218,18 @@ Route::middleware(['throttle:api', \App\Http\Middleware\ApiAuthenticate::class])
     Route::get('/medical-record-exports/{token}', [OwnerMedicalRecordPortalController::class, 'downloadExport']);
     // Daftar ringan untuk Android; endpoint lama tetap dipertahankan.
     Route::get('/medical-records/summary', [MedicalRecordController::class, 'summary']);
+
+    // Hasil laboratorium yang sudah diverifikasi dokter, hanya untuk pemilik.
+    Route::get('/lab-results', [\App\Http\Controllers\Api\OwnerLabResultController::class, 'index']);
     Route::apiResource('medical-records', MedicalRecordController::class)->only(['index', 'show']);
+
+    // Percakapan dokter (pemilik hewan). Pengasuh tidak diberi akses.
+    Route::get('/chat/conversations', [ChatController::class, 'index']);
+    Route::post('/chat/conversations', [ChatController::class, 'start']);
+    Route::get('/chat/conversations/{id}/messages', [ChatController::class, 'messages'])->whereNumber('id');
+    Route::get('/chat/conversations/{id}/poll', [ChatController::class, 'poll'])->whereNumber('id');
+    Route::post('/chat/conversations/{id}/messages', [ChatController::class, 'send'])->whereNumber('id');
+    Route::post('/chat/conversations/{id}/stream-token', [ChatController::class, 'streamToken'])->whereNumber('id');
 
     // Permintaan PDP milik sendiri. Penanganan tetap lewat admin.
     Route::get('/privacy-requests', [PrivacyRequestController::class, 'index']);

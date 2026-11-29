@@ -131,6 +131,40 @@ class PetCaregiverController extends Controller
         ], 201);
     }
 
+    /** Kirim ulang undangan yang belum diterima. */
+    public function resend(Request $request, int $petId, int $id)
+    {
+        $pet = $this->ownedPet($request, $petId);
+        $link = PetCaregiver::with(['pet', 'user', 'inviter'])
+            ->where('pet_id', $pet->id)
+            ->findOrFail($id);
+
+        if ($link->status !== PetCaregiver::STATUS_INVITED) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya undangan yang belum diterima dapat dikirim ulang.',
+            ], 422);
+        }
+
+        $link->forceFill([
+            'expires_at' => now()->addDays(self::INVITE_DAYS),
+        ])->save();
+
+        AuditLog::log(
+            'pet.caregiver.resend',
+            "Mengirim ulang undangan pengasuh {$link->user->name} untuk {$pet->name}.",
+            $link,
+            $request->user()->id
+        );
+        $this->fcm->sendCaregiverInvitation($link);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Undangan dikirim ulang.',
+            'data' => $this->serialize($link->refresh()->load(['pet', 'user', 'inviter'])),
+        ]);
+    }
+
     /** Ubah izin pengasuh — hanya pemilik. */
     public function updatePermission(Request $request, int $petId, int $id)
     {

@@ -40,11 +40,22 @@ class PreferencesManager @Inject constructor(
         // adalah momen penting. Pengguna dapat mematikannya di
         // Privasi & Keamanan; nilainya dibaca sebelum TTS berbunyi.
         private val KEY_QUEUE_VOICE = booleanPreferencesKey("queue_voice_enabled")
+        private val KEY_MEDICAL_RECORD_LOCK = booleanPreferencesKey("medical_record_lock_enabled")
+
+        // Kunci rekam medis dengan biometrik/PIN perangkat. Default mati agar
+        // pemilik memilih sendiri; pengasuh tidak pernah bisa membuka rekam medis.
 
         // Salinan SharedPreferences dari saklar di atas. Service FCM berumur
         // pendek dan harus memutuskan "bunyi atau tidak" tanpa suspend;
         // membaca DataStore di sana berisiko notifikasi tidak sempat tampil.
         private const val KEY_QUEUE_VOICE_SYNC = "queue_voice_enabled_sync"
+
+        // Salinan sesi untuk cold start. DataStore tetap sumber kebenaran,
+        // tetapi pembacaan pertamanya asinkron; interceptor memakai salinan
+        // SharedPreferences ini agar permintaan pertama tidak menunggu 1,5 dtk.
+        private const val KEY_SESSION_TOKEN_SYNC = "auth_token_sync"
+        private const val KEY_SESSION_CLINIC_SYNC = "clinic_slug_sync"
+        private const val KEY_SESSION_READY = "session_snapshot_ready"
 
         // PHASE 9: booking ids already nudged for a doctor rating. The reminder
         // appears once per finished visit — never nagging.
@@ -70,6 +81,11 @@ class PreferencesManager @Inject constructor(
 
     private val queueVoicePrefs = context.getSharedPreferences(
         "petheal_queue_voice",
+        Context.MODE_PRIVATE
+    )
+
+    private val sessionSnapshotPrefs = context.getSharedPreferences(
+        "petheal_session_snapshot",
         Context.MODE_PRIVATE
     )
 
@@ -112,6 +128,16 @@ class PreferencesManager @Inject constructor(
     /** Pengumuman suara antrian; default aktif bila pengguna belum memilih. */
     val queueVoiceEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[KEY_QUEUE_VOICE] ?: true
+    }
+
+    val medicalRecordLockEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
+        preferences[KEY_MEDICAL_RECORD_LOCK] ?: false
+    }
+
+    suspend fun setMedicalRecordLockEnabled(enabled: Boolean) {
+        context.dataStore.edit { preferences ->
+            preferences[KEY_MEDICAL_RECORD_LOCK] = enabled
+        }
     }
 
     suspend fun setQueueVoiceEnabled(enabled: Boolean) {
@@ -178,6 +204,33 @@ class PreferencesManager @Inject constructor(
         context.dataStore.edit { preferences ->
             preferences[KEY_AUTH_TOKEN] = token
         }
+        sessionSnapshotPrefs.edit()
+            .putString(KEY_SESSION_TOKEN_SYNC, token)
+            .putBoolean(KEY_SESSION_READY, true)
+            .apply()
+    }
+
+    /** Snapshot sinkron untuk interceptor. Tidak boleh berisi data pengguna lain. */
+    fun cachedSessionTokenNow(): String? =
+        sessionSnapshotPrefs.getString(KEY_SESSION_TOKEN_SYNC, null)
+
+    fun cachedClinicSlugNow(): String? =
+        sessionSnapshotPrefs.getString(KEY_SESSION_CLINIC_SYNC, null)
+
+    fun hasSessionSnapshot(): Boolean =
+        sessionSnapshotPrefs.getBoolean(KEY_SESSION_READY, false)
+
+    /** Dipanggil bootstrap setelah aliran DataStore terbaca. */
+    fun updateSessionSnapshot(token: String?, clinicSlug: String?) {
+        sessionSnapshotPrefs.edit()
+            .apply {
+                if (token.isNullOrBlank()) remove(KEY_SESSION_TOKEN_SYNC)
+                else putString(KEY_SESSION_TOKEN_SYNC, token)
+                if (clinicSlug.isNullOrBlank()) remove(KEY_SESSION_CLINIC_SYNC)
+                else putString(KEY_SESSION_CLINIC_SYNC, clinicSlug)
+                putBoolean(KEY_SESSION_READY, true)
+            }
+            .apply()
     }
 
     suspend fun saveUserInfo(userId: Int, email: String, name: String, photo: String?) {
@@ -228,6 +281,13 @@ class PreferencesManager @Inject constructor(
             if (!address.isNullOrBlank()) preferences[KEY_CLINIC_ADDRESS] = address
             else preferences.remove(KEY_CLINIC_ADDRESS)
         }
+        sessionSnapshotPrefs.edit()
+            .apply {
+                if (slug.isNullOrBlank()) remove(KEY_SESSION_CLINIC_SYNC)
+                else putString(KEY_SESSION_CLINIC_SYNC, slug)
+                putBoolean(KEY_SESSION_READY, true)
+            }
+            .apply()
     }
 
     suspend fun clearClinic() {
@@ -291,6 +351,7 @@ class PreferencesManager @Inject constructor(
             preferences.remove(KEY_IS_LOGGED_IN)
             preferences.remove(KEY_FCM_TOKEN)
         }
+        sessionSnapshotPrefs.edit().clear().apply()
     }
 
     suspend fun clearAll() {

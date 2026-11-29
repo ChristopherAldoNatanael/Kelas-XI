@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Exceptions\MedicalRecordLifecycleException;
 use App\Models\MedicalRecord;
 use App\Models\MedicalRecordVersion;
+use App\Models\PetCaregiver;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -90,6 +91,38 @@ class MedicalRecordLifecycleService
                     );
                 } catch (\Throwable $e) {
                     \Illuminate\Support\Facades\Log::warning('Medical record ready notification failed', [
+                        'record_id' => $locked->id,
+                        'message' => $e->getMessage(),
+                    ]);
+                }
+
+                // Pengasuh dengan izin panduan perawatan tidak menerima isi
+                // diagnosis. Mereka hanya perlu tahu bahwa daftar obat/jadwal
+                // kontrol berubah, lalu membuka profil hewan.
+                try {
+                    $caregivers = PetCaregiver::query()
+                        ->where('pet_id', $locked->pet_id)
+                        ->where('status', PetCaregiver::STATUS_ACTIVE)
+                        ->where('permission', PetCaregiver::PERMISSION_CARE)
+                        ->where(function ($query) {
+                            $query->whereNull('expires_at')->orWhere('expires_at', '>', now());
+                        })
+                        ->get();
+
+                    foreach ($caregivers as $caregiver) {
+                        if ((int) $caregiver->user_id === (int) $userId) {
+                            continue;
+                        }
+                        $this->fcm->sendCaregiverCarePlanUpdated(
+                            (int) $caregiver->user_id,
+                            (int) $locked->pet_id,
+                            $locked->pet?->name ?? 'hewan',
+                            (int) $locked->id,
+                            $locked->clinic_id ? (int) $locked->clinic_id : null
+                        );
+                    }
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Caregiver care plan notification failed', [
                         'record_id' => $locked->id,
                         'message' => $e->getMessage(),
                     ]);

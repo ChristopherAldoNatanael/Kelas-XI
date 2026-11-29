@@ -167,8 +167,19 @@ class HomeViewModel @Inject constructor(
      * izin dari Beranda dan tidak pernah mengarang jarak.
      */
     private var nearbyJob: Job? = null
+    private var lastNearbyLoadAt = 0L
+    private var pendingReviewJob: Job? = null
+    private var lastPendingReviewCheckAt = 0L
 
     fun loadNearbyDoctors(forceGps: Boolean = false) {
+        // Kembali ke Beranda dalam <2 menit tidak perlu mengulang katalog
+        // dokter yang sudah tampil. Tombol lokasi tetap memaksa.
+        if (!forceGps &&
+            _uiState.value.nearbyDoctors.isNotEmpty() &&
+            System.currentTimeMillis() - lastNearbyLoadAt < 120_000
+        ) {
+            return
+        }
         // Muat biasa: jangan tumpuk permintaan. Permintaan dari tombol
         // "Aktifkan lokasi" (forceGps) selalu dijalankan — bila pemuatan
         // sebelumnya masih berjalan, ia diganti supaya tombol tidak terasa
@@ -219,6 +230,7 @@ class HomeViewModel @Inject constructor(
                     } else {
                         emptyList()
                     }
+                    lastNearbyLoadAt = System.currentTimeMillis()
                     _uiState.value = _uiState.value.copy(
                         isNearbyLoading = false,
                         nearbyDoctors = nearby,
@@ -351,9 +363,15 @@ class HomeViewModel @Inject constructor(
      * reviewed ones (via each doctor's review list) minus already nudged
      * ones (persisted). Any failure → no reminder, never an error state.
      */
-    fun loadPendingReviews() {
-        viewModelScope.launch {
+    fun loadPendingReviews(force: Boolean = false) {
+        // Pemeriksaan ini membaca 2 halaman booking + maksimal 5 daftar ulasan.
+        // Jangan jalankan pada setiap kembali ke Beranda.
+        if (!force && pendingReviewJob?.isActive == true) return
+        if (!force && System.currentTimeMillis() - lastPendingReviewCheckAt < 10 * 60_000L) return
+
+        pendingReviewJob = viewModelScope.launch {
             try {
+                lastPendingReviewCheckAt = System.currentTimeMillis()
                 val bookingsResult = bookingRepository.getBookings(maxPages = 2)
                 if (bookingsResult !is Result.Success) return@launch
                 val completed = bookingsResult.data.filter {

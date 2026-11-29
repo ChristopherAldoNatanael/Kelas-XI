@@ -22,6 +22,8 @@ class PaymentRefund extends Model
         'requested_by',
         'processed_at',
         'note',
+        'proof_path',
+        'proof_type',
     ];
 
     protected $casts = [
@@ -32,6 +34,16 @@ class PaymentRefund extends Model
     public function payment(): BelongsTo
     {
         return $this->belongsTo(Payment::class);
+    }
+
+    /** URL bukti transfer; null bila belum diunggah. */
+    public function proofUrl(): ?string
+    {
+        if (! $this->proof_path) {
+            return null;
+        }
+
+        return \Illuminate\Support\Facades\Storage::disk('public')->url($this->proof_path);
     }
 
     public static function generateRefundCode(): string

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Pet;
 use App\Support\PetAccess;
 use App\Models\Vaccination;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -46,6 +47,47 @@ class VaccinationController extends Controller
                 ],
             ]
         ]);
+    }
+
+
+    /**
+     * Sertifikat vaksinasi siap unduh.
+     *
+     * Satu klik dari profil hewan. Hanya berisi data vaksinasi, bukan diagnosis
+     * atau rekam medis penuh. Pemilik dan pengasuh dengan izin perawatan boleh
+     * mengunduh karena data vaksin memang mereka lihat sehari-hari.
+     */
+    public function certificate(Request $request, int $petId)
+    {
+        if (!PetAccess::canReadCare($request->user(), $petId)) {
+            abort(404);
+        }
+
+        $pet = Pet::with('user')->findOrFail($petId);
+        $vaccinations = $pet->vaccinations()
+            ->orderByDesc('date_administered')
+            ->get();
+
+        if ($vaccinations->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Belum ada data vaksinasi untuk membuat sertifikat.',
+            ], 422);
+        }
+
+        $certificateNumber = 'VAC-' . now()->format('Ymd') . '-' . str_pad((string) $pet->id, 4, '0', STR_PAD_LEFT);
+
+        $pdf = Pdf::loadView('medical-records.vaccination-certificate', [
+            'pet' => $pet,
+            'owner' => $pet->user,
+            'vaccinations' => $vaccinations,
+            'certificateNumber' => $certificateNumber,
+            'issuedAt' => now(),
+        ])->setPaper('a4', 'portrait');
+
+        $filename = 'Sertifikat-Vaksin-' . preg_replace('/[^A-Za-z0-9]+/', '-', $pet->name) . '-' . now()->format('Ymd') . '.pdf';
+
+        return $pdf->download($filename);
     }
 
     /**

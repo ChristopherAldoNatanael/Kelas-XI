@@ -65,7 +65,10 @@ import com.christopheraldoo.petheal.ui.components.EmptyPetsState
 import com.christopheraldoo.petheal.ui.components.EmptySearchState
 import com.christopheraldoo.petheal.ui.components.WeightPoint
 import com.christopheraldoo.petheal.ui.components.WeightTrendChart
+import android.widget.Toast
+import com.christopheraldoo.petheal.util.MedicalRecordPdfResult
 import com.christopheraldoo.petheal.util.buildPhotoUrl
+import com.christopheraldoo.petheal.util.saveVaccinationCertificate
 import com.christopheraldoo.petheal.util.compressImageFile
 import com.christopheraldoo.petheal.util.parseDecimalInput
 import com.christopheraldoo.petheal.util.formatDateSafe
@@ -637,6 +640,30 @@ fun PetDetailScreen(
     viewModel: PetsViewModel = hiltViewModel()
 ) {
     val state by viewModel.detailState.collectAsStateLifecycleAware()
+    val context = LocalContext.current
+
+    LaunchedEffect(state.certificateBytes) {
+        val bytes = state.certificateBytes ?: return@LaunchedEffect
+        when (val result = saveVaccinationCertificate(context, bytes, petId, state.pet?.name)) {
+            is MedicalRecordPdfResult.Saved -> Toast.makeText(
+                context,
+                if (result.notificationShown) {
+                    "Sertifikat tersimpan. Ketuk notifikasi untuk membuka atau membagikan."
+                } else {
+                    "Sertifikat tersimpan di Downloads/PetHeal: ${result.displayName}"
+                },
+                Toast.LENGTH_LONG
+            ).show()
+            MedicalRecordPdfResult.Opened -> Unit
+            MedicalRecordPdfResult.Failed -> Toast.makeText(
+                context,
+                "Sertifikat gagal disimpan. Coba lagi.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+        viewModel.consumeVaccinationCertificate()
+    }
+
     // Pengasuh hanya boleh melihat profil dan panduan perawatan. Semua aksi
     // yang mengubah data atau membuka rekam medis penuh adalah hak pemilik.
     val isCaregiver = state.pet?.isCaregiver == true
@@ -1021,6 +1048,9 @@ fun PetDetailScreen(
                         canEdit = !isCaregiver,
                         onAddWeight = { showWeightDialog = true },
                         onAddVaccination = { showVaccinationDialog = true },
+                        onDownloadVaccinationCertificate = {
+                            viewModel.downloadVaccinationCertificate(petId)
+                        },
                         // PHASE 7: delete affordances (declared endpoints).
                         onDeleteWeight = { recordId ->
                             viewModel.deleteWeightRecord(petId, recordId)
@@ -1326,6 +1356,7 @@ private fun HealthTrackingSection(
     canEdit: Boolean = true,
     onAddWeight: () -> Unit,
     onAddVaccination: () -> Unit,
+    onDownloadVaccinationCertificate: () -> Unit = {},
     onDeleteWeight: (Int) -> Unit = {},
     onDeleteVaccination: (Int) -> Unit = {},
     surfaceColor: Color,
@@ -1506,8 +1537,17 @@ private fun HealthTrackingSection(
                             color = textMuted
                         )
                     }
-                    if (canEdit) {
-                        PetSoftAction(label = "Tambah", icon = Icons.Filled.Add, onClick = onAddVaccination)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (vaccinations.isNotEmpty()) {
+                            PetSoftAction(
+                                label = "Sertifikat",
+                                icon = Icons.Filled.PictureAsPdf,
+                                onClick = onDownloadVaccinationCertificate
+                            )
+                        }
+                        if (canEdit) {
+                            PetSoftAction(label = "Tambah", icon = Icons.Filled.Add, onClick = onAddVaccination)
+                        }
                     }
                 }
 

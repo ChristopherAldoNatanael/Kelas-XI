@@ -5,7 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -27,7 +27,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     private var navController: NavHostController? = null
 
@@ -98,8 +98,12 @@ class MainActivity : ComponentActivity() {
                 val petId = intent.intExtraCompat("pet_id")
                 val doctorId = intent.intExtraCompat("doctor_id")
                 val serviceRequestId = intent.intExtraCompat("service_request_id")
+                val conversationId = intent.intExtraCompat("conversation_id")
 
                 when {
+                    conversationId > 0 -> nav.navigate(
+                        Screen.ChatConversation.createRoute(conversationId = conversationId)
+                    ) { launchSingleTop = true }
                     serviceRequestId > 0 -> nav.navigate(
                         Screen.ServiceRequests.createRoute(openId = serviceRequestId)
                     ) { launchSingleTop = true }

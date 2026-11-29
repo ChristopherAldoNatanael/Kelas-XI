@@ -35,10 +35,14 @@ class ServiceRequestService
      */
     public function submit(User $user, Pet $pet, array $data): ServiceRequest
     {
-        $request = DB::transaction(function () use ($user, $pet, $data) {
+        $ownerId = (int) $pet->user_id;
+        $createdBy = (int) $user->id === $ownerId ? null : (int) $user->id;
+
+        $request = DB::transaction(function () use ($user, $pet, $data, $ownerId, $createdBy) {
             $request = ServiceRequest::create([
                 'code' => 'TMP-' . uniqid(),
-                'user_id' => $user->id,
+                'user_id' => $ownerId,
+                'created_by_user_id' => $createdBy,
                 'pet_id' => $pet->id,
                 'clinic_id' => $data['clinic_id'],
                 'doctor_id' => $data['doctor_id'] ?? null,
@@ -61,7 +65,9 @@ class ServiceRequestService
         });
 
         $request->load(['pet', 'clinic', 'doctor']);
-        $this->fcm->sendServiceRequestEvent($user->id, 'submitted', $request);
+        // Notifikasi selalu ke pemilik hewan; pengasuh cukup melihat status
+        // di daftar permintaan yang ia buat.
+        $this->fcm->sendServiceRequestEvent($ownerId, 'submitted', $request);
 
         return $request;
     }
@@ -323,6 +329,33 @@ class ServiceRequestService
     /**
      * Pemilik menolak penawaran. Tidak ada booking/pembayaran yang dibuat.
      */
+    /**
+     * Pemilik membatalkan permintaan sebelum menjadi booking.
+     * Status terminal tidak boleh diubah lagi.
+     */
+    public function cancel(ServiceRequest $request, ?string $note = null): ServiceRequest
+    {
+        if (! in_array($request->status, [
+            ServiceRequest::STATUS_SUBMITTED,
+            ServiceRequest::STATUS_UNDER_REVIEW,
+            ServiceRequest::STATUS_WAITING_DOCTOR,
+            ServiceRequest::STATUS_WAITING_OFFER,
+            ServiceRequest::STATUS_OFFERED,
+            ServiceRequest::STATUS_ACCEPTED,
+        ], true)) {
+            throw new RuntimeException('Permintaan ini sudah selesai dan tidak dapat dibatalkan.');
+        }
+
+        return $this->advance(
+            $request,
+            ServiceRequest::STATUS_CANCELLED,
+            [
+                'owner_response_note' => $note ? mb_substr(trim($note), 0, 500) : null,
+            ],
+            'cancelled'
+        );
+    }
+
     public function reject(ServiceRequest $request, ?string $note = null): ServiceRequest
     {
         return $this->advance(

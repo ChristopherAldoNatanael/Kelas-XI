@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Clinic;
 use App\Models\Doctor;
 use App\Models\MedicalRecord;
+use App\Models\Pet;
 use App\Models\ServiceRequest;
 use App\Models\ServiceRequestAttachment;
 use App\Services\ServiceRequestService;
@@ -29,7 +30,7 @@ class ServiceRequestController extends Controller
 
     public function index(Request $request)
     {
-        $requests = $request->user()->serviceRequests()
+        $requests = $this->accessibleRequests($request)
             ->with(['clinic', 'pet', 'doctor', 'offerDoctor', 'offerService', 'booking', 'attachments'])
             ->orderByDesc('created_at')
             ->paginate(20);
@@ -59,7 +60,7 @@ class ServiceRequestController extends Controller
         $clinicRule = Rule::exists('clinics', 'id')->where('is_active', true);
         $request->validate([
             'clinic_id' => ['required', $clinicRule],
-            'pet_id' => ['required', Rule::exists('pets', 'id')->where('user_id', $user->id)],
+            'pet_id' => ['required', Rule::exists('pets', 'id')->whereIn('id', \App\Support\PetAccess::accessiblePetIds($user))],
             'need_type' => ['required', Rule::in(array_keys(ServiceRequest::NEED_TYPES))],
             'complaint' => 'required|string|min:10|max:2000',
             'preferred_date' => 'nullable|date|after_or_equal:today',
@@ -72,7 +73,8 @@ class ServiceRequestController extends Controller
         ]);
 
         $clinic = Clinic::where('is_active', true)->findOrFail($request->input('clinic_id'));
-        $pet = $user->pets()->findOrFail($request->input('pet_id'));
+        $pet = Pet::whereIn('id', \App\Support\PetAccess::accessiblePetIds($user))
+            ->findOrFail($request->input('pet_id'));
 
         // Referensi rekam medis hanya boleh milik hewan ini.
         $medicalRecordId = $request->input('medical_record_id');
@@ -127,7 +129,7 @@ class ServiceRequestController extends Controller
 
     public function show(Request $request, $id)
     {
-        $serviceRequest = $request->user()->serviceRequests()
+        $serviceRequest = $this->accessibleRequests($request)
             ->with(['clinic', 'pet', 'doctor', 'offerDoctor', 'offerService', 'booking', 'attachments'])
             ->find($id);
 
@@ -146,13 +148,49 @@ class ServiceRequestController extends Controller
         ]);
     }
 
+    public function cancel(Request $request, $id)
+    {
+        $serviceRequest = $this->accessibleRequests($request)->find($id);
+
+        if (! $serviceRequest) {
+            abort(404);
+        }
+
+        if ($serviceRequest->status === ServiceRequest::STATUS_CONVERTED) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Permintaan ini sudah menjadi booking. Batalkan dari halaman booking.',
+            ], 409);
+        }
+
+        try {
+            $this->service->cancel(
+                $serviceRequest,
+                $request->input('reason')
+            );
+        } catch (RuntimeException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+
+        $serviceRequest->refresh()->load(['clinic', 'pet', 'doctor', 'offerDoctor', 'offerService', 'booking', 'attachments']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Permintaan layanan dibatalkan.',
+            'data' => $this->serialize($serviceRequest),
+        ]);
+    }
+
     public function accept(Request $request, $id)
     {
         $request->validate([
             'note' => 'nullable|string|max:500',
         ]);
 
-        $serviceRequest = $request->user()->serviceRequests()->find($id);
+        $serviceRequest = $this->accessibleRequests($request)->find($id);
 
         if (!$serviceRequest) {
             return response()->json([
@@ -186,7 +224,7 @@ class ServiceRequestController extends Controller
             'note' => 'nullable|string|max:500',
         ]);
 
-        $serviceRequest = $request->user()->serviceRequests()->find($id);
+        $serviceRequest = $this->accessibleRequests($request)->find($id);
 
         if (!$serviceRequest) {
             return response()->json([
@@ -278,6 +316,14 @@ class ServiceRequestController extends Controller
                 ->all(),
             'offer' => $offer,
             'can_respond' => $request->status === ServiceRequest::STATUS_OFFERED && !$request->isOfferExpired(),
+            'can_cancel' => in_array($request->status, [
+                ServiceRequest::STATUS_SUBMITTED,
+                ServiceRequest::STATUS_UNDER_REVIEW,
+                ServiceRequest::STATUS_WAITING_DOCTOR,
+                ServiceRequest::STATUS_WAITING_OFFER,
+                ServiceRequest::STATUS_OFFERED,
+                ServiceRequest::STATUS_ACCEPTED,
+            ], true),
         ];
 
         if ($detail) {
@@ -387,4 +433,19 @@ class ServiceRequestController extends Controller
             ['Content-Type' => $attachment->mime_type]
         );
     }
+    /**
+     * Permintaan milik pemilik hewan atau yang dibuat pengasuh.
+     * Status/penawaran tetap satu baris; kepemilikan pembayaran tidak berubah.
+     */
+    private function accessibleRequests(Request $request)
+    {
+        $userId = (int) $request->user()->id;
+
+        return ServiceRequest::query()
+            ->where(function ($query) use ($userId) {
+                $query->where('user_id', $userId)
+                    ->orWhere('created_by_user_id', $userId);
+            });
+    }
+
 }

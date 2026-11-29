@@ -61,6 +61,7 @@ class PetHealFirebaseService : FirebaseMessagingService() {
         val petId = message.data["pet_id"]?.toIntOrNull()
         val doctorId = message.data["doctor_id"]?.toIntOrNull()
         val serviceRequestId = message.data["service_request_id"]?.toIntOrNull()
+        val conversationId = message.data["conversation_id"]?.toIntOrNull()
         val queueLabel = message.data["queue_label"]
         val queueEvent = message.data["queue_event"]
         val queueEventId = message.data["queue_event_id"]
@@ -115,6 +116,7 @@ class PetHealFirebaseService : FirebaseMessagingService() {
             petId = petId,
             doctorId = doctorId,
             serviceRequestId = serviceRequestId,
+            conversationId = conversationId,
             silentQueueCall = voiceCandidate || alreadyAnnounced
         )
 
@@ -156,6 +158,7 @@ class PetHealFirebaseService : FirebaseMessagingService() {
                     petId = petId,
                     doctorId = doctorId,
                     serviceRequestId = serviceRequestId,
+                    conversationId = conversationId,
                     silentQueueCall = false
                 )
             }
@@ -171,6 +174,7 @@ class PetHealFirebaseService : FirebaseMessagingService() {
         petId: Int?,
         doctorId: Int?,
         serviceRequestId: Int?,
+        conversationId: Int?,
         silentQueueCall: Boolean = false
     ) {
         val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -201,11 +205,13 @@ class PetHealFirebaseService : FirebaseMessagingService() {
             petId?.let { putExtra("pet_id", it) }
             doctorId?.let { putExtra("doctor_id", it) }
             serviceRequestId?.let { putExtra("service_request_id", it) }
+            conversationId?.let { putExtra("conversation_id", it) }
         }
 
         // Stable id per entity: a status update replaces the previous card
         // instead of stacking duplicates in the tray.
         val notificationId = when {
+            conversationId != null -> 50_000 + conversationId
             serviceRequestId != null -> 40_000 + serviceRequestId
             bookingId != null -> 10_000 + bookingId
             medicalRecordId != null -> 20_000 + medicalRecordId

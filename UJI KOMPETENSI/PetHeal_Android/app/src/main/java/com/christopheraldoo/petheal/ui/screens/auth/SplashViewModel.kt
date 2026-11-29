@@ -174,10 +174,10 @@ class SplashViewModel @Inject constructor(
 
     companion object {
         /** Minimum time the brand is on screen, so it never flashes. */
-        private const val MIN_BRAND_DISPLAY_MS = 1000L
+        private const val MIN_BRAND_DISPLAY_MS = 450L
 
         /** Minimum time each step stays visible, so the labels are readable. */
-        private const val STAGE_READABLE_MS = 200L
+        private const val STAGE_READABLE_MS = 120L
 
         /** Upper bound for reading the cached auth token from DataStore. */
         private const val TOKEN_CACHE_TIMEOUT_MS = 1_500L

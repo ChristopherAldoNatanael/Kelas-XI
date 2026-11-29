@@ -137,10 +137,31 @@ object AppModule {
                 if (request.method == "GET" && path.startsWith("/api/")) {
                     val contentType = response.header("Content-Type") ?: ""
                     if (response.isSuccessful && contentType.contains("application/json")) {
+                        // Long-poll chat tidak boleh di-cache sama sekali:
+                        // respons kosong untuk after_id yang sama bisa menutupi
+                        // pesan yang baru masuk.
+                        if (path.endsWith("/poll")) {
+                            return@addNetworkInterceptor response.newBuilder()
+                                .header("Cache-Control", "no-store")
+                                .removeHeader("Pragma")
+                                .removeHeader("Expires")
+                                .build()
+                        }
+
                         val ttl = when {
+                            // Data yang berubah cepat: pendek.
                             path.contains("/bookings") -> 10
+                            path.contains("/notifications") -> 15
+                            path.contains("/chat") -> 5
+                            path.contains("/dashboard") -> 30
                             path.contains("/medical-records") ||
                                 path.contains("/privacy-requests") -> 30
+                            // Master data jarang berubah: cache lebih lama agar
+                            // pindah tab tidak selalu menunggu jaringan.
+                            path.contains("/doctors") ||
+                                path.contains("/services") ||
+                                path.contains("/public/") -> 300
+                            path.contains("/pets") -> 60
                             else -> 120
                         }
 
@@ -153,7 +174,15 @@ object AppModule {
                     }
                 }
 
-                if (request.method != "GET" && response.isSuccessful) {
+                val isCacheNeutralWrite = path.contains("/device-token") ||
+                    path.contains("/notifications/read") ||
+                    path.contains("/chat/stream-token")
+                if (request.method != "GET" && response.isSuccessful && !isCacheNeutralWrite) {
+                    // OkHttp 4.12 tidak membuka penghapusan per-URL ke Kotlin.
+                    // Cache tetap dibersihkan setelah aksi tulis agar data tidak
+                    // basi; TTL master data di atas mengurangi frekuensi muat.
+                    // device-token/read-notification tidak mengubah data layar,
+                    // jadi jangan menghapus katalog yang sudah hangat.
                     httpCache.evictAll()
                 }
 
@@ -220,6 +249,7 @@ object AppModule {
             .crossfade(200)
             .build()
     }
+
 
     @Provides
     @Singleton

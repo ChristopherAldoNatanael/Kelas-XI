@@ -183,6 +183,14 @@
                     <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">medical_information</span>
                     <span class="sidebar-text">{{ __('doctor.nav_service_requests') }}</span>
                 </a>
+                <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('doctor.chats.*') ? 'active-nav-item' : '' }} relative"
+                   href="{{ route('doctor.chats.index') }}" @if(request()->routeIs('doctor.chats.*')) aria-current="page" @endif>
+                    @if(request()->routeIs('doctor.chats.*'))
+                    <div class="active-indicator" aria-hidden="true"></div>
+                    @endif
+                    <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">forum</span>
+                    <span class="sidebar-text">Pesan Pemilik</span>
+                </a>
                 <p class="section-label sidebar-text px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400 mb-2 mt-4">Dokumentasi</p>
                 <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('doctor.medical-records.*') ? 'active-nav-item' : '' }} relative"
                    href="{{ route('doctor.medical-records.index') }}" @if(request()->routeIs('doctor.medical-records.*')) aria-current="page" @endif>

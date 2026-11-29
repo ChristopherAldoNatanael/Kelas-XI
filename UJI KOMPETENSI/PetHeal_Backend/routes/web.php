@@ -382,6 +382,13 @@ Route::prefix('doctor')->name('doctor.')->group(function () {
         Route::post('/queue/{id}/start', [\App\Http\Controllers\Doctor\DoctorQueueController::class, 'start'])->name('queue.start');
         Route::post('/queue/{id}/skip', [\App\Http\Controllers\Doctor\DoctorQueueController::class, 'skip'])->name('queue.skip');
 
+        // Percakapan pemilik. Stream SSE memakai sesi dokter yang sama.
+        Route::get('/chats', [\App\Http\Controllers\Doctor\DoctorChatController::class, 'index'])->name('chats.index');
+        Route::get('/chats/{id}', [\App\Http\Controllers\Doctor\DoctorChatController::class, 'show'])->whereNumber('id')->name('chats.show');
+        Route::post('/chats/{id}/messages', [\App\Http\Controllers\Doctor\DoctorChatController::class, 'send'])->whereNumber('id')->name('chats.messages');
+        Route::get('/chats/{id}/poll', [\App\Http\Controllers\Doctor\DoctorChatController::class, 'poll'])->whereNumber('id')->name('chats.poll');
+        Route::get('/chats/{id}/stream', [\App\Http\Controllers\ChatSseController::class, 'web'])->whereNumber('id')->name('chats.stream');
+
         // Evaluasi medis permintaan layanan yang ditugaskan ke dokter ini.
         Route::get('/service-requests', [\App\Http\Controllers\Doctor\DoctorServiceRequestController::class, 'index'])->name('service-requests.index');
         Route::get('/service-requests/{id}', [\App\Http\Controllers\Doctor\DoctorServiceRequestController::class, 'show'])->name('service-requests.show');
