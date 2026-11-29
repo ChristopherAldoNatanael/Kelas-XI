@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pet;
+use App\Support\PetAccess;
 use App\Models\WeightRecord;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,8 +16,12 @@ class WeightRecordController extends Controller
      */
     public function index(Request $request, int $petId): JsonResponse
     {
-        $pet = $request->user()->pets()->findOrFail($petId);
-        
+        if (!PetAccess::canReadCare($request->user(), $petId)) {
+            abort(404);
+        }
+
+        $pet = Pet::findOrFail($petId);
+
         $records = $pet->weightRecords()
             ->chronological()
             ->paginate(20);

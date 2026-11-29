@@ -61,6 +61,7 @@ Route::prefix('public')->middleware('throttle:public-catalog')->group(function (
     Route::get('/clinics', [App\Http\Controllers\Api\PublicClinicController::class, 'index']);
     Route::get('/clinics/{slug}', [App\Http\Controllers\Api\PublicClinicController::class, 'show']);
     Route::get('/clinics/{slug}/services', [App\Http\Controllers\Api\PublicClinicController::class, 'services']);
+    Route::get('/clinics/{slug}/reviews', [App\Http\Controllers\Api\ClinicReviewController::class, 'index']);
     Route::get('/service-categories', [App\Http\Controllers\Api\PublicClinicController::class, 'serviceCategories']);
     // MULTI-CLINIC DISCOVERY: `compare` & `{id}` didaftarkan sebelum pola
     // `/services/{slug}` lain agar tidak saling menimpa.
@@ -119,6 +120,25 @@ Route::middleware(['throttle:api', \App\Http\Middleware\ApiAuthenticate::class])
     Route::delete('/notifications', [NotificationController::class, 'clearAll']);
 
     // Pet routes — custom routes MUST come BEFORE apiResource
+    // Pengasuh hewan: izin per hewan, bukan role akun.
+    Route::get('/caregivers/invitations', [App\Http\Controllers\Api\PetCaregiverController::class, 'invitations']);
+    Route::post('/caregivers/invitations/{id}/accept', [App\Http\Controllers\Api\PetCaregiverController::class, 'accept'])
+        ->whereNumber('id')->middleware('throttle:api');
+    Route::post('/caregivers/invitations/{id}/decline', [App\Http\Controllers\Api\PetCaregiverController::class, 'decline'])
+        ->whereNumber('id')->middleware('throttle:api');
+    Route::delete('/caregivers/{id}', [App\Http\Controllers\Api\PetCaregiverController::class, 'leave'])
+        ->whereNumber('id');
+    Route::get('/pets/{petId}/caregivers', [App\Http\Controllers\Api\PetCaregiverController::class, 'indexForPet'])
+        ->whereNumber('petId');
+    Route::get('/pets/{petId}/care-summary', [App\Http\Controllers\Api\PetCaregiverController::class, 'careSummary'])
+        ->whereNumber('petId');
+    Route::post('/pets/{petId}/caregivers', [App\Http\Controllers\Api\PetCaregiverController::class, 'invite'])
+        ->whereNumber('petId')->middleware('throttle:api');
+    Route::patch('/pets/{petId}/caregivers/{id}', [App\Http\Controllers\Api\PetCaregiverController::class, 'updatePermission'])
+        ->whereNumber('petId')->whereNumber('id');
+    Route::delete('/pets/{petId}/caregivers/{id}', [App\Http\Controllers\Api\PetCaregiverController::class, 'revoke'])
+        ->whereNumber('petId')->whereNumber('id');
+
     Route::post('/pets/with-photo', [PetController::class, 'storeWithPhoto'])->middleware('throttle:uploads');
     Route::post('/pets/{id}/photo', [PetController::class, 'uploadPhoto'])->middleware('throttle:uploads');
     Route::get('/pets/{petId}/medical-records', [MedicalRecordController::class, 'getByPet']);
@@ -151,6 +171,12 @@ Route::middleware(['throttle:api', \App\Http\Middleware\ApiAuthenticate::class])
     Route::post('/service-requests/{id}/reject', [App\Http\Controllers\Api\ServiceRequestController::class, 'reject'])
         ->whereNumber('id')
         ->middleware('throttle:api');
+    Route::post('/service-requests/{id}/attachments', [App\Http\Controllers\Api\ServiceRequestController::class, 'storeAttachment'])
+        ->whereNumber('id')
+        ->middleware('throttle:uploads');
+    Route::get('/service-requests/{id}/attachments/{attachmentId}', [App\Http\Controllers\Api\ServiceRequestController::class, 'downloadAttachment'])
+        ->whereNumber('id')
+        ->whereNumber('attachmentId');
 
     // Booking routes
     Route::get('/bookings/upcoming', [BookingController::class, 'upcoming']);
@@ -160,6 +186,9 @@ Route::middleware(['throttle:api', \App\Http\Middleware\ApiAuthenticate::class])
         ->name('bookings.check-in');
     Route::post('/bookings/{id}/cancel', [BookingController::class, 'cancel']);
     Route::post('/bookings/{id}/reschedule', [BookingController::class, 'reschedule']);
+    Route::post('/bookings/{id}/clinic-review', [App\Http\Controllers\Api\ClinicReviewController::class, 'store'])
+        ->whereNumber('id')
+        ->middleware('throttle:api');
     // Pemilik memilih melunasi sisa tagihan tunai di klinik. Ini hanya
     // mencatat niat; uang baru diakui setelah kasir mengonfirmasi.
     Route::post('/bookings/{id}/pay-at-clinic', [BookingController::class, 'payAtClinic'])

@@ -53,6 +53,11 @@ class Booking extends Model
         'queue_note',
     ];
 
+    protected $appends = [
+        'refunded_amount',
+        'refund_pending_amount',
+    ];
+
     protected $casts = [
         'booking_date' => 'date:Y-m-d',
         'confirmed_at' => 'datetime',
@@ -180,6 +185,31 @@ class Booking extends Model
     public function refundableAmount(): float
     {
         return max(0, (float) $this->paid_amount - $this->refundedTotal());
+    }
+
+    /**
+     * Nominal yang sudah benar-benar dikembalikan.
+     *
+     * Dibaca dari `refunded_total` bila pemanggil memakai withSum (daftar
+     * booking), sehingga 20 baris tidak menghasilkan 20 query refund.
+     */
+    public function getRefundedAmountAttribute(): float
+    {
+        if (array_key_exists('refunded_total', $this->attributes)) {
+            return (float) ($this->attributes['refunded_total'] ?? 0);
+        }
+
+        return $this->relationLoaded('refunds')
+            ? (float) $this->refunds->sum('amount')
+            : $this->refundedTotal();
+    }
+
+    /**
+     * Sisa uang yang harus dikembalikan ke pemilik.
+     */
+    public function getRefundPendingAmountAttribute(): float
+    {
+        return max(0, (float) $this->paid_amount - $this->getRefundedAmountAttribute());
     }
 
     /**

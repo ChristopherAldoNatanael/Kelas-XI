@@ -175,7 +175,10 @@ data class BookingDetailUiState(
     // PHASE 4: jadwal efektif tanggal yang sedang dilihat (cuti/jam khusus).
     val rescheduleSlotMeta: SlotMeta? = null,
     val rescheduleConflict: Boolean = false,
-    val rescheduleUnavailable: Boolean = false
+    val rescheduleUnavailable: Boolean = false,
+    val isSubmittingClinicReview: Boolean = false,
+    val clinicReviewMessage: String? = null,
+    val clinicReviewError: String? = null
 )
 
 /** Kontak klinik + pesan siap-kirim untuk sheet Bantuan di alur booking. */
@@ -646,6 +649,38 @@ class BookingViewModel @Inject constructor(
     }
 
     /** Tutup pesan check-in pada layar detail booking. */
+    fun submitClinicReview(bookingId: Int, rating: Int, review: String?) {
+        if (_detailState.value.isSubmittingClinicReview) return
+
+        viewModelScope.launch {
+            _detailState.value = _detailState.value.copy(
+                isSubmittingClinicReview = true,
+                clinicReviewMessage = null,
+                clinicReviewError = null
+            )
+            when (val result = bookingRepository.submitClinicReview(bookingId, rating, review)) {
+                is Result.Success -> _detailState.value = _detailState.value.copy(
+                    isSubmittingClinicReview = false,
+                    clinicReviewMessage = "Terima kasih. Ulasan klinik Anda sudah tersimpan."
+                )
+                is Result.Error -> _detailState.value = _detailState.value.copy(
+                    isSubmittingClinicReview = false,
+                    clinicReviewError = result.message
+                )
+                else -> _detailState.value = _detailState.value.copy(
+                    isSubmittingClinicReview = false
+                )
+            }
+        }
+    }
+
+    fun clearClinicReviewNotice() {
+        _detailState.value = _detailState.value.copy(
+            clinicReviewMessage = null,
+            clinicReviewError = null
+        )
+    }
+
     fun clearDetailCheckInNotice() {
         _detailState.value = _detailState.value.copy(
             checkInMessage = null,

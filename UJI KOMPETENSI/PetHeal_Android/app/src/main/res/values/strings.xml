@@ -81,6 +81,10 @@
     <string name="notification_channel_queue_voice_desc">Panggilan antrian yang sudah diumumkan dengan suara saat aplikasi terbuka.</string>
     <string name="notification_channel_services">Permintaan layanan</string>
     <string name="notification_channel_services_desc">Status pengajuan layanan dan penawaran biaya dari klinik.</string>
+    <string name="notification_channel_orders">Pesanan Pet Shop</string>
+    <string name="notification_channel_orders_desc">Status pesanan, kesiapan pickup, dan pembatalan pesanan.</string>
+    <string name="notification_channel_documents">Dokumen &amp; rekam medis</string>
+    <string name="notification_channel_documents_desc">Pemberitahuan setelah salinan rekam medis PDF selesai diunduh.</string>
     <!--
       Aksi umum. Dipakai lebih dari satu layar — jangan menyalin teks yang sama
       sebagai literal di Compose. Tambahkan entri baru di sini bila sebuah aksi

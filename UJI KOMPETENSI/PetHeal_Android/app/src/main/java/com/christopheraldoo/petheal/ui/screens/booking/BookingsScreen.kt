@@ -1,5 +1,8 @@
 package com.christopheraldoo.petheal.ui.screens.booking
 
+import android.content.Intent
+import android.provider.CalendarContract.Events as CalendarEntry
+import android.net.Uri
 import android.util.Log
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -27,6 +30,10 @@ import androidx.compose.material3.*
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -91,11 +98,14 @@ import com.christopheraldoo.petheal.util.HapticFeedback
 import com.christopheraldoo.petheal.util.buildPhotoUrl
 import com.christopheraldoo.petheal.util.firstDoctorWorkingDate
 import com.christopheraldoo.petheal.util.formatRupiah
+import com.christopheraldoo.petheal.util.openWhatsApp
 import com.christopheraldoo.petheal.util.isDoctorWorkingDay
 import com.christopheraldoo.petheal.util.speciesLabelOf
 import com.christopheraldoo.petheal.util.toCustomHoursDates
 import com.christopheraldoo.petheal.util.toLeaveDates
 import java.time.LocalDate
+import java.time.LocalTime
+import java.util.Calendar
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import com.christopheraldoo.petheal.ui.theme.Brand
@@ -1600,6 +1610,7 @@ fun BookingDetailScreen(
     onNavigateToPayment: ((Int, Boolean, Double, Boolean) -> Unit)? = null, // NEW: For DP/Full payment
     onNavigateToMedicalRecord: ((Int) -> Unit)? = null,
     onNavigateToMedicalExtraPayment: ((Int, Int, Double) -> Unit)? = null,
+    onBookReplacement: ((clinicSlug: String?, petId: Int?) -> Unit)? = null,
     viewModel: BookingViewModel = hiltViewModel()
 ) {
     val state by viewModel.detailState.collectAsStateLifecycleAware()
@@ -1615,6 +1626,16 @@ fun BookingDetailScreen(
 
     var showCancelDialog by remember { mutableStateOf(false) }
     var showRescheduleDialog by remember { mutableStateOf(false) }
+    var showClinicReviewDialog by remember { mutableStateOf(false) }
+    var clinicRating by remember { mutableStateOf(5) }
+    var clinicReviewText by remember { mutableStateOf("") }
+
+    LaunchedEffect(state.clinicReviewMessage) {
+        if (state.clinicReviewMessage != null) {
+            showClinicReviewDialog = false
+            clinicReviewText = ""
+        }
+    }
     var cancelReason by remember { mutableStateOf("") }
     val focusManager = LocalFocusManager.current
 
@@ -2300,6 +2321,290 @@ fun BookingDetailScreen(
                         }
                     }
 
+                    // Jejak uang setelah pembatalan. Tanpa kartu ini pemilik
+                    // hanya melihat "Dibatalkan" dan tidak tahu refundnya ke mana.
+                    val refundState = booking?.paymentStatus?.lowercase()
+                    if (refundState == "refund_pending" || refundState == "refunded") {
+                        val isRefunded = refundState == "refunded"
+                        val refundValue = if (isRefunded) {
+                            booking?.refundedAmount ?: booking?.paidAmount ?: 0.0
+                        } else {
+                            booking?.refundPendingAmount ?: booking?.paidAmount ?: 0.0
+                        }
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            color = if (isRefunded) InfoSoft else WarningSoft,
+                            border = BorderStroke(
+                                1.dp,
+                                if (isRefunded) InfoStrong.copy(alpha = 0.24f)
+                                else WarningText.copy(alpha = 0.22f)
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(
+                                            if (isRefunded) InfoStrong.copy(alpha = 0.12f)
+                                            else WarningText.copy(alpha = 0.10f)
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Filled.CurrencyExchange,
+                                        contentDescription = null,
+                                        tint = if (isRefunded) InfoStrong else WarningText,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        if (isRefunded) "Dana sudah dikembalikan" else "Pengembalian dana diproses",
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isRefunded) InfoStrong else WarningText
+                                    )
+                                    Text(
+                                        if (isRefunded) {
+                                            "${formatRupiah(refundValue)} sudah dikembalikan sesuai kebijakan klinik."
+                                        } else {
+                                            "${formatRupiah(refundValue)} sedang diproses oleh kasir klinik."
+                                        },
+                                        fontSize = 11.5.sp,
+                                        lineHeight = 17.sp,
+                                        color = textSecondary
+                                    )
+                                }
+                            }
+                        }
+
+                        val refundProofs = booking?.refundProofs.orEmpty()
+                        if (isRefunded && refundProofs.isNotEmpty()) {
+                            Spacer(Modifier.height(10.dp))
+                            RefundProofCard(proofs = refundProofs)
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
+
+                    // Kontak klinik dari detail booking: kebutuhan hari-H yang
+                    // paling sering (terlambat, tanya lokasi, konfirmasi).
+                    if (booking?.status?.lowercase() in listOf("pending", "confirmed") &&
+                        !booking?.clinic?.phone.isNullOrBlank()
+                    ) {
+                        val contactContext = LocalContext.current
+                        val clinicName = booking?.clinic?.name ?: "klinik"
+                        val petName = booking?.pet?.name ?: "hewan saya"
+                        val schedule = listOfNotNull(
+                            booking?.bookingDate,
+                            booking?.bookingTime
+                        ).joinToString(" ")
+                        val chatMessage = "Halo $clinicName, saya ingin bertanya tentang booking " +
+                            "INV-${booking?.id?.toString()?.padStart(5, '0') ?: ""} untuk $petName" +
+                            (if (schedule.isNotBlank()) " pada $schedule" else "") + "."
+                        val lateMessage = "Halo $clinicName, saya dalam perjalanan ke klinik " +
+                            "untuk booking $petName" +
+                            (if (schedule.isNotBlank()) " pada $schedule" else "") +
+                            ". Saya mungkin terlambat sedikit. Mohon konfirmasinya."
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    openWhatsApp(
+                                        contactContext,
+                                        booking?.clinic?.phone,
+                                        chatMessage
+                                    )
+                                },
+                                modifier = Modifier.weight(1f).height(48.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, Brand.primary.copy(alpha = 0.45f)),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = Brand.primaryDeep)
+                            ) {
+                                Icon(Icons.Filled.Chat, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Chat Klinik", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    openWhatsApp(
+                                        contactContext,
+                                        booking?.clinic?.phone,
+                                        lateMessage
+                                    )
+                                },
+                                modifier = Modifier.weight(1f).height(48.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, WarningText.copy(alpha = 0.35f)),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = WarningText)
+                            ) {
+                                Icon(Icons.Filled.Schedule, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Saya Terlambat", fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                            }
+                        }
+                        TextButton(
+                            onClick = {
+                                onBookReplacement?.invoke(booking?.clinic?.slug, null)
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Filled.Pets, null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                "Bawa hewan lain ke klinik ini",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Spacer(Modifier.height(8.dp))
+                    }
+
+                    // Simpan ke kalender / bagikan: dua tindakan kecil yang
+                    // membuat jadwal tidak hilang di luar aplikasi.
+                    if (booking?.status?.lowercase() in listOf("pending", "confirmed")) {
+                        val toolContext = LocalContext.current
+                        val date = booking?.bookingDate
+                        val time = booking?.bookingTime
+                        val canCalendar = !date.isNullOrBlank() && !time.isNullOrBlank()
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching {
+                                        val start = Calendar.getInstance().apply {
+                                            val d = LocalDate.parse(date!!)
+                                            val t = LocalTime.parse(time!!.take(5))
+                                            set(Calendar.YEAR, d.year)
+                                            set(Calendar.MONTH, d.monthValue - 1)
+                                            set(Calendar.DAY_OF_MONTH, d.dayOfMonth)
+                                            set(Calendar.HOUR_OF_DAY, t.hour)
+                                            set(Calendar.MINUTE, t.minute)
+                                            set(Calendar.SECOND, 0)
+                                        }
+                                        val end = (start.clone() as Calendar).apply {
+                                            add(Calendar.MINUTE, 60)
+                                        }
+                                        val intent = Intent(Intent.ACTION_INSERT).apply {
+                                            data = Uri.parse("content://com.android.calendar/events")
+                                            putExtra(android.provider.CalendarContract.EXTRA_EVENT_BEGIN_TIME, start.timeInMillis)
+                                            putExtra(android.provider.CalendarContract.EXTRA_EVENT_END_TIME, end.timeInMillis)
+                                            putExtra(
+                                                android.provider.CalendarContract.EXTRA_EVENT_ALL_DAY,
+                                                false
+                                            )
+                                            putExtra(
+                                                CalendarEntry.TITLE,
+                                                "PetHeal · ${booking?.pet?.name ?: "Hewan"}"
+                                            )
+                                            putExtra(
+                                                CalendarEntry.EVENT_LOCATION,
+                                                booking?.clinic?.name.orEmpty()
+                                            )
+                                            putExtra(
+                                                CalendarEntry.DESCRIPTION,
+                                                "Booking dengan ${booking?.doctor?.name ?: "dokter"} di " +
+                                                    (booking?.clinic?.name ?: "klinik") +
+                                                    ". INV-${booking?.id?.toString()?.padStart(5, '0') ?: ""}"
+                                            )
+                                        }
+                                        toolContext.startActivity(intent)
+                                    }
+                                },
+                                enabled = canCalendar,
+                                modifier = Modifier.weight(1f).height(46.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, Outline),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = OnBackground)
+                            ) {
+                                Icon(Icons.Filled.CalendarMonth, null, modifier = Modifier.size(17.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Kalender", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    val text = buildString {
+                                        appendLine("Jadwal PetHeal")
+                                        appendLine("Hewan: ${booking?.pet?.name ?: "-"}")
+                                        appendLine("Dokter: ${booking?.doctor?.name ?: "-"}")
+                                        appendLine("Klinik: ${booking?.clinic?.name ?: "-"}")
+                                        appendLine("Tanggal: ${booking?.bookingDate ?: "-"} ${booking?.bookingTime ?: ""}")
+                                        append("INV-${booking?.id?.toString()?.padStart(5, '0') ?: "-"}")
+                                    }
+                                    runCatching {
+                                        toolContext.startActivity(
+                                            Intent.createChooser(
+                                                Intent(Intent.ACTION_SEND).apply {
+                                                    type = "text/plain"
+                                                    putExtra(Intent.EXTRA_TEXT, text)
+                                                },
+                                                "Bagikan jadwal"
+                                            )
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.weight(1f).height(46.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, Outline),
+                                colors = ButtonDefaults.outlinedButtonColors(contentColor = OnBackground)
+                            ) {
+                                Icon(Icons.Filled.Share, null, modifier = Modifier.size(17.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Bagikan", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
+
+                    if (booking?.status?.lowercase() == "cancelled" && onBookReplacement != null) {
+                        OutlinedButton(
+                            onClick = {
+                                onBookReplacement(
+                                    booking?.clinic?.slug,
+                                    booking?.petId
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth().height(52.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, Brand.primary.copy(alpha = 0.55f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Brand.primaryDeep)
+                        ) {
+                            Icon(Icons.Filled.EventRepeat, null, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Cari Jadwal Pengganti", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
+
+                    if (booking?.status?.lowercase() == "completed") {
+                        OutlinedButton(
+                            onClick = { showClinicReviewDialog = true },
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, Brand.primary.copy(alpha = 0.45f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Brand.primaryDeep)
+                        ) {
+                            Icon(Icons.Filled.Star, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Nilai Pengalaman Klinik", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        }
+                        Spacer(Modifier.height(12.dp))
+                    }
+
                     // Payment buttons based on payment status
                     if (booking?.status?.lowercase() in listOf("pending", "confirmed")) {
                         // Trust backend payment status as primary condition
@@ -2414,6 +2719,97 @@ fun BookingDetailScreen(
                         }
                     }
                 }
+            }
+        }
+
+        if (showClinicReviewDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    if (!state.isSubmittingClinicReview) showClinicReviewDialog = false
+                },
+                title = { Text("Nilai pengalaman klinik", fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            "Penilaian ini terpisah dari ulasan dokter dan membantu klinik memperbaiki pelayanan.",
+                            fontSize = 12.sp,
+                            lineHeight = 18.sp,
+                            color = textSecondary
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            (1..5).forEach { value ->
+                                IconButton(onClick = { clinicRating = value }) {
+                                    Icon(
+                                        imageVector = if (value <= clinicRating) {
+                                            Icons.Filled.Star
+                                        } else {
+                                            Icons.Filled.StarBorder
+                                        },
+                                        contentDescription = "$value bintang",
+                                        tint = if (value <= clinicRating) Star else OutlineStrong
+                                    )
+                                }
+                            }
+                        }
+                        OutlinedTextField(
+                            value = clinicReviewText,
+                            onValueChange = { clinicReviewText = it.take(1000) },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Ceritakan pengalaman Anda (opsional)") },
+                            minLines = 3,
+                            shape = RoundedCornerShape(14.dp)
+                        )
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            viewModel.submitClinicReview(bookingId, clinicRating, clinicReviewText)
+                        },
+                        enabled = !state.isSubmittingClinicReview,
+                        colors = ButtonDefaults.buttonColors(containerColor = Brand.primary)
+                    ) {
+                        if (state.isSubmittingClinicReview) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = Color.White,
+                                strokeWidth = 2.dp
+                            )
+                        } else {
+                            Text("Kirim Ulasan")
+                        }
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { showClinicReviewDialog = false },
+                        enabled = !state.isSubmittingClinicReview
+                    ) {
+                        Text("Batal", color = textSecondary)
+                    }
+                }
+            )
+        }
+
+        (state.clinicReviewMessage ?: state.clinicReviewError)?.let { message ->
+            val isError = state.clinicReviewError != null
+            Snackbar(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(16.dp),
+                containerColor = if (isError) ErrorSoft else SuccessSoft,
+                contentColor = if (isError) ErrorStrong else SuccessDeep,
+                dismissAction = {
+                    IconButton(onClick = viewModel::clearClinicReviewNotice) {
+                        Icon(Icons.Filled.Close, contentDescription = "Tutup", tint = if (isError) ErrorStrong else SuccessDeep)
+                    }
+                }
+            ) {
+                Text(message)
             }
         }
 

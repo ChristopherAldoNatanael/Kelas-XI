@@ -183,6 +183,11 @@ interface ApiService {
         @Query("lng") lng: Double? = null
     ): Response<ClinicDetailFullResponse>
 
+    @GET("public/clinics/{slug}/reviews")
+    suspend fun getClinicExperienceReviews(
+        @Path("slug") slug: String
+    ): Response<ClinicExperienceReviewsResponse>
+
     @GET("public/service-categories")
     suspend fun getServiceCategories(): Response<ServiceCategoriesResponse>
 
@@ -319,6 +324,13 @@ interface ApiService {
         @Body body: Map<String, String>
     ): Response<ServiceRequestResponse>
 
+    @Multipart
+    @POST("service-requests/{id}/attachments")
+    suspend fun uploadServiceRequestPhoto(
+        @Path("id") id: Int,
+        @Part photo: MultipartBody.Part
+    ): Response<ServiceRequestAttachmentResponse>
+
     // ============= MEDICAL RECORDS =============
     @GET("medical-records/summary")
     suspend fun getMedicalRecordSummaries(
@@ -333,6 +345,12 @@ interface ApiService {
     @GET("medical-records/{id}")
     suspend fun getMedicalRecord(@Path("id") id: Int): Response<MedicalRecordResponse>
 
+    @POST("bookings/{id}/clinic-review")
+    suspend fun submitClinicReview(
+        @Path("id") id: Int,
+        @Body body: ClinicReviewRequest
+    ): Response<ClinicReviewResponse>
+
     @GET("bookings/{id}/medical-record")
     suspend fun getBookingMedicalRecord(@Path("id") id: Int): Response<MedicalRecordResponse>
 
@@ -341,6 +359,43 @@ interface ApiService {
 
     @GET("medical-records/{id}/payment-status")
     suspend fun getMedicalRecordPaymentStatus(@Path("id") id: Int): Response<MedicalRecordPaymentStatusResponse>
+
+    @GET("caregivers/invitations")
+    suspend fun getCaregiverInvitations(): Response<CaregiverInvitationsResponse>
+
+    @POST("caregivers/invitations/{id}/accept")
+    suspend fun acceptCaregiverInvitation(@Path("id") id: Int): Response<CaregiverActionResponse>
+
+    @POST("caregivers/invitations/{id}/decline")
+    suspend fun declineCaregiverInvitation(@Path("id") id: Int): Response<CaregiverActionResponse>
+
+    @DELETE("caregivers/{id}")
+    suspend fun leaveCaregiverAccess(@Path("id") id: Int): Response<CaregiverActionResponse>
+
+    @GET("pets/{petId}/caregivers")
+    suspend fun getPetCaregivers(@Path("petId") petId: Int): Response<PetCaregiverListResponse>
+
+    @POST("pets/{petId}/caregivers")
+    suspend fun invitePetCaregiver(
+        @Path("petId") petId: Int,
+        @Body request: CaregiverInviteRequest
+    ): Response<CaregiverActionResponse>
+
+    @PATCH("pets/{petId}/caregivers/{id}")
+    suspend fun updatePetCaregiverPermission(
+        @Path("petId") petId: Int,
+        @Path("id") id: Int,
+        @Body request: CaregiverPermissionRequest
+    ): Response<CaregiverActionResponse>
+
+    @DELETE("pets/{petId}/caregivers/{id}")
+    suspend fun revokePetCaregiver(
+        @Path("petId") petId: Int,
+        @Path("id") id: Int
+    ): Response<CaregiverActionResponse>
+
+    @GET("pets/{petId}/care-summary")
+    suspend fun getCareSummary(@Path("petId") petId: Int): Response<CareSummaryResponse>
 
     @GET("pets/{petId}/medical-records")
     suspend fun getMedicalRecordsByPet(@Path("petId") petId: Int): Response<MedicalRecordsResponse>

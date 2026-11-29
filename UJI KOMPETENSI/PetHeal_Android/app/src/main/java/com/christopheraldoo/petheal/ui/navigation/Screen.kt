@@ -35,6 +35,11 @@ sealed class Screen(val route: String) {
     object PetDetail : Screen("pets/{petId}") {
         fun createRoute(petId: Int) = "pets/$petId"
     }
+    object PetCaregivers : Screen("pets/{petId}/caregivers") {
+        fun createRoute(petId: Int) = "pets/$petId/caregivers"
+    }
+    // Pusat undangan & hewan yang dibagikan untuk akun pengasuh.
+    object CaregiverHub : Screen("caregivers")
 
     // ── Multi-clinic discovery ──────────────────────────────────────────────
     // Pencarian & penjelajahan klinik (akun pasien global, tanpa ikatan klinik).
@@ -102,14 +107,16 @@ sealed class Screen(val route: String) {
     // ── Service Requests ────────────────────────────────────────────────────
     // Pengajuan kontrol / layanan di luar katalog. Booking tidak pernah
     // dibuat dari sini sebelum penawaran disetujui.
-    object ServiceRequests : Screen("service-requests?openId={openId}&petId={petId}&clinicSlug={clinicSlug}&medicalRecordId={medicalRecordId}") {
+    object ServiceRequests : Screen("service-requests?openId={openId}&petId={petId}&clinicSlug={clinicSlug}&medicalRecordId={medicalRecordId}&needType={needType}") {
         fun createRoute(
             openId: Int? = null,
             petId: Int? = null,
             clinicSlug: String? = null,
-            medicalRecordId: Int? = null
+            medicalRecordId: Int? = null,
+            needType: String? = null
         ) = "service-requests?openId=${openId ?: 0}&petId=${petId ?: 0}" +
-            "&clinicSlug=${clinicSlug.orEmpty()}&medicalRecordId=${medicalRecordId ?: 0}"
+            "&clinicSlug=${clinicSlug.orEmpty()}&medicalRecordId=${medicalRecordId ?: 0}" +
+            "&needType=${needType.orEmpty()}"
     }
 
     // ── Medical Records ─────────────────────────────────────────────────────

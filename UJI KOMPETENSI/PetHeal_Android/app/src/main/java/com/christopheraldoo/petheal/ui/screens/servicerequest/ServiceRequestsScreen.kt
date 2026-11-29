@@ -1,7 +1,10 @@
 package com.christopheraldoo.petheal.ui.screens.servicerequest
 
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.LocalHospital
@@ -51,13 +55,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import com.christopheraldoo.petheal.ui.util.collectAsStateLifecycleAware
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,6 +75,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.christopheraldoo.petheal.data.model.Pet
 import com.christopheraldoo.petheal.data.model.ServiceRequest
 import com.christopheraldoo.petheal.data.model.ServiceRequestOffer
+import coil.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import com.christopheraldoo.petheal.ui.theme.Background
 import com.christopheraldoo.petheal.ui.theme.Error
 import com.christopheraldoo.petheal.ui.theme.ErrorSoft
@@ -115,13 +130,14 @@ fun ServiceRequestsScreen(
     petId: Int? = null,
     clinicSlug: String? = null,
     medicalRecordId: Int? = null,
+    initialNeedType: String? = null,
     onNavigateToBooking: (Int) -> Unit = {},
     viewModel: ServiceRequestsViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateLifecycleAware()
 
     LaunchedEffect(Unit) {
-        viewModel.init(openId, petId, clinicSlug, medicalRecordId)
+        viewModel.init(openId, petId, clinicSlug, medicalRecordId, initialNeedType)
     }
 
     val onBack = {
@@ -192,7 +208,14 @@ fun ServiceRequestsScreen(
                 actionInProgressId = state.actionInProgressId,
                 onAccept = viewModel::acceptOffer,
                 onReject = viewModel::rejectOffer,
-                onOpenBooking = onNavigateToBooking
+                onOpenBooking = onNavigateToBooking,
+                isUploadingAttachment = state.isUploadingAttachment,
+                attachmentMessage = state.attachmentMessage,
+                attachmentError = state.attachmentError,
+                onUploadPhoto = { part ->
+                    state.detail?.id?.let { viewModel.uploadAttachment(it, part) }
+                },
+                onDismissAttachmentNotice = viewModel::clearAttachmentNotice
             )
             else -> ServiceRequestList(
                 state = state,
@@ -366,11 +389,43 @@ private fun ServiceRequestDetail(
     actionInProgressId: Int?,
     onAccept: (Int, String?) -> Unit,
     onReject: (Int, String?) -> Unit,
-    onOpenBooking: (Int) -> Unit
+    onOpenBooking: (Int) -> Unit,
+    isUploadingAttachment: Boolean = false,
+    attachmentMessage: String? = null,
+    attachmentError: String? = null,
+    onUploadPhoto: (MultipartBody.Part) -> Unit = {},
+    onDismissAttachmentNotice: () -> Unit = {}
 ) {
     var confirmAccept by remember { mutableStateOf(false) }
     var confirmReject by remember { mutableStateOf(false) }
     val busy = actionInProgressId != null
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val part = withContext(Dispatchers.IO) {
+                runCatching {
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: return@runCatching null
+                    val mime = context.contentResolver.getType(uri) ?: "image/jpeg"
+                    val ext = when {
+                        mime.contains("png") -> "png"
+                        mime.contains("webp") -> "webp"
+                        else -> "jpg"
+                    }
+                    MultipartBody.Part.createFormData(
+                        "photo",
+                        "foto-permintaan.$ext",
+                        bytes.toRequestBody(mime.toMediaType())
+                    )
+                }.getOrNull()
+            }
+            part?.let(onUploadPhoto)
+        }
+    }
 
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
@@ -410,6 +465,110 @@ private fun ServiceRequestDetail(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Keluhan / kebutuhan", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Brand.textSecondary)
                     Text(request.complaint ?: "-", fontSize = 14.sp, color = Brand.textPrimary, lineHeight = 20.sp)
+                }
+            }
+        }
+
+        (attachmentMessage ?: attachmentError)?.let { notice ->
+            item {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (attachmentError != null) ErrorSoft else SuccessSoft,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            notice,
+                            modifier = Modifier.weight(1f),
+                            fontSize = 12.sp,
+                            color = if (attachmentError != null) Error else SuccessDeep
+                        )
+                        TextButton(onClick = onDismissAttachmentNotice) {
+                            Text("Tutup", fontSize = 11.sp, color = Brand.textSecondary)
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = Brand.card,
+                border = BorderStroke(1.dp, Outline),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "Foto pendukung",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Brand.textPrimary
+                            )
+                            Text(
+                                "Membantu klinik menilai kondisi sebelum memberi penawaran.",
+                                fontSize = 11.sp,
+                                color = Brand.textSecondary
+                            )
+                        }
+                        TextButton(
+                            onClick = { photoPicker.launch("image/*") },
+                            enabled = !isUploadingAttachment && request.status !in setOf(
+                                "converted_to_booking", "rejected", "cancelled", "expired"
+                            )
+                        ) {
+                            if (isUploadingAttachment) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                    color = Brand.primary
+                                )
+                            } else {
+                                Text("Tambah", fontWeight = FontWeight.SemiBold, color = Brand.primary)
+                            }
+                        }
+                    }
+
+                    if (request.attachments.isEmpty()) {
+                        Text(
+                            "Belum ada foto. Lampirkan maksimal 5 foto (masing-masing 5 MB).",
+                            fontSize = 11.5.sp,
+                            color = Brand.textTertiary
+                        )
+                    } else {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(request.attachments, key = { it.id ?: it.url.hashCode() }) { photo ->
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    AsyncImage(
+                                        model = photo.url,
+                                        contentDescription = photo.name ?: "Foto permintaan",
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier
+                                            .size(92.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(Brand.cardAlt)
+                                    )
+                                    Text(
+                                        photo.name ?: "Foto",
+                                        fontSize = 9.sp,
+                                        color = Brand.textSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.width(92.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -625,6 +784,56 @@ private fun ServiceRequestForm(
         state.pets.firstOrNull { it.id == state.selectedPetId }?.name
     }
 
+    // Foto dipilih sebelum permintaan dibuat, lalu diunggah setelah server
+    // mengembalikan id permintaan. Dengan begitu pemilik tidak perlu membuka
+    // detail dulu hanya untuk melampirkan foto.
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val draftPhotos = remember { mutableStateListOf<Uri>() }
+    var photoNotice by remember { mutableStateOf<String?>(null) }
+    var isPreparingPhotos by remember { mutableStateOf(false) }
+
+    val photoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetMultipleContents()
+    ) { uris ->
+        if (uris.isEmpty()) return@rememberLauncherForActivityResult
+        var skippedTooLarge = 0
+        var skippedInvalid = 0
+
+        uris.forEach { uri ->
+            if (draftPhotos.size >= 5) return@forEach
+            if (draftPhotos.contains(uri)) return@forEach
+
+            val resolver = context.contentResolver
+            val mime = resolver.getType(uri).orEmpty()
+            if (!mime.startsWith("image/")) {
+                skippedInvalid++
+                return@forEach
+            }
+
+            val size = runCatching {
+                resolver.openAssetFileDescriptor(uri, "r")?.use { it.length }
+            }.getOrNull() ?: 0L
+
+            if (size > 5L * 1024L * 1024L) {
+                skippedTooLarge++
+                return@forEach
+            }
+
+            draftPhotos.add(uri)
+        }
+
+        photoNotice = when {
+            skippedTooLarge > 0 ->
+                "Sebagian foto lebih dari 5 MB dan tidak ditambahkan."
+            skippedInvalid > 0 ->
+                "Hanya berkas gambar yang dapat dilampirkan."
+            draftPhotos.size >= 5 ->
+                "Maksimal 5 foto. Hapus salah satu untuk mengganti."
+            else -> null
+        }
+    }
+
     // Satu sumber petunjuk di action bar: user selalu tahu apa yang menahan
     // tombol kirim, bukan menebak dari tombol yang tampak mati.
     val timeInvalid = state.preferredTime.isNotBlank() &&
@@ -782,6 +991,129 @@ private fun ServiceRequestForm(
                 }
             }
 
+
+            // ── 6. Foto pendukung ─────────────────────────────────────────
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FormSectionTitle(
+                        step = "6",
+                        title = "Foto pendukung",
+                        hint = "Opsional — membantu klinik menilai kondisi sebelum memberi penawaran."
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Brand.card,
+                        border = BorderStroke(1.dp, Outline),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "Maksimal 5 foto · 5 MB per foto",
+                                    fontSize = 11.sp,
+                                    color = Brand.textSecondary,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Text(
+                                    "${draftPhotos.size}/5",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (draftPhotos.size >= 5) TextTertiary else Brand.primary
+                                )
+                            }
+
+                            if (draftPhotos.isEmpty()) {
+                                OutlinedButton(
+                                    onClick = { photoPicker.launch("image/*") },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, Brand.primary.copy(alpha = 0.35f)),
+                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Brand.primary)
+                                ) {
+                                    Text("Pilih foto dari galeri", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                }
+                            } else {
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    items(draftPhotos, key = { it.toString() }) { uri ->
+                                        Box(modifier = Modifier.size(92.dp)) {
+                                            AsyncImage(
+                                                model = uri,
+                                                contentDescription = "Foto yang akan dilampirkan",
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .background(Brand.cardAlt)
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.TopEnd)
+                                                    .padding(4.dp)
+                                                    .size(24.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color.Black.copy(alpha = 0.62f))
+                                                    .clickable { draftPhotos.remove(uri) },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Icon(
+                                                    Icons.Filled.Close,
+                                                    contentDescription = "Hapus foto",
+                                                    tint = Color.White,
+                                                    modifier = Modifier.size(14.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    if (draftPhotos.size < 5) {
+                                        item {
+                                            Surface(
+                                                onClick = { photoPicker.launch("image/*") },
+                                                shape = RoundedCornerShape(12.dp),
+                                                color = Brand.primaryWash,
+                                                border = BorderStroke(1.dp, Outline),
+                                                modifier = Modifier.size(92.dp)
+                                            ) {
+                                                Column(
+                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                    verticalArrangement = Arrangement.Center
+                                                ) {
+                                                    Text(
+                                                        "+",
+                                                        fontSize = 24.sp,
+                                                        fontWeight = FontWeight.Light,
+                                                        color = Brand.primary
+                                                    )
+                                                    Text(
+                                                        "Tambah",
+                                                        fontSize = 10.sp,
+                                                        color = Brand.primary
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            photoNotice?.let { notice ->
+                                Text(
+                                    notice,
+                                    fontSize = 10.5.sp,
+                                    lineHeight = 15.sp,
+                                    color = WarningText
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             // ── 5. Preferensi jadwal ─────────────────────────────────────
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -833,13 +1165,46 @@ private fun ServiceRequestForm(
             }
         }
 
+        val submitWithPhotos: () -> Unit = {
+            if (!state.isSubmitting && !isPreparingPhotos) {
+                scope.launch {
+                    isPreparingPhotos = true
+                    val parts = withContext(Dispatchers.IO) {
+                        draftPhotos.take(5).mapNotNull { uri ->
+                            runCatching {
+                                val resolver = context.contentResolver
+                                val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
+                                    ?: return@runCatching null
+                                val mime = resolver.getType(uri) ?: "image/jpeg"
+                                val ext = when {
+                                    mime.contains("png") -> "png"
+                                    mime.contains("webp") -> "webp"
+                                    else -> "jpg"
+                                }
+                                MultipartBody.Part.createFormData(
+                                    "photo",
+                                    "foto-permintaan.$ext",
+                                    bytes.toRequestBody(mime.toMediaType())
+                                )
+                            }.getOrNull()
+                        }
+                    }
+                    isPreparingPhotos = false
+                    if (parts.size < draftPhotos.size) {
+                        photoNotice = "Sebagian foto gagal dibaca. Permintaan tetap dikirim."
+                    }
+                    viewModel.submit(parts)
+                }
+            }
+        }
+
         SubmitBar(
             hint = submitHint,
             error = state.formError,
-            submitting = state.isSubmitting,
-            enabled = state.canSubmit && !timeInvalid,
+            submitting = state.isSubmitting || isPreparingPhotos,
+            enabled = state.canSubmit && !timeInvalid && !isPreparingPhotos,
             onDismissError = viewModel::clearMessages,
-            onSubmit = viewModel::submit
+            onSubmit = submitWithPhotos
         )
     }
 }

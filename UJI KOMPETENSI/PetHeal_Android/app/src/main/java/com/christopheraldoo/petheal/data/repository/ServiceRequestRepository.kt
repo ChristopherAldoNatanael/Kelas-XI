@@ -2,9 +2,11 @@ package com.christopheraldoo.petheal.data.repository
 
 import android.util.Log
 import com.christopheraldoo.petheal.data.model.ServiceRequest
+import com.christopheraldoo.petheal.data.model.ServiceRequestAttachment
 import com.christopheraldoo.petheal.data.model.ServiceRequestCreateRequest
 import com.christopheraldoo.petheal.data.remote.ApiService
 import com.christopheraldoo.petheal.data.remote.userFriendlyExceptionMessage
+import okhttp3.MultipartBody
 import org.json.JSONObject
 import retrofit2.Response
 import javax.inject.Inject
@@ -81,6 +83,21 @@ class ServiceRequestRepository @Inject constructor(
             }
         } catch (e: Exception) {
             Log.e(TAG, "createServiceRequest exception", e)
+            Result.Error(userFriendlyExceptionMessage(e))
+        }
+    }
+
+    suspend fun uploadAttachment(id: Int, photo: MultipartBody.Part): Result<ServiceRequestAttachment> {
+        return try {
+            val response = apiService.uploadServiceRequestPhoto(id, photo)
+            val data = response.body()?.data
+            if (response.isSuccessful && response.body()?.success == true && data != null) {
+                Result.Success(data)
+            } else {
+                Result.Error(errorMessage(response))
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "uploadAttachment($id) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
     }

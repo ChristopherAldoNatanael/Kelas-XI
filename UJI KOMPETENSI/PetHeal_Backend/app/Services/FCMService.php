@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\AppSetting;
 use App\Models\Booking;
 use App\Models\Notification;
+use App\Models\PetCaregiver;
+use App\Models\ProductOrder;
 use App\Models\ServiceRequest;
 use Firebase\JWT\JWT;
 use Illuminate\Support\Facades\Cache;
@@ -653,5 +655,143 @@ class FCMService
             'clinic_name' => $request->clinic?->name,
             'pet_name' => $petName,
         ], 'petheal_services');
+    }
+
+    /**
+     * Kabar status pesanan Pet Shop.
+     *
+     * Pesanan berubah di admin (diterima, disiapkan, siap diambil, ditolak),
+     * tetapi tanpa notifikasi pemilik harus menebak kapan barang siap.
+     * Payload membawa `pet_shop_order_id` agar aplikasi bisa membuka detail
+     * pesanan langsung dari pusat notifikasi.
+     */
+    public function sendPetShopOrderUpdate(ProductOrder $order): bool
+    {
+        $status = (string) $order->status;
+        $code = $order->code ?: ('#' . $order->id);
+
+        [$title, $body] = match ($status) {
+            ProductOrder::STATUS_ACCEPTED => [
+                'Pesanan diterima klinik',
+                "Pesanan {$code} sudah diterima dan akan disiapkan oleh klinik.",
+            ],
+            ProductOrder::STATUS_PREPARING => [
+                'Pesanan sedang disiapkan',
+                "Klinik sedang menyiapkan pesanan {$code}.",
+            ],
+            ProductOrder::STATUS_READY_FOR_PICKUP => [
+                'Pesanan siap diambil',
+                "Pesanan {$code} sudah siap. Tunjukkan kode pickup saat mengambil di klinik.",
+            ],
+            ProductOrder::STATUS_COMPLETED => [
+                'Pesanan selesai',
+                "Pesanan {$code} sudah diserahkan. Terima kasih.",
+            ],
+            ProductOrder::STATUS_REJECTED => [
+                'Pesanan tidak dapat diproses',
+                "Klinik belum dapat memenuhi pesanan {$code}. Buka aplikasi untuk melihat alasannya.",
+            ],
+            ProductOrder::STATUS_CANCELLED => [
+                'Pesanan dibatalkan',
+                "Pesanan {$code} telah dibatalkan.",
+            ],
+            ProductOrder::STATUS_EXPIRED => [
+                'Pesanan kedaluwarsa',
+                "Batas pembayaran pesanan {$code} sudah lewat. Silakan buat pesanan baru bila masih dibutuhkan.",
+            ],
+            default => [
+                'Status pesanan diperbarui',
+                "Status pesanan {$code} sudah diperbarui.",
+            ],
+        };
+
+        return $this->sendToUser((int) $order->user_id, $title, $body, [
+            'type' => 'pet_shop_order',
+            'category' => 'pet_shop_order',
+            'pet_shop_order_id' => (int) $order->id,
+            'order_code' => $code,
+            'status' => $status,
+            'clinic_id' => $order->clinic_id,
+            'clinic_name' => $order->clinic?->name,
+        ], 'petheal_orders');
+    }
+
+    /**
+     * Rekam medis final siap dibaca pemilik.
+     *
+     * Data klinis tidak pernah dimasukkan ke payload notifikasi; aplikasi
+     * mengambilnya lewat endpoint rekam medis yang sudah berizin.
+     */
+    public function sendMedicalRecordReady(
+        int $userId,
+        string $petName,
+        int $recordId,
+        ?int $clinicId = null
+    ): bool {
+        $title = 'Rekam medis siap dibaca';
+        $body = "Hasil pemeriksaan {$petName} sudah tersedia di aplikasi.";
+
+        return $this->sendToUser($userId, $title, $body, [
+            'type' => 'medical_record_ready',
+            'category' => 'medical_record',
+            'medical_record_id' => $recordId,
+            'pet_name' => $petName,
+            'clinic_id' => $clinicId,
+        ]);
+    }
+
+    /**
+     * Undangan menjadi pengasuh hewan.
+     * Izin dikirim di payload agar aplikasi dapat menampilkan konsekuensinya
+     * sebelum pengguna menekan Setujui. Tidak ada data medis di notifikasi.
+     */
+    public function sendCaregiverInvitation(PetCaregiver $link): bool
+    {
+        $petName = $link->pet?->name ?? 'hewan';
+        $ownerName = $link->inviter?->name ?? 'pemilik hewan';
+
+        return $this->sendToUser((int) $link->user_id, 'Undangan pengasuh', "{$ownerName} mengundang Anda membantu merawat {$petName}.", [
+            'type' => 'caregiver_invitation',
+            'category' => 'caregiver',
+            'caregiver_id' => (int) $link->id,
+            'pet_id' => (int) $link->pet_id,
+            'pet_name' => $petName,
+            'status' => (string) $link->status,
+            'permission' => (string) $link->permission,
+        ], 'petheal_notifications');
+    }
+
+    public function sendCaregiverUpdate(PetCaregiver $link, string $event, ?int $recipientId = null): bool
+    {
+        $petName = $link->pet?->name ?? 'hewan';
+        $title = match ($event) {
+            'accepted' => 'Undangan pengasuh diterima',
+            'declined' => 'Undangan pengasuh ditolak',
+            'revoked' => 'Akses pengasuh dicabut',
+            'permission_updated' => 'Izin pengasuh diperbarui',
+            'left' => 'Pengasuh menghentikan akses',
+            default => 'Status pengasuh diperbarui',
+        };
+        $body = match ($event) {
+            'accepted' => ($link->user?->name ?? 'Pengasuh') . " sekarang dapat membantu {$petName}.",
+            'declined' => ($link->user?->name ?? 'Pengasuh') . " belum bisa membantu {$petName}.",
+            'revoked' => "Akses Anda untuk {$petName} sudah dihentikan.",
+            'permission_updated' => "Izin Anda untuk {$petName} sudah diperbarui.",
+            'left' => ($link->user?->name ?? 'Pengasuh') . " berhenti membantu {$petName}.",
+            default => "Status akses untuk {$petName} sudah diperbarui.",
+        };
+
+        $recipient = $recipientId
+            ?? ($event === 'accepted' ? (int) $link->invited_by : (int) $link->user_id);
+
+        return $this->sendToUser($recipient, $title, $body, [
+            'type' => 'caregiver_update',
+            'category' => 'caregiver',
+            'caregiver_id' => (int) $link->id,
+            'pet_id' => (int) $link->pet_id,
+            'pet_name' => $petName,
+            'status' => (string) $link->status,
+            'permission' => (string) $link->permission,
+        ], 'petheal_notifications');
     }
 }

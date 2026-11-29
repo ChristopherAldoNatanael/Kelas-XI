@@ -10,6 +10,7 @@ use App\Models\ServiceRequest;
 use App\Services\ServiceRequestService;
 use App\Services\DoctorScheduleService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use RuntimeException;
 
@@ -73,7 +74,7 @@ class ServiceRequestController extends Controller
     public function show($id)
     {
         $request = $this->findScoped((int) $id);
-        $request->load(['pet', 'user', 'doctor', 'offerDoctor', 'offerService', 'clinic', 'medicalRecord', 'booking']);
+        $request->load(['pet', 'user', 'doctor', 'offerDoctor', 'offerService', 'clinic', 'medicalRecord', 'booking', 'attachments']);
 
         $doctors = Doctor::where('clinic_id', $request->clinic_id)
             ->where('is_active', true)
@@ -424,6 +425,29 @@ class ServiceRequestController extends Controller
         }
 
         $this->service->advance($serviceRequest, $target, $attributes, $notifyEvent, $forceNotify);
+    }
+
+    /**
+     * Unduh foto pendukung dengan pembatasan klinik aktif.
+     * Admin tidak boleh membuka berkas klinik lain meski menebak id-nya.
+     */
+    public function downloadAttachment($id, $attachmentId)
+    {
+        $request = $this->findScoped((int) $id);
+        $attachment = $request->attachments()->find($attachmentId);
+
+        if (!$attachment || !Storage::disk('local')->exists($attachment->path)) {
+            abort(404);
+        }
+
+        // `response()` mengirim Content-Disposition inline, sehingga foto bisa
+        // langsung tampil di tab baru. `download()` memaksa unduhan dan membuat
+        // pratinjau di halaman detail tampak rusak.
+        return Storage::disk('local')->response(
+            $attachment->path,
+            $attachment->original_name,
+            ['Content-Type' => $attachment->mime_type]
+        );
     }
 
     private function findScoped(int $id): ServiceRequest

@@ -318,7 +318,10 @@ fun HomeScreen(
                 paymentAttentionCount = uiState.paymentAttentionCount,
                 followUpDueCount = uiState.followUpDueCount,
                 dueVaccinationCount = uiState.dueVaccinationCount,
-                overdueVaccinationCount = uiState.overdueVaccinationCount
+                overdueVaccinationCount = uiState.overdueVaccinationCount,
+                onOpenBookings = onNavigateToBookings,
+                onOpenPets = onNavigateToPets,
+                onOpenRecords = onNavigateToMedicalRecords
             )
 
             UpcomingBookingSection(
@@ -702,23 +705,56 @@ private fun AttentionSection(
     paymentAttentionCount: Int,
     followUpDueCount: Int,
     dueVaccinationCount: Int,
-    overdueVaccinationCount: Int
+    overdueVaccinationCount: Int,
+    onOpenBookings: () -> Unit,
+    onOpenPets: () -> Unit,
+    onOpenRecords: () -> Unit
 ) {
     val alerts = buildList {
         if (pendingBookings > 0) add(
-            AlertSpec("$pendingBookings booking menunggu", Icons.Filled.PendingActions, WarningSoft, WarningText)
+            AlertSpec(
+                "$pendingBookings booking menunggu",
+                Icons.Filled.PendingActions,
+                WarningSoft,
+                WarningText,
+                onOpenBookings
+            )
         )
         if (paymentAttentionCount > 0) add(
-            AlertSpec("$paymentAttentionCount pembayaran", Icons.Filled.Payments, InfoSoft, InfoStrong)
+            AlertSpec(
+                "$paymentAttentionCount pembayaran",
+                Icons.Filled.Payments,
+                InfoSoft,
+                InfoStrong,
+                onOpenBookings
+            )
         )
         if (overdueVaccinationCount > 0) add(
-            AlertSpec("$overdueVaccinationCount vaksin terlambat", Icons.Filled.Vaccines, ErrorSoft, StatusRejected)
+            AlertSpec(
+                "$overdueVaccinationCount vaksin terlambat",
+                Icons.Filled.Vaccines,
+                ErrorSoft,
+                StatusRejected,
+                onOpenPets
+            )
         )
         if (dueVaccinationCount > 0) add(
-            AlertSpec("$dueVaccinationCount vaksin jatuh tempo", Icons.Filled.Vaccines, WarningSoft, WarningText)
+            AlertSpec(
+                "$dueVaccinationCount vaksin jatuh tempo",
+                Icons.Filled.Vaccines,
+                WarningSoft,
+                WarningText,
+                onOpenPets
+            )
         )
         if (followUpDueCount > 0) add(
-            AlertSpec("$followUpDueCount follow-up", Icons.Filled.EventAvailable, PrimaryLight, PrimaryDark)
+            AlertSpec(
+                "$followUpDueCount follow-up",
+                Icons.Filled.EventAvailable,
+                PrimaryLight,
+                PrimaryDark,
+                onOpenRecords
+            )
         )
     }
     if (alerts.isEmpty()) return
@@ -738,6 +774,7 @@ private fun AttentionSection(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
                         .background(alert.background)
+                        .clickable(onClick = alert.onClick)
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -765,7 +802,8 @@ private data class AlertSpec(
     val label: String,
     val icon: ImageVector,
     val background: Color,
-    val tint: Color
+    val tint: Color,
+    val onClick: () -> Unit
 )
 
 // ── Judul seksi bersama ─────────────────────────────────────────────────────

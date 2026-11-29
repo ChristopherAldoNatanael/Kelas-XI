@@ -38,7 +38,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.EventAvailable
+import androidx.compose.material.icons.filled.FamilyRestroom
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.Vaccines
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.NotificationsNone
@@ -93,8 +96,11 @@ fun NotificationsScreen(
     onOpenMedicalRecord: (Int) -> Unit = {},
     onOpenPet: (Int) -> Unit = {},
     onOpenDoctor: (Int) -> Unit = {},
+    onOpenServiceRequest: (Int) -> Unit = {},
+    onOpenPetShopOrder: (Int) -> Unit = {},
     onOpenBookings: () -> Unit = {},
     onOpenPets: () -> Unit = {},
+    onOpenCaregivers: () -> Unit = {},
     viewModel: NotificationsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateLifecycleAware()
@@ -238,7 +244,12 @@ fun NotificationsScreen(
                             val bookingId = notif.bookingId
                             val petId = notif.petId
                             val doctorId = notif.doctorId
+                            val serviceRequestId = notif.serviceRequestId
+                            val petShopOrderId = notif.petShopOrderId
                             val target: (() -> Unit)? = when {
+                                serviceRequestId != null -> ({ onOpenServiceRequest(serviceRequestId) })
+                                petShopOrderId != null -> ({ onOpenPetShopOrder(petShopOrderId) })
+                                notif.type.startsWith("caregiver") -> ({ onOpenCaregivers() })
                                 recordId != null -> ({ onOpenMedicalRecord(recordId) })
                                 bookingId != null -> ({ onOpenBooking(bookingId) })
                                 petId != null -> ({ onOpenPet(petId) })
@@ -404,6 +415,10 @@ private fun notificationIcon(type: String): ImageVector = when (type) {
     "booking_status" -> Icons.Filled.EventAvailable
     "booking_reminder" -> Icons.Filled.Alarm
     "vaccination_reminder" -> Icons.Filled.Vaccines
+    "service_request" -> Icons.Filled.SupportAgent
+    "pet_shop_order" -> Icons.Filled.ShoppingBag
+    "medical_record_ready" -> Icons.Filled.EventAvailable
+    "caregiver_invitation", "caregiver_update" -> Icons.Filled.FamilyRestroom
     else -> Icons.Filled.Notifications
 }
 
@@ -411,6 +426,10 @@ private fun notificationIconBg(type: String): Color = when (type) {
     "booking_status" -> PrimaryLight
     "booking_reminder" -> InfoSoft
     "vaccination_reminder" -> AccentViolet.copy(alpha = 0.12f)
+    "service_request" -> InfoSoft
+    "pet_shop_order" -> PrimaryLight
+    "medical_record_ready" -> PrimaryLight
+    "caregiver_invitation", "caregiver_update" -> PrimaryLight
     else -> Color.White
 }
 
@@ -418,6 +437,10 @@ private fun notificationIconTint(type: String): Color = when (type) {
     "booking_status" -> Primary
     "booking_reminder" -> Info
     "vaccination_reminder" -> AccentViolet
+    "service_request" -> Info
+    "pet_shop_order" -> Primary
+    "medical_record_ready" -> Primary
+    "caregiver_invitation", "caregiver_update" -> Primary
     else -> TextSecondary
 }
 

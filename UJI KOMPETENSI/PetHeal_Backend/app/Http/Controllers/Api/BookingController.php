@@ -10,6 +10,7 @@ use App\Models\MedicalRecord;
 use App\Models\Payment;
 use App\Models\PaymentMethod;
 use App\Models\Service;
+use App\Support\PetAccess;
 use App\Services\DoctorScheduleService;
 use App\Services\FCMService;
 use App\Services\QueueService;
@@ -62,15 +63,30 @@ class BookingController extends Controller
     {
         // `clinic` wajib ikut: aplikasi mencetak struk per booking, dan pasien
         // bisa punya booking di beberapa klinik sekaligus.
-        $bookings = $request->user()->bookings()
-            ->with(['pet', 'doctor', 'service', 'clinic'])
+        $user = $request->user();
+        $caregiverPetIds = PetAccess::caregiverPetIds($user);
+
+        $bookings = Booking::query()
+            ->where(function ($query) use ($user, $caregiverPetIds) {
+                $query->where('user_id', $user->id);
+                if ($caregiverPetIds !== []) {
+                    $query->orWhereIn('pet_id', $caregiverPetIds);
+                }
+            })
+            ->with(['pet.user:id,name', 'doctor', 'service', 'clinic'])
+            ->withSum('refunds as refunded_total', 'amount')
             ->orderBy('booking_date', 'desc')
             ->orderBy('booking_time', 'desc')
             ->paginate(20);
 
+        $items = array_map(
+            fn (Booking $booking) => $this->markCaregiverAccess($booking, $user),
+            $bookings->items()
+        );
+
         return response()->json([
             'success' => true,
-            'data' => $this->withQueuePositions($bookings->items()),
+            'data' => $this->withQueuePositions($items),
             'pagination' => [
                 'current_page' => $bookings->currentPage(),
                 'last_page' => $bookings->lastPage(),
@@ -106,17 +122,29 @@ class BookingController extends Controller
      */
     public function upcoming(Request $request)
     {
-        $bookings = $request->user()->bookings()
+        $user = $request->user();
+        $caregiverPetIds = PetAccess::caregiverPetIds($user);
+
+        $bookings = Booking::query()
             ->upcoming()
-            ->with(['pet', 'doctor', 'service', 'clinic'])
+            ->where(function ($query) use ($user, $caregiverPetIds) {
+                $query->where('user_id', $user->id);
+                if ($caregiverPetIds !== []) {
+                    $query->orWhereIn('pet_id', $caregiverPetIds);
+                }
+            })
+            ->with(['pet.user:id,name', 'doctor', 'service', 'clinic'])
+            ->withSum('refunds as refunded_total', 'amount')
             ->orderBy('booking_date')
             ->orderBy('booking_time')
-            ->limit(1) // Only fetch the very next booking for Home Screen
+            ->limit(1)
             ->get();
+
+        $items = $bookings->map(fn (Booking $booking) => $this->markCaregiverAccess($booking, $user));
 
         return response()->json([
             'success' => true,
-            'data' => $this->withQueuePositions($bookings->all()),
+            'data' => $this->withQueuePositions($items->all()),
         ]);
     }
 
@@ -125,26 +153,79 @@ class BookingController extends Controller
      */
     public function show(Request $request, $id)
     {
-        $booking = $request->user()->bookings()
-            ->with(['pet', 'doctor', 'service', 'clinic', 'medicalRecord'])
+        $user = $request->user();
+        $booking = Booking::with([
+                'pet.user:id,name',
+                'doctor',
+                'service',
+                'clinic',
+                'medicalRecord',
+                // Bukti transfer hanya dibutuhkan di detail booking, bukan di
+                // daftar. Pemilik memakainya untuk mencocokkan mutasi rekening.
+                'refunds' => fn ($query) => $query->orderByDesc('id'),
+            ])
+            ->withSum('refunds as refunded_total', 'amount')
             ->find($id);
 
-        if (!$booking) {
+        if (!$booking || !$this->canViewBooking($booking, $user)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Booking not found',
             ], 404);
         }
 
-        // Nested medical record is serialized raw here, so the extra-payment
-        // gate has to be applied explicitly (same rule as
-        // MedicalRecordController::serializeRecord).
-        $booking->medicalRecord?->maskClinicalFields();
+        $booking = $this->markCaregiverAccess($booking, $user);
+
+        if ((int) $booking->user_id === (int) $user->id) {
+            $booking->medicalRecord?->maskClinicalFields();
+            $booking->setAttribute('refund_proofs', $this->refundProofs($booking));
+        } else {
+            $booking->setRelation('medicalRecord', null);
+            // Pengasuh tidak boleh melihat bukti transfer: dokumen itu memuat
+            // data rekening pemilik.
+            $booking->setAttribute('refund_proofs', []);
+        }
+
+        // Relasi mentah tidak ikut dikirim. `proof_path` adalah lokasi disk,
+        // bukan URL yang bisa dibuka aplikasi.
+        $booking->unsetRelation('refunds');
 
         return response()->json([
             'success' => true,
             'data' => $this->attachQueueMeta($booking),
         ]);
+    }
+
+
+    /**
+     * Bukti transfer yang boleh dilihat pemilik.
+     *
+     * Hanya field yang aman untuk aplikasi. `proof_path` dan `recorded_by`
+     * tidak pernah keluar dari server.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function refundProofs(Booking $booking): array
+    {
+        return $booking->refunds
+            ->filter(fn ($refund) => filled($refund->proof_path))
+            ->map(function ($refund) {
+                $extension = strtolower(pathinfo((string) $refund->proof_path, PATHINFO_EXTENSION));
+
+                return [
+                    'id' => $refund->id,
+                    'amount' => (float) $refund->amount,
+                    'method' => $refund->method,
+                    'method_label' => $refund->method_label,
+                    'reference' => $refund->reference,
+                    'reason' => $refund->reason,
+                    'proof_url' => $refund->proof_url,
+                    'proof_type' => $extension === 'pdf' ? 'pdf' : 'image',
+                    'created_at' => $refund->created_at?->toIso8601String(),
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     /**
@@ -426,13 +507,20 @@ class BookingController extends Controller
      */
     public function checkIn(Request $request, $id)
     {
-        $booking = $request->user()->bookings()->with(['pet', 'doctor', 'service', 'clinic'])->find($id);
+        $booking = Booking::with(['pet', 'doctor', 'service', 'clinic'])->find($id);
 
-        if (!$booking) {
+        if (!$booking || !$this->canViewBooking($booking, $request->user())) {
             return response()->json([
                 'success' => false,
                 'message' => 'Booking tidak ditemukan.',
             ], 404);
+        }
+
+        if (!$this->canCheckInBooking($booking, $request->user())) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya pemilik hewan yang dapat melakukan check-in.',
+            ], 403);
         }
 
         // `booking_date` di-cast `date:Y-m-d` (string) untuk Android.
@@ -755,5 +843,49 @@ class BookingController extends Controller
             'success' => true,
             'message' => 'Booking deleted successfully',
         ]);
+    }
+
+    private function canViewBooking(Booking $booking, $user): bool
+    {
+        if ((int) $booking->user_id === (int) $user->id) {
+            return true;
+        }
+
+        return PetAccess::canView($user, (int) $booking->pet_id);
+    }
+
+    private function canCheckInBooking(Booking $booking, $user): bool
+    {
+        if ((int) $booking->user_id === (int) $user->id) {
+            return true;
+        }
+
+        return PetAccess::canCheckIn($user, (int) $booking->pet_id);
+    }
+
+    /**
+     * Tandai booking dari hewan yang dibagikan dan sembunyikan nominal.
+     * Pengasuh boleh membawa hewan, tetapi tidak boleh melihat atau mengubah
+     * kewajiban pembayaran pemilik.
+     */
+    private function markCaregiverAccess(Booking $booking, $user): Booking
+    {
+        $isOwner = (int) $booking->user_id === (int) $user->id;
+        $permission = $isOwner ? null : PetAccess::permissionFor($user, (int) $booking->pet_id);
+
+        $booking->setAttribute('is_caregiver_booking', !$isOwner);
+        $booking->setAttribute('caregiver_permission', $permission);
+        $booking->setAttribute('owner_name', $isOwner ? null : $booking->pet?->user?->name);
+
+        if (!$isOwner) {
+            $booking->setAttribute('total_amount', null);
+            $booking->setAttribute('paid_amount', null);
+            $booking->setAttribute('remaining_amount', null);
+            $booking->setAttribute('payment_method', null);
+            $booking->setAttribute('refunded_amount', null);
+            $booking->setAttribute('refund_pending_amount', null);
+        }
+
+        return $booking;
     }
 }

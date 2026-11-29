@@ -69,6 +69,11 @@ class Pet extends Model
         return $this->hasMany(PetAllergy::class);
     }
 
+    public function caregivers()
+    {
+        return $this->hasMany(PetCaregiver::class);
+    }
+
     /**
      * Get weight records for this pet
      */

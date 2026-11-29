@@ -62,6 +62,8 @@ import com.christopheraldoo.petheal.ui.screens.settings.AboutScreen
 import com.christopheraldoo.petheal.ui.screens.settings.HelpSupportScreen
 import com.christopheraldoo.petheal.ui.screens.settings.PrivacySecurityScreen
 import com.christopheraldoo.petheal.ui.screens.payment.PaymentScreen
+import com.christopheraldoo.petheal.ui.screens.caregiver.CaregiverHubScreen
+import com.christopheraldoo.petheal.ui.screens.caregiver.PetCaregiversScreen
 import com.christopheraldoo.petheal.ui.screens.payment.PaymentResultScreen
 import com.christopheraldoo.petheal.R
 import com.christopheraldoo.petheal.ui.components.ErrorState
@@ -489,6 +491,30 @@ fun PetHealNavHost(
                 // PetDetail dan tombol tab berikutnya mendarat tidak menentu.
                 onNavigateToMedicalRecords = {
                     navigateTab(com.christopheraldoo.petheal.ui.components.PetHealTab.Records)
+                },
+                onManageCaregivers = {
+                    goTo(Screen.PetCaregivers.createRoute(petId))
+                }
+            )
+        }
+
+        composable(
+            route = Screen.PetCaregivers.route,
+            arguments = listOf(navArgument("petId") { type = NavType.IntType })
+        ) { backStackEntry ->
+            val petId = backStackEntry.arguments?.getInt("petId") ?: return@composable
+            PetCaregiversScreen(
+                petId = petId,
+                onNavigateBack = { goBack() }
+            )
+        }
+
+        composable(Screen.CaregiverHub.route) {
+            CaregiverHubScreen(
+                onNavigateBack = { goBack() },
+                onOpenPet = { petId -> goTo(Screen.PetDetail.createRoute(petId)) },
+                onOpenMyPets = {
+                    navigateTab(com.christopheraldoo.petheal.ui.components.PetHealTab.Pets)
                 }
             )
         }
@@ -637,6 +663,14 @@ fun PetHealNavHost(
                 },
                 onNavigateToMedicalExtraPayment = { recordId, payBookingId, amount ->
                     goTo(Screen.MedicalExtraPayment.createRoute(payBookingId, recordId, amount))
+                },
+                onBookReplacement = { clinicSlug, petId ->
+                    goTo(
+                        Screen.BookingStart.createRoute(
+                            clinicSlug = clinicSlug,
+                            petId = petId
+                        )
+                    )
                 }
             )
         }
@@ -677,6 +711,16 @@ fun PetHealNavHost(
                             medicalRecordId = recordId
                         )
                     )
+                },
+                onRequestService = { servicePetId, clinicSlug, sourceRecordId, needType ->
+                    goTo(
+                        Screen.ServiceRequests.createRoute(
+                            petId = servicePetId,
+                            clinicSlug = clinicSlug,
+                            medicalRecordId = sourceRecordId,
+                            needType = needType
+                        )
+                    )
                 }
             )
         }
@@ -699,6 +743,10 @@ fun PetHealNavHost(
                 navArgument("medicalRecordId") {
                     type = NavType.IntType
                     defaultValue = 0
+                },
+                navArgument("needType") {
+                    type = NavType.StringType
+                    defaultValue = ""
                 }
             )
         ) { backStackEntry ->
@@ -710,6 +758,9 @@ fun PetHealNavHost(
                     ?.getString("clinicSlug")
                     ?.takeIf { it.isNotBlank() },
                 medicalRecordId = backStackEntry.arguments?.getInt("medicalRecordId")?.takeIf { it > 0 },
+                initialNeedType = backStackEntry.arguments
+                    ?.getString("needType")
+                    ?.takeIf { it.isNotBlank() },
                 onNavigateToBooking = { bookingId ->
                     goTo(Screen.BookingDetail.createRoute(bookingId))
                 }
@@ -728,6 +779,7 @@ fun PetHealNavHost(
                 },
                 onNavigateToNotifications = { goTo(Screen.Notifications.route) },
                 onNavigateToServiceRequests = { goTo(Screen.ServiceRequests.createRoute()) },
+                onNavigateToCaregivers = { goTo(Screen.CaregiverHub.route) },
                 onNavigateToPrivacy = { goTo(Screen.PrivacySecurity.route) },
                 onNavigateToHelp = { goTo(Screen.HelpSupport.route) },
                 onNavigateToAbout = { goTo(Screen.About.route) },
@@ -750,6 +802,13 @@ fun PetHealNavHost(
                 onOpenMedicalRecord = { recordId -> goTo(Screen.MedicalRecordDetail.createRoute(recordId)) },
                 onOpenPet = { petId -> goTo(Screen.PetDetail.createRoute(petId)) },
                 onOpenDoctor = { doctorId -> goTo(Screen.DoctorDetail.createRoute(doctorId)) },
+                onOpenServiceRequest = { requestId ->
+                    goTo(Screen.ServiceRequests.createRoute(openId = requestId))
+                },
+                onOpenPetShopOrder = { orderId ->
+                    goTo(Screen.PetShopOrderDetail.createRoute(orderId))
+                },
+                onOpenCaregivers = { goTo(Screen.CaregiverHub.route) },
                 // Kelas bug yang sama dengan PetDetail: buka tab dari
                 // sub-halaman wajib lewat mekanisme tab, bukan navigate().
                 onOpenBookings = { navigateTab(com.christopheraldoo.petheal.ui.components.PetHealTab.Bookings) },

@@ -54,6 +54,36 @@ data class PublicClinicsResponse(
     val data: List<Clinic>? = null
 )
 
+data class ClinicExperienceReview(
+    val id: Int? = null,
+    val rating: Int? = null,
+    val review: String? = null,
+    @SerializedName("user_name") val userName: String? = null,
+    @SerializedName("created_at") val createdAt: String? = null
+)
+
+data class ClinicExperienceReviewsData(
+    @SerializedName("average_rating") val averageRating: Double? = null,
+    @SerializedName("total_reviews") val totalReviews: Int? = null,
+    val reviews: List<ClinicExperienceReview> = emptyList()
+)
+
+data class ClinicExperienceReviewsResponse(
+    val success: Boolean,
+    val message: String? = null,
+    val data: ClinicExperienceReviewsData? = null
+)
+
+data class ClinicReviewRequest(
+    val rating: Int,
+    val review: String? = null
+)
+
+data class ClinicReviewResponse(
+    val success: Boolean,
+    val message: String? = null
+)
+
 data class ClinicDetailResponse(
     val success: Boolean,
     val message: String? = null,
@@ -164,6 +194,9 @@ data class Pet(
     val age: Int? = null,
     val weight: Double? = null,
     val photo: String? = null,
+    @SerializedName("is_caregiver") val isCaregiver: Boolean = false,
+    @SerializedName("caregiver_permission") val caregiverPermission: String? = null,
+    @SerializedName("owner_name") val ownerName: String? = null,
     @SerializedName("created_at") val createdAt: String? = null,
     @SerializedName("updated_at") val updatedAt: String? = null
 )
@@ -492,7 +525,19 @@ data class Booking(
     @SerializedName("dp_amount") val dpAmount: Double? = null,
     @SerializedName("paid_amount") val paidAmount: Double? = null,
     @SerializedName("remaining_amount") val remainingAmount: Double? = null,
+    @SerializedName("is_caregiver_booking") val isCaregiverBooking: Boolean = false,
+    @SerializedName("caregiver_permission") val caregiverPermission: String? = null,
+    @SerializedName("owner_name") val ownerName: String? = null,
     @SerializedName("cancellation_reason") val cancellationReason: String? = null,
+    /** Nominal yang sudah benar-benar dikembalikan (0 bila belum ada). */
+    @SerializedName("refunded_amount") val refundedAmount: Double? = null,
+    /** Sisa uang yang masih harus dikembalikan ke pemilik. */
+    @SerializedName("refund_pending_amount") val refundPendingAmount: Double? = null,
+    /**
+     * Bukti transfer yang diunggah kasir. Hanya diisi pada detail booking
+     * milik pemilik; pengasuh selalu menerima daftar kosong.
+     */
+    @SerializedName("refund_proofs") val refundProofs: List<RefundProof> = emptyList(),
     @SerializedName("confirmed_at") val confirmedAt: String? = null,
     @SerializedName("completed_at") val completedAt: String? = null,
     // Antrian harian klinik. Null = belum check-in; nomor hanya ada setelah
@@ -513,6 +558,20 @@ data class Booking(
     val pet: Pet? = null,
     val doctor: Doctor? = null,
     val service: Service? = null,
+    @SerializedName("created_at") val createdAt: String? = null
+)
+
+/** Satu baris bukti pengembalian dana (transfer bank / e-wallet / tunai). */
+data class RefundProof(
+    val id: Int? = null,
+    val amount: Double? = null,
+    val method: String? = null,
+    @SerializedName("method_label") val methodLabel: String? = null,
+    val reference: String? = null,
+    val reason: String? = null,
+    @SerializedName("proof_url") val proofUrl: String? = null,
+    /** "image" atau "pdf"; menentukan cara membuka dokumen. */
+    @SerializedName("proof_type") val proofType: String? = null,
     @SerializedName("created_at") val createdAt: String? = null
 )
 
@@ -581,6 +640,7 @@ data class MedicalRecord(
     val cost: Double? = null,
     @SerializedName("treatment_cost") val treatmentCost: Double? = null,
     @SerializedName("medicine_cost") val medicineCost: Double? = null,
+    val prescription: List<PrescriptionItem> = emptyList(),
     @SerializedName("total_medical_cost") val totalMedicalCost: Double? = null,
     @SerializedName("extra_payment_amount") val extraPaymentAmount: Double? = null,
     @SerializedName("extra_payment_paid_amount") val extraPaymentPaidAmount: Double? = null,
@@ -605,6 +665,19 @@ data class MedicalRecord(
  *
  * `url` sudah null di server bila berkas hilang, jadi UI tidak perlu menebak.
  */
+data class PrescriptionItem(
+    val id: Int? = null,
+    @SerializedName("medicine_name") val medicineName: String? = null,
+    val dose: String? = null,
+    val route: String? = null,
+    val frequency: String? = null,
+    @SerializedName("duration_days") val durationDays: Int? = null,
+    val instruction: String? = null,
+    val quantity: Double? = null,
+    val unit: String? = null,
+    val price: Double? = null
+)
+
 data class MedicalRecordAttachment(
     val id: Int? = null,
     val url: String? = null,
@@ -765,6 +838,109 @@ data class DeviceTokenResponse(
     val message: String? = null
 )
 
+// ============= CAREGIVER MODELS =============
+data class CaregiverPerson(
+    val id: Int? = null,
+    val name: String? = null,
+    val email: String? = null
+)
+
+data class CaregiverPetRef(
+    val id: Int? = null,
+    val name: String? = null,
+    val species: String? = null,
+    val breed: String? = null,
+    @SerializedName("photo_url") val photoUrl: String? = null
+)
+
+data class PetCaregiverLink(
+    val id: Int? = null,
+    val permission: String? = null,
+    @SerializedName("permission_label") val permissionLabel: String? = null,
+    val status: String? = null,
+    @SerializedName("status_label") val statusLabel: String? = null,
+    @SerializedName("accepted_at") val acceptedAt: String? = null,
+    @SerializedName("revoked_at") val revokedAt: String? = null,
+    @SerializedName("expires_at") val expiresAt: String? = null,
+    val user: CaregiverPerson? = null,
+    val pet: CaregiverPetRef? = null,
+    val owner: CaregiverPerson? = null,
+    @SerializedName("invited_by") val invitedBy: CaregiverPerson? = null
+)
+
+data class PetCaregiverListData(
+    val pet: CaregiverPetRef? = null,
+    @SerializedName("max_caregivers") val maxCaregivers: Int = 5,
+    val caregivers: List<PetCaregiverLink> = emptyList()
+)
+
+data class PetCaregiverListResponse(
+    val success: Boolean,
+    val message: String? = null,
+    val data: PetCaregiverListData? = null
+)
+
+data class CaregiverInvitationsData(
+    val invitations: List<PetCaregiverLink> = emptyList(),
+    val active: List<PetCaregiverLink> = emptyList()
+)
+
+data class CaregiverInvitationsResponse(
+    val success: Boolean,
+    val message: String? = null,
+    val data: CaregiverInvitationsData? = null
+)
+
+data class CaregiverActionResponse(
+    val success: Boolean,
+    val message: String? = null,
+    val data: PetCaregiverLink? = null
+)
+
+data class CaregiverInviteRequest(
+    val email: String,
+    val permission: String
+)
+
+data class CaregiverPermissionRequest(
+    val permission: String
+)
+
+data class CareSummaryMedication(
+    val id: Int? = null,
+    @SerializedName("medicine_name") val medicineName: String? = null,
+    val dose: String? = null,
+    val frequency: String? = null,
+    @SerializedName("duration_days") val durationDays: Int? = null,
+    val instruction: String? = null,
+    val quantity: Double? = null,
+    val unit: String? = null
+)
+
+data class CareSummaryClinic(
+    val id: Int? = null,
+    val name: String? = null,
+    val phone: String? = null
+)
+
+data class CareSummaryData(
+    val pet: CaregiverPetRef? = null,
+    val permission: String? = null,
+    @SerializedName("record_id") val recordId: Int? = null,
+    @SerializedName("finalized_at") val finalizedAt: String? = null,
+    @SerializedName("next_visit_date") val nextVisitDate: String? = null,
+    @SerializedName("next_visit_time") val nextVisitTime: String? = null,
+    @SerializedName("doctor_name") val doctorName: String? = null,
+    val clinic: CareSummaryClinic? = null,
+    val prescriptions: List<CareSummaryMedication> = emptyList()
+)
+
+data class CareSummaryResponse(
+    val success: Boolean,
+    val message: String? = null,
+    val data: CareSummaryData? = null
+)
+
 // ============= NOTIFICATION MODELS =============
 data class AppNotification(
     val id: String,
@@ -776,6 +952,9 @@ data class AppNotification(
     val date: String? = null,
     @SerializedName("booking_id") val bookingId: Int? = null,
     @SerializedName("medical_record_id") val medicalRecordId: Int? = null,
+    @SerializedName("service_request_id") val serviceRequestId: Int? = null,
+    @SerializedName("pet_shop_order_id") val petShopOrderId: Int? = null,
+    @SerializedName("caregiver_id") val caregiverId: Int? = null,
     @SerializedName("pet_id") val petId: Int? = null,
     @SerializedName("doctor_id") val doctorId: Int? = null,
     val timestamp: Long,        // epoch-ms
@@ -933,6 +1112,7 @@ data class ServiceRequest(
     val doctor: Doctor? = null,
     @SerializedName("medical_record_id") val medicalRecordId: Int? = null,
     @SerializedName("booking_id") val bookingId: Int? = null,
+    val attachments: List<ServiceRequestAttachment> = emptyList(),
     val offer: ServiceRequestOffer? = null,
     @SerializedName("can_respond") val canRespond: Boolean = false,
     @SerializedName("doctor_recommendation") val doctorRecommendation: String? = null,
@@ -941,6 +1121,20 @@ data class ServiceRequest(
     @SerializedName("needs_follow_up") val needsFollowUp: Boolean? = null,
     @SerializedName("owner_response_note") val ownerResponseNote: String? = null,
     val booking: ServiceRequestBookingSummary? = null
+)
+
+data class ServiceRequestAttachment(
+    val id: Int? = null,
+    val name: String? = null,
+    @SerializedName("mime_type") val mimeType: String? = null,
+    @SerializedName("size_bytes") val sizeBytes: Long? = null,
+    val url: String? = null
+)
+
+data class ServiceRequestAttachmentResponse(
+    val success: Boolean,
+    val message: String? = null,
+    val data: ServiceRequestAttachment? = null
 )
 
 data class ServiceRequestsResponse(

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\MedicalRecord;
 use App\Models\Pet;
+use App\Support\PetAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -17,12 +18,28 @@ class PetController extends Controller
     {
         $perPage = min(max((int) $request->query('per_page', 50), 1), 100);
 
-        $pets = $request->user()->pets()
-            ->with(['medicalRecords' => function ($query) {
-                $query->latest()->limit(5);
-            }])
+        $pets = Pet::whereIn('id', PetAccess::accessiblePetIds($request->user()))
+            ->with([
+                'user:id,name',
+                'medicalRecords' => function ($query) {
+                    $query->latest()->limit(5);
+                },
+            ])
             ->latest()
             ->paginate($perPage);
+
+        // Status izin ditempel ke setiap baris agar aplikasi dapat menampilkan
+        // badge "Dibagikan" dan menyembunyikan tombol edit.
+        $pets->getCollection()->each(function (Pet $pet) use ($request) {
+            $isOwner = (int) $pet->user_id === (int) $request->user()->id;
+            $pet->setAttribute('is_caregiver', !$isOwner);
+            $pet->setAttribute('caregiver_permission', $isOwner ? null : PetAccess::permissionFor($request->user(), (int) $pet->id));
+            $pet->setAttribute('owner_name', $isOwner ? null : $pet->user?->name);
+
+            if (!$isOwner) {
+                $pet->setRelation('medicalRecords', collect());
+            }
+        });
 
         // Same extra-payment gate as the medical-record endpoints: a locked
         // record must not ship its diagnosis inside the pet payload.
@@ -47,18 +64,29 @@ class PetController extends Controller
      */
     public function show(Request $request, $id)
     {
-        $pet = Pet::where('user_id', $request->user()->id)
-            ->with(['medicalRecords.doctor', 'bookings.doctor'])
-            ->find($id);
-
-        if (!$pet) {
+        if (!PetAccess::canView($request->user(), (int) $id)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Pet not found',
             ], 404);
         }
 
-        $pet->medicalRecords->each->maskClinicalFields();
+        $pet = Pet::with(['user:id,name', 'medicalRecords.doctor', 'bookings.doctor'])
+            ->findOrFail($id);
+
+        $isOwner = (int) $pet->user_id === (int) $request->user()->id;
+        $pet->setAttribute('is_caregiver', !$isOwner);
+        $pet->setAttribute('caregiver_permission', $isOwner ? null : PetAccess::permissionFor($request->user(), (int) $pet->id));
+        $pet->setAttribute('owner_name', $isOwner ? null : $pet->user?->name);
+
+        if ($isOwner) {
+            $pet->medicalRecords->each->maskClinicalFields();
+        } else {
+            // Pengasuh memakai endpoint ringkasan perawatan terpisah. Rekam
+            // medis penuh dan riwayat booking tidak pernah ikut payload ini.
+            $pet->setRelation('medicalRecords', collect());
+            $pet->setRelation('bookings', collect());
+        }
 
         return response()->json([
             'success' => true,

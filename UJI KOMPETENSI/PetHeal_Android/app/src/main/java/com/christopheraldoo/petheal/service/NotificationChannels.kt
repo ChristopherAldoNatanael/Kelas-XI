@@ -29,6 +29,8 @@ object NotificationChannels {
     const val QUEUE = "petheal_queue"
     const val QUEUE_VOICE = "petheal_queue_voice"
     const val SERVICES = "petheal_services"
+    const val ORDERS = "petheal_orders"
+    const val DOCUMENTS = "petheal_documents"
 
     fun ensureCreated(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -118,6 +120,20 @@ object NotificationChannels {
             NotificationManager.IMPORTANCE_DEFAULT,
             soundRes = R.raw.notif_service,
             vibration = longArrayOf(0, 120, 80, 120, 80, 200)
+        )
+        create(
+            ORDERS,
+            R.string.notification_channel_orders,
+            R.string.notification_channel_orders_desc,
+            NotificationManager.IMPORTANCE_DEFAULT
+        )
+        // Dokumen yang baru diunduh: penting agar aksi Buka/Bagikan langsung
+        // terlihat, tetapi tidak memakai suara khusus.
+        create(
+            DOCUMENTS,
+            R.string.notification_channel_documents,
+            R.string.notification_channel_documents_desc,
+            NotificationManager.IMPORTANCE_DEFAULT
         )
     }
 }

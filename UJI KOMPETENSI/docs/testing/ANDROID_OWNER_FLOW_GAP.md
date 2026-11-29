@@ -1,3 +1,9 @@
+> **Status implementasi (29 Nov 2026):** P0 dan mayoritas P1/P2 sudah dikerjakan.
+> Rincian kontrak, berkas, keputusan desain, dan sisa pekerjaan ada di
+> `docs/testing/OWNER_FLOW_IMPLEMENTATION.md`. Dokumen ini tetap menjadi
+> daftar kebutuhan aslinya; jangan mengklaim caregiver/chat real-time/satu
+> invoice multi-hewan sudah selesai.
+
 # Peta Flow Pemilik Hewan di Android — Titik Putus dan Kebutuhan yang Belum Ada
 
 Dokumen ini menjawab satu pertanyaan: **di mana alur pemilik hewan berhenti, dan

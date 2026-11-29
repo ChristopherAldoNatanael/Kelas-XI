@@ -7,8 +7,10 @@ use App\Models\Clinic;
 use App\Models\Doctor;
 use App\Models\MedicalRecord;
 use App\Models\ServiceRequest;
+use App\Models\ServiceRequestAttachment;
 use App\Services\ServiceRequestService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use RuntimeException;
 
@@ -28,7 +30,7 @@ class ServiceRequestController extends Controller
     public function index(Request $request)
     {
         $requests = $request->user()->serviceRequests()
-            ->with(['clinic', 'pet', 'doctor', 'offerDoctor', 'offerService', 'booking'])
+            ->with(['clinic', 'pet', 'doctor', 'offerDoctor', 'offerService', 'booking', 'attachments'])
             ->orderByDesc('created_at')
             ->paginate(20);
 
@@ -114,7 +116,7 @@ class ServiceRequestController extends Controller
             'preferred_time' => $request->input('preferred_time'),
         ]);
 
-        $serviceRequest->load(['clinic', 'pet', 'doctor', 'offerDoctor', 'offerService']);
+        $serviceRequest->load(['clinic', 'pet', 'doctor', 'offerDoctor', 'offerService', 'attachments']);
 
         return response()->json([
             'success' => true,
@@ -126,7 +128,7 @@ class ServiceRequestController extends Controller
     public function show(Request $request, $id)
     {
         $serviceRequest = $request->user()->serviceRequests()
-            ->with(['clinic', 'pet', 'doctor', 'offerDoctor', 'offerService', 'booking'])
+            ->with(['clinic', 'pet', 'doctor', 'offerDoctor', 'offerService', 'booking', 'attachments'])
             ->find($id);
 
         if (!$serviceRequest) {
@@ -264,6 +266,16 @@ class ServiceRequestController extends Controller
             ] : null,
             'medical_record_id' => $request->medical_record_id,
             'booking_id' => $request->booking_id,
+            'attachments' => $request->attachments
+                ->map(fn (ServiceRequestAttachment $file) => [
+                    'id' => $file->id,
+                    'name' => $file->original_name,
+                    'mime_type' => $file->mime_type,
+                    'size_bytes' => (int) $file->size_bytes,
+                    'url' => url('/api/service-requests/' . $request->id . '/attachments/' . $file->id),
+                ])
+                ->values()
+                ->all(),
             'offer' => $offer,
             'can_respond' => $request->status === ServiceRequest::STATUS_OFFERED && !$request->isOfferExpired(),
         ];
@@ -287,5 +299,92 @@ class ServiceRequestController extends Controller
         }
 
         return $payload;
+    }
+
+    /**
+     * Unggah foto pendukung (luka, kulit, mata, dan sejenisnya).
+     * Berkas disimpan di disk lokal dan hanya dapat diunduh pemiliknya.
+     */
+    public function storeAttachment(Request $request, $id)
+    {
+        $request->validate([
+            'photo' => 'required|file|image|mimes:jpg,jpeg,png,webp|max:5120',
+        ], [
+            'photo.required' => 'Pilih foto yang ingin dilampirkan.',
+            'photo.image' => 'Berkas harus berupa gambar.',
+            'photo.max' => 'Ukuran foto maksimal 5 MB.',
+        ]);
+
+        $serviceRequest = $request->user()->serviceRequests()->find($id);
+
+        if (!$serviceRequest) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Permintaan layanan tidak ditemukan.',
+            ], 404);
+        }
+
+        if (in_array($serviceRequest->status, [
+            ServiceRequest::STATUS_CONVERTED,
+            ServiceRequest::STATUS_REJECTED,
+            ServiceRequest::STATUS_CANCELLED,
+            ServiceRequest::STATUS_EXPIRED,
+        ], true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Permintaan ini sudah selesai dan tidak dapat dilampiri foto baru.',
+            ], 422);
+        }
+
+        if ($serviceRequest->attachments()->count() >= 5) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Maksimal 5 foto per permintaan.',
+            ], 422);
+        }
+
+        $file = $request->file('photo');
+        $path = $file->store('service-requests/' . $serviceRequest->id, 'local');
+
+        $attachment = $serviceRequest->attachments()->create([
+            'user_id' => $request->user()->id,
+            'path' => $path,
+            'original_name' => $file->getClientOriginalName() ?: 'foto.jpg',
+            'mime_type' => $file->getClientMimeType() ?: 'image/jpeg',
+            'size_bytes' => (int) $file->getSize(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Foto berhasil dilampirkan.',
+            'data' => [
+                'id' => $attachment->id,
+                'name' => $attachment->original_name,
+                'mime_type' => $attachment->mime_type,
+                'size_bytes' => (int) $attachment->size_bytes,
+                'url' => url('/api/service-requests/' . $serviceRequest->id . '/attachments/' . $attachment->id),
+            ],
+        ], 201);
+    }
+
+    public function downloadAttachment(Request $request, $id, $attachmentId)
+    {
+        $serviceRequest = $request->user()->serviceRequests()->find($id);
+
+        if (!$serviceRequest) {
+            abort(404);
+        }
+
+        $attachment = $serviceRequest->attachments()->find($attachmentId);
+
+        if (!$attachment || !Storage::disk('local')->exists($attachment->path)) {
+            abort(404);
+        }
+
+        return Storage::disk('local')->download(
+            $attachment->path,
+            $attachment->original_name,
+            ['Content-Type' => $attachment->mime_type]
+        );
     }
 }

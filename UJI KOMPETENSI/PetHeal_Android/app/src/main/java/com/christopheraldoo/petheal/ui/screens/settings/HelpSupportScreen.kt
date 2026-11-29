@@ -1,10 +1,13 @@
 package com.christopheraldoo.petheal.ui.screens.settings
 
 import com.christopheraldoo.petheal.ui.theme.Background
+import com.christopheraldoo.petheal.ui.theme.Error
+import com.christopheraldoo.petheal.ui.theme.ErrorSoft
 import com.christopheraldoo.petheal.ui.theme.OnBackground
 import com.christopheraldoo.petheal.ui.theme.Primary
 import com.christopheraldoo.petheal.ui.theme.TextSecondary
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,14 +30,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Call
+import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Emergency
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.SupportAgent
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,6 +68,7 @@ import com.christopheraldoo.petheal.ui.theme.PrimaryLight
 import com.christopheraldoo.petheal.ui.theme.WarningDeep
 import com.christopheraldoo.petheal.util.normalizeWhatsAppNumber
 import com.christopheraldoo.petheal.util.openClinicEmail
+import com.christopheraldoo.petheal.util.openClinicPhone
 import com.christopheraldoo.petheal.util.openWhatsApp
 import com.christopheraldoo.petheal.ui.theme.WarningSoft
 
@@ -169,6 +179,90 @@ fun HelpSupportScreen(
                 error = state.error,
                 onRetry = { viewModel.loadSupportContact(forceRefresh = true) }
             )
+
+            // Jalur darurat: pemilik tidak perlu mencari nomor klinik saat
+            // hewan mengalami kondisi mendesak.
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = ErrorSoft,
+                shape = RoundedCornerShape(22.dp),
+                border = BorderStroke(1.dp, Error.copy(alpha = 0.18f))
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(Error.copy(alpha = 0.12f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Filled.Emergency,
+                                contentDescription = null,
+                                tint = Error
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                "Butuh bantuan mendesak?",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = textPrimary
+                            )
+                            Text(
+                                "Hubungi klinik sebelum berangkat. Jangan beri makan/minum paksa bila hewan tidak sadar.",
+                                fontSize = 11.5.sp,
+                                lineHeight = 16.sp,
+                                color = textSecondary
+                            )
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                openClinicPhone(context, state.contact?.phone)
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, Error.copy(alpha = 0.45f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Error)
+                        ) {
+                            Icon(Icons.Filled.Call, null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Telepon", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        Button(
+                            onClick = {
+                                if (hasWhatsApp) {
+                                    openWhatsApp(
+                                        context,
+                                        state.contact?.phone,
+                                        "DARURAT: hewan saya butuh bantuan segera. Mohon info langkah pertama dan kesiapan klinik."
+                                    )
+                                } else {
+                                    openClinicEmail(
+                                        context,
+                                        state.contact?.email,
+                                        "DARURAT - bantuan segera"
+                                    )
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Error)
+                        ) {
+                            Icon(Icons.Filled.Chat, null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Chat Darurat", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
 
             SectionTitle("FAQ Cepat")
             FaqCard(

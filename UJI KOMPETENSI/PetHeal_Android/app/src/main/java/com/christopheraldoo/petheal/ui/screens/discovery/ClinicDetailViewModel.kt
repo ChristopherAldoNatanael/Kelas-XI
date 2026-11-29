@@ -4,6 +4,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.christopheraldoo.petheal.data.model.ClinicDetail
+import com.christopheraldoo.petheal.data.model.ClinicExperienceReviewsData
+import com.christopheraldoo.petheal.data.repository.ClinicRepository
 import com.christopheraldoo.petheal.data.repository.ClinicContextResolver
 import com.christopheraldoo.petheal.data.repository.DiscoveryRepository
 import com.christopheraldoo.petheal.data.repository.Result
@@ -26,13 +28,15 @@ data class ClinicDetailUiState(
      * diam-diam.
      */
     val isDifferentClinic: Boolean = false,
-    val hasActiveClinic: Boolean = false
+    val hasActiveClinic: Boolean = false,
+    val experienceReviews: ClinicExperienceReviewsData? = null
 )
 
 @HiltViewModel
 class ClinicDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repository: DiscoveryRepository,
+    private val clinicRepository: ClinicRepository,
     private val clinicContext: ClinicContextResolver
 ) : ViewModel() {
 
@@ -52,13 +56,17 @@ class ClinicDetailViewModel @Inject constructor(
             val active = clinicContext.activeClinic()
 
             when (val result = repository.loadClinicDetail(slug)) {
-                is Result.Success -> _uiState.value = ClinicDetailUiState(
-                    isLoading = false,
-                    clinic = result.data,
-                    activeClinicName = active.name,
-                    hasActiveClinic = active.isSet,
-                    isDifferentClinic = !active.isSet || active.slug != slug
-                )
+                is Result.Success -> {
+                    val reviews = clinicRepository.getClinicExperienceReviews(slug)
+                    _uiState.value = ClinicDetailUiState(
+                        isLoading = false,
+                        clinic = result.data,
+                        activeClinicName = active.name,
+                        hasActiveClinic = active.isSet,
+                        isDifferentClinic = !active.isSet || active.slug != slug,
+                        experienceReviews = (reviews as? Result.Success)?.data
+                    )
+                }
                 is Result.Error -> _uiState.value = ClinicDetailUiState(
                     isLoading = false,
                     error = result.message,

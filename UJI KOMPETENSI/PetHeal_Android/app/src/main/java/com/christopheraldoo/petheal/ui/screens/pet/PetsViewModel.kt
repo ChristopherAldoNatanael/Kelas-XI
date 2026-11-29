@@ -2,12 +2,14 @@ package com.christopheraldoo.petheal.ui.screens.pet
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.christopheraldoo.petheal.data.model.CareSummaryData
 import com.christopheraldoo.petheal.data.model.Pet
 import com.christopheraldoo.petheal.data.model.PetRequest
 import com.christopheraldoo.petheal.data.model.MedicalRecord
 import com.christopheraldoo.petheal.data.model.Vaccination
 import com.christopheraldoo.petheal.data.model.WeightChange
 import com.christopheraldoo.petheal.data.model.WeightRecord
+import com.christopheraldoo.petheal.data.repository.CaregiverRepository
 import com.christopheraldoo.petheal.data.repository.PetRepository
 import com.christopheraldoo.petheal.data.repository.MedicalRecordRepository
 import com.christopheraldoo.petheal.data.repository.Result
@@ -35,6 +37,7 @@ data class PetDetailUiState(
     val weightChange: WeightChange? = null,
     val vaccinations: List<Vaccination> = emptyList(),
     val upcomingVaccinations: List<Vaccination> = emptyList(),
+    val careSummary: CareSummaryData? = null,
     val isLoading: Boolean = false,
     val isHealthActionLoading: Boolean = false,
     val error: String? = null,
@@ -53,7 +56,8 @@ data class AddEditPetUiState(
 @HiltViewModel
 class PetsViewModel @Inject constructor(
     private val petRepository: PetRepository,
-    private val medicalRecordRepository: MedicalRecordRepository
+    private val medicalRecordRepository: MedicalRecordRepository,
+    private val caregiverRepository: CaregiverRepository
 ) : ViewModel() {
 
     private var lastLoadedDetailPetId: Int? = null
@@ -111,14 +115,39 @@ class PetsViewModel @Inject constructor(
             )
 
             supervisorScope {
-                val petDeferred = async { petRepository.getPet(id) }
-                val recordsDeferred = async { medicalRecordRepository.getMedicalRecordsByPet(id, forceRefresh = forceRefresh) }
-                val weightDeferred = async { petRepository.getWeightHistory(id) }
-                val vaccinationDeferred = async { petRepository.getVaccinations(id) }
-
-                when (val result = petDeferred.await()) {
-                is Result.Success -> {
+                when (val petResult = petRepository.getPet(id)) {
+                    is Result.Success -> {
                         lastLoadedDetailPetId = id
+
+                        if (petResult.data.isCaregiver) {
+                            // Pengasuh hanya menerima ringkasan perawatan yang
+                            // memang diizinkan server. Riwayat medis penuh,
+                            // rekam berat, dan vaksinasi tidak diminta sama sekali
+                            // agar tidak memicu 404 palsu di layar.
+                            val summary = when (val careResult = caregiverRepository.getCareSummary(id)) {
+                                is Result.Success -> careResult.data
+                                else -> null
+                            }
+
+                            _detailState.value = _detailState.value.copy(
+                                pet = petResult.data,
+                                medicalRecords = emptyList(),
+                                weightRecords = emptyList(),
+                                weightChange = null,
+                                vaccinations = emptyList(),
+                                upcomingVaccinations = emptyList(),
+                                careSummary = summary,
+                                isLoading = false,
+                                error = null
+                            )
+                            return@supervisorScope
+                        }
+
+                        val recordsDeferred = async {
+                            medicalRecordRepository.getMedicalRecordsByPet(id, forceRefresh = forceRefresh)
+                        }
+                        val weightDeferred = async { petRepository.getWeightHistory(id) }
+                        val vaccinationDeferred = async { petRepository.getVaccinations(id) }
 
                         val records = when (val recordsResult = recordsDeferred.await()) {
                             is Result.Success -> recordsResult.data
@@ -136,22 +165,23 @@ class PetsViewModel @Inject constructor(
                         }
 
                         _detailState.value = _detailState.value.copy(
-                            pet = result.data.copy(weight = weightData?.currentWeight ?: result.data.weight),
+                            pet = petResult.data.copy(weight = weightData?.currentWeight ?: petResult.data.weight),
                             medicalRecords = records,
                             weightRecords = weightData?.records.orEmpty(),
                             weightChange = weightData?.weightChange,
                             vaccinations = vaccinations?.vaccinations.orEmpty(),
                             upcomingVaccinations = vaccinations?.upcomingDue.orEmpty(),
+                            careSummary = null,
                             isLoading = false
                         )
-                }
+                    }
                     is Result.Error -> _detailState.value = _detailState.value.copy(
                         // Data lama dipertahankan: kegagalan memuat/refresh tidak
                         // boleh mengubah layar (termasuk form edit) menjadi kosong.
                         isLoading = false,
-                        error = result.message
+                        error = petResult.message
                     )
-                else -> _detailState.value = _detailState.value.copy(isLoading = false)
+                    else -> _detailState.value = _detailState.value.copy(isLoading = false)
                 }
             }
         }

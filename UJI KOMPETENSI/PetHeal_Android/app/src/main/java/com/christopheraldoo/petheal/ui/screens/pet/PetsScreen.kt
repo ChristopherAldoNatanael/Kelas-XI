@@ -85,6 +85,8 @@ import kotlinx.coroutines.withContext
 import com.christopheraldoo.petheal.ui.theme.ErrorSoft
 import com.christopheraldoo.petheal.ui.theme.ErrorStrong
 import com.christopheraldoo.petheal.ui.theme.Info
+import com.christopheraldoo.petheal.ui.theme.InfoSoft
+import com.christopheraldoo.petheal.ui.theme.InfoStrong
 import com.christopheraldoo.petheal.ui.theme.OnBackground
 import com.christopheraldoo.petheal.ui.theme.Outline
 import com.christopheraldoo.petheal.ui.theme.SurfaceMuted
@@ -481,15 +483,35 @@ private fun PetListCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = listOfNotNull(
-                        pet.species?.takeIf { it.isNotBlank() },
-                        pet.breed?.takeIf { it.isNotBlank() }
-                    ).joinToString(" · ").ifBlank { "Detail belum lengkap" },
+                    text = if (pet.isCaregiver) {
+                        "Milik ${pet.ownerName?.takeIf { it.isNotBlank() } ?: "pemilik hewan"}"
+                    } else {
+                        listOfNotNull(
+                            pet.species?.takeIf { it.isNotBlank() },
+                            pet.breed?.takeIf { it.isNotBlank() }
+                        ).joinToString(" · ").ifBlank { "Detail belum lengkap" }
+                    },
                     fontSize = 12.sp,
                     color = textMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (pet.isCaregiver) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Brand.primaryWash)
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = if (pet.caregiverPermission == "schedule_and_care") "Akses keluarga · jadwal & perawatan" else "Akses keluarga · jadwal",
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Brand.primaryDeep,
+                            maxLines = 1
+                        )
+                    }
+                }
                 // Chip kecil: hanya data yang tersedia di server.
                 val chips = listOfNotNull(
                     genderLabelOf(pet.gender).takeIf { it.isNotBlank() },
@@ -611,9 +633,13 @@ fun PetDetailScreen(
     onNavigateBack: () -> Unit,
     onNavigateToEdit: () -> Unit,
     onNavigateToMedicalRecords: () -> Unit,
+    onManageCaregivers: (() -> Unit)? = null,
     viewModel: PetsViewModel = hiltViewModel()
 ) {
     val state by viewModel.detailState.collectAsStateLifecycleAware()
+    // Pengasuh hanya boleh melihat profil dan panduan perawatan. Semua aksi
+    // yang mengubah data atau membuka rekam medis penuh adalah hak pemilik.
+    val isCaregiver = state.pet?.isCaregiver == true
     val bgColor      = Brand.page
     val surfaceColor = Brand.card
     val textPrimary  = OnBackground
@@ -720,11 +746,15 @@ fun PetDetailScreen(
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
-                            PetHeroIconButton(
-                                onClick = onNavigateToEdit,
-                                icon = Icons.Filled.Edit,
-                                description = "Ubah hewan"
-                            )
+                            if (!isCaregiver) {
+                                PetHeroIconButton(
+                                    onClick = onNavigateToEdit,
+                                    icon = Icons.Filled.Edit,
+                                    description = "Ubah hewan"
+                                )
+                            } else {
+                                Spacer(Modifier.size(48.dp))
+                            }
                         }
 
                         Spacer(Modifier.height(18.dp))
@@ -836,41 +866,95 @@ fun PetDetailScreen(
                 Spacer(Modifier.height(16.dp))
 
                 // ── Action Buttons ────────────────────────────────────────────
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Button(
-                        onClick = onNavigateToEdit,
+                if (!isCaregiver) {
+                    Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Brand.primary,
-                            contentColor = Color.White
-                        )
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(Icons.Filled.Edit, null, modifier = Modifier.size(17.dp))
-                        Spacer(Modifier.width(7.dp))
-                        Text("Ubah Profil", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Button(
+                            onClick = onNavigateToEdit,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Brand.primary,
+                                contentColor = Color.White
+                            )
+                        ) {
+                            Icon(Icons.Filled.Edit, null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(7.dp))
+                            Text("Ubah Profil", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
+
+                        OutlinedButton(
+                            onClick = onNavigateToMedicalRecords,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, Outline),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = OnBackground)
+                        ) {
+                            Icon(Icons.Filled.History, null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(7.dp))
+                            Text("Riwayat", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        }
                     }
 
-                    OutlinedButton(
-                        onClick = onNavigateToMedicalRecords,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, Outline),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = OnBackground)
-                    ) {
-                        Icon(Icons.Filled.History, null, modifier = Modifier.size(17.dp))
-                        Spacer(Modifier.width(7.dp))
-                        Text("Riwayat", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    if (onManageCaregivers != null) {
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedButton(
+                            onClick = onManageCaregivers,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 20.dp)
+                                .height(46.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, Brand.primary.copy(alpha = 0.35f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Brand.primaryDeep)
+                        ) {
+                            Icon(Icons.Filled.FamilyRestroom, null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(7.dp))
+                            Text("Akses Keluarga", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        }
                     }
+                } else {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        color = Brand.primaryWash
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.FamilyRestroom,
+                                contentDescription = null,
+                                tint = Brand.primaryDeep,
+                                modifier = Modifier.size(19.dp)
+                            )
+                            Text(
+                                "Anda terdaftar sebagai pengasuh. Profil hewan dan panduan perawatan bisa dilihat; rekam medis penuh dan data pembayaran hanya untuk pemilik.",
+                                fontSize = 11.sp,
+                                lineHeight = 16.sp,
+                                color = OnBackground.copy(alpha = 0.8f)
+                            )
+                        }
+                    }
+                }
+
+                state.careSummary?.let { summary ->
+                    Spacer(Modifier.height(14.dp))
+                    CarePlanCard(
+                        summary = summary,
+                        modifier = Modifier.padding(horizontal = 20.dp)
+                    )
                 }
 
                 Spacer(Modifier.height(18.dp))
@@ -934,6 +1018,7 @@ fun PetDetailScreen(
                         upcomingVaccinations = state.upcomingVaccinations,
                         currentWeight = state.pet?.weight,
                         weightTrend = state.weightChange?.trend,
+                        canEdit = !isCaregiver,
                         onAddWeight = { showWeightDialog = true },
                         onAddVaccination = { showVaccinationDialog = true },
                         // PHASE 7: delete affordances (declared endpoints).
@@ -1083,7 +1168,8 @@ fun PetDetailScreen(
 
                 Spacer(Modifier.height(20.dp))
 
-                // ── Delete Button ───────────────────────────────────────────────
+                // ── Delete Button (pemilik saja) ────────────────────────────────
+                if (!isCaregiver)
                 Button(
                     onClick = { showDeleteDialog = true },
                     modifier = Modifier
@@ -1106,12 +1192,138 @@ fun PetDetailScreen(
 }
 
 @Composable
+private fun CarePlanCard(
+    summary: com.christopheraldoo.petheal.data.model.CareSummaryData,
+    modifier: Modifier = Modifier
+) {
+    val nextVisit = listOfNotNull(
+        summary.nextVisitDate?.takeIf { it.isNotBlank() },
+        summary.nextVisitTime?.takeIf { it.isNotBlank() }
+    ).joinToString(" · ")
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = Brand.card,
+        border = BorderStroke(1.dp, Outline)
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Brand.primaryWash),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.HealthAndSafety,
+                        contentDescription = null,
+                        tint = Brand.primaryDeep,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        "Panduan perawatan",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = OnBackground
+                    )
+                    Text(
+                        listOfNotNull(
+                            summary.doctorName?.takeIf { it.isNotBlank() },
+                            summary.clinic?.name?.takeIf { it.isNotBlank() }
+                        ).joinToString(" · ").ifBlank { "Dari klinik" },
+                        fontSize = 10.5.sp,
+                        color = TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            if (nextVisit.isNotBlank()) {
+                Surface(shape = RoundedCornerShape(12.dp), color = InfoSoft) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Filled.Schedule,
+                            contentDescription = null,
+                            tint = InfoStrong,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        Text(
+                            "Kontrol berikutnya $nextVisit",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = InfoStrong
+                        )
+                    }
+                }
+            }
+
+            if (summary.prescriptions.isNotEmpty()) {
+                Text(
+                    "Obat yang perlu diberikan",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = OnBackground
+                )
+                summary.prescriptions.forEach { medicine ->
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            medicine.medicineName ?: "Obat",
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = OnBackground
+                        )
+                        val detail = listOfNotNull(
+                            medicine.dose?.takeIf { it.isNotBlank() },
+                            medicine.frequency?.takeIf { it.isNotBlank() },
+                            medicine.durationDays?.let { "$it hari" }
+                        ).joinToString(" · ")
+                        if (detail.isNotBlank()) {
+                            Text(detail, fontSize = 10.5.sp, color = TextSecondary)
+                        }
+                        medicine.instruction?.takeIf { it.isNotBlank() }?.let {
+                            Text(it, fontSize = 10.5.sp, lineHeight = 15.sp, color = TextTertiary)
+                        }
+                    }
+                }
+            } else {
+                Text(
+                    "Belum ada obat aktif dari kunjungan terakhir.",
+                    fontSize = 11.sp,
+                    color = TextSecondary
+                )
+            }
+
+            Divider(color = Outline.copy(alpha = 0.7f))
+            Text(
+                "Panduan ini bukan diagnosis. Hubungi klinik bila kondisi hewan berubah.",
+                fontSize = 10.sp,
+                lineHeight = 14.sp,
+                color = TextTertiary
+            )
+        }
+    }
+}
+
+@Composable
 private fun HealthTrackingSection(
     weightRecords: List<WeightRecord>,
     vaccinations: List<Vaccination>,
     upcomingVaccinations: List<Vaccination>,
     currentWeight: Double?,
     weightTrend: String?,
+    canEdit: Boolean = true,
     onAddWeight: () -> Unit,
     onAddVaccination: () -> Unit,
     onDeleteWeight: (Int) -> Unit = {},
@@ -1177,7 +1389,9 @@ private fun HealthTrackingSection(
                             color = textMuted
                         )
                     }
-                    PetSoftAction(label = "Tambah", icon = Icons.Filled.Add, onClick = onAddWeight)
+                    if (canEdit) {
+                        PetSoftAction(label = "Tambah", icon = Icons.Filled.Add, onClick = onAddWeight)
+                    }
                 }
 
                 weightTrend?.let {
@@ -1292,7 +1506,9 @@ private fun HealthTrackingSection(
                             color = textMuted
                         )
                     }
-                    PetSoftAction(label = "Tambah", icon = Icons.Filled.Add, onClick = onAddVaccination)
+                    if (canEdit) {
+                        PetSoftAction(label = "Tambah", icon = Icons.Filled.Add, onClick = onAddVaccination)
+                    }
                 }
 
                 val preview = upcomingVaccinations.ifEmpty { vaccinations }.take(3)

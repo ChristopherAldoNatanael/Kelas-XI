@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Doctor;
 use App\Models\ServiceRequest;
 use App\Services\ServiceRequestService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use RuntimeException;
 
@@ -57,7 +58,7 @@ class DoctorServiceRequestController extends DoctorPortalController
         $doctor = $this->doctor();
 
         $request = ServiceRequest::with([
-            'pet', 'user', 'clinic', 'medicalRecord', 'offerService', 'offerDoctor', 'booking',
+            'pet', 'user', 'clinic', 'medicalRecord', 'offerService', 'offerDoctor', 'booking', 'attachments',
         ])
             ->where('clinic_id', $doctor->clinic_id)
             ->where('doctor_id', $doctor->id)
@@ -113,5 +114,30 @@ class DoctorServiceRequestController extends DoctorPortalController
         );
 
         return back()->with('success', __('doctor.review_saved'));
+    }
+
+    public function downloadAttachment($id, $attachmentId)
+    {
+        $doctor = $this->doctor();
+
+        $request = ServiceRequest::with('attachments')
+            ->where('clinic_id', $doctor->clinic_id)
+            ->where('doctor_id', $doctor->id)
+            ->findOrFail($id);
+
+        $attachment = $request->attachments->firstWhere('id', (int) $attachmentId);
+
+        if (!$attachment || !Storage::disk('local')->exists($attachment->path)) {
+            abort(404);
+        }
+
+        // `response()` mengirim Content-Disposition inline, sehingga foto bisa
+        // langsung tampil di tab baru. `download()` memaksa unduhan dan membuat
+        // pratinjau di halaman detail tampak rusak.
+        return Storage::disk('local')->response(
+            $attachment->path,
+            $attachment->original_name,
+            ['Content-Type' => $attachment->mime_type]
+        );
     }
 }

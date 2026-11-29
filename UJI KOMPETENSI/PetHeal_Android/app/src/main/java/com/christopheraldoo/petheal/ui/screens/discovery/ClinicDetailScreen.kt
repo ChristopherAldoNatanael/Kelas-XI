@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Divider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +53,10 @@ import com.christopheraldoo.petheal.ui.components.PetHealTopAppBar
 import com.christopheraldoo.petheal.ui.components.PrimaryButton
 import com.christopheraldoo.petheal.ui.components.SkeletonCard
 import com.christopheraldoo.petheal.ui.theme.Outline
+import com.christopheraldoo.petheal.ui.theme.OutlineStrong
+import com.christopheraldoo.petheal.ui.theme.Background
+import com.christopheraldoo.petheal.ui.theme.OnBackground
+import com.christopheraldoo.petheal.ui.theme.Star
 import com.christopheraldoo.petheal.ui.theme.PetHealRadius
 import com.christopheraldoo.petheal.ui.theme.Primary
 import com.christopheraldoo.petheal.ui.theme.WarningDeep
@@ -209,6 +214,19 @@ private fun ClinicDetailContent(
                 ActiveClinicWarning(
                     activeClinicName = state.activeClinicName,
                     hasActiveClinic = state.hasActiveClinic
+                )
+            }
+        }
+
+        // Selalu tampilkan bagian ini bila server menjawab. Sebelumnya kartu
+        // disembunyikan saat belum ada ulasan, sehingga pengguna mengira fitur
+        // ulasan klinik tidak ada. Empty state di dalam kartu menjelaskan cara
+        // mengirim ulasan.
+        state.experienceReviews?.let { reviews ->
+            item {
+                ExperienceReviewsCard(
+                    data = reviews,
+                    modifier = Modifier.padding(horizontal = Dimens.ScreenPaddingHorizontal)
                 )
             }
         }
@@ -403,6 +421,110 @@ private fun ServicePriceRow(
  * Peringatan jujur: booking akan memakai klinik aktif, bukan klinik yang
  * sedang dilihat. Tidak mengubah logika apa pun — hanya memberi tahu.
  */
+@Composable
+private fun ExperienceReviewsCard(
+    data: com.christopheraldoo.petheal.data.model.ClinicExperienceReviewsData,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = SurfaceColor,
+        border = BorderStroke(1.dp, Outline)
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.Star, contentDescription = null, tint = Star, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(7.dp))
+                Text(
+                    "Pengalaman pasien",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = OnBackground
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    if ((data.totalReviews ?: 0) > 0) {
+                        buildString {
+                            append(String.format(java.util.Locale.US, "%.1f", data.averageRating ?: 0.0))
+                            append(" · ")
+                            append(data.totalReviews ?: 0)
+                            append(" ulasan")
+                        }
+                    } else {
+                        "Belum ada ulasan"
+                    },
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextSecondary
+                )
+            }
+
+            if ((data.totalReviews ?: 0) == 0 || data.reviews.isEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = Background,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            "Belum ada ulasan pengalaman",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = OnBackground
+                        )
+                        Text(
+                            "Ulasan muncul setelah pemilik menyelesaikan kunjungan. " +
+                                "Buka Booking → Detail → Nilai Pengalaman Klinik untuk mengirim penilaian.",
+                            fontSize = 10.5.sp,
+                            lineHeight = 15.sp,
+                            color = TextSecondary
+                        )
+                    }
+                }
+            }
+
+            data.reviews.take(3).forEach { review ->
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        repeat(5) { index ->
+                            Icon(
+                                Icons.Filled.Star,
+                                contentDescription = null,
+                                tint = if (index < (review.rating ?: 0)) Star else OutlineStrong,
+                                modifier = Modifier.size(13.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            review.userName ?: "Pemilik hewan",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = TextSecondary
+                        )
+                    }
+                    Text(
+                        review.review?.takeIf { it.isNotBlank() } ?: "Pengalaman baik bersama klinik ini.",
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        color = OnBackground
+                    )
+                }
+            }
+            if ((data.totalReviews ?: 0) > 3) {
+                Text(
+                    "Menampilkan 3 ulasan terbaru.",
+                    fontSize = 10.5.sp,
+                    color = TextSecondary
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun ActiveClinicWarning(
     activeClinicName: String?,

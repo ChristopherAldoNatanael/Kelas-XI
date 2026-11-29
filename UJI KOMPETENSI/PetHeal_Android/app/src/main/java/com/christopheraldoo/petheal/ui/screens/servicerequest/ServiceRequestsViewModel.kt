@@ -13,6 +13,7 @@ import com.christopheraldoo.petheal.data.repository.ServiceRequestRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.asStateFlow
 import java.time.LocalDate
 import kotlinx.coroutines.launch
@@ -29,6 +30,9 @@ val SERVICE_REQUEST_NEED_TYPES: List<Pair<String, String>> = listOf(
     "grooming" to "Grooming / perawatan",
     "surgery" to "Tindakan / operasi",
     "laboratory" to "Pemeriksaan laboratorium",
+    "prescription_refill" to "Resep ulang",
+    "insurance_document" to "Dokumen asuransi",
+    "vaccination_certificate" to "Sertifikat vaksin",
     "other" to "Lainnya"
 )
 
@@ -59,7 +63,11 @@ data class ServiceRequestsUiState(
 
     val actionInProgressId: Int? = null,
     val actionMessage: String? = null,
-    val actionError: String? = null
+    val actionError: String? = null,
+
+    val isUploadingAttachment: Boolean = false,
+    val attachmentMessage: String? = null,
+    val attachmentError: String? = null
 ) {
     val canSubmit: Boolean
         get() = selectedClinicId != null &&
@@ -84,7 +92,13 @@ class ServiceRequestsViewModel @Inject constructor(
      * Dipanggil sekali per kedatangan layar. `openId` membuka detail
      * notifikasi; `petId`/`clinicSlug`/`medicalRecordId` membuka form kontrol.
      */
-    fun init(openId: Int?, petId: Int?, clinicSlug: String?, medicalRecordId: Int?) {
+    fun init(
+        openId: Int?,
+        petId: Int?,
+        clinicSlug: String?,
+        medicalRecordId: Int?,
+        initialNeedType: String? = null
+    ) {
         if (initialized) return
         initialized = true
 
@@ -92,7 +106,12 @@ class ServiceRequestsViewModel @Inject constructor(
 
         when {
             openId != null && openId > 0 -> loadDetail(openId)
-            petId != null && petId > 0 -> openForm(petId, clinicSlug, medicalRecordId)
+            petId != null && petId > 0 -> openForm(
+                petId = petId,
+                clinicSlug = clinicSlug,
+                medicalRecordId = medicalRecordId,
+                initialNeedType = initialNeedType
+            )
         }
     }
 
@@ -141,7 +160,12 @@ class ServiceRequestsViewModel @Inject constructor(
         _state.value = _state.value.copy(error = null)
     }
 
-    fun openForm(petId: Int? = null, clinicSlug: String? = null, medicalRecordId: Int? = null) {
+    fun openForm(
+        petId: Int? = null,
+        clinicSlug: String? = null,
+        medicalRecordId: Int? = null,
+        initialNeedType: String? = null
+    ) {
         _state.value = _state.value.copy(
             showForm = true,
             detail = null,
@@ -150,6 +174,9 @@ class ServiceRequestsViewModel @Inject constructor(
             isLoadingForm = true,
             selectedPetId = petId ?: _state.value.selectedPetId,
             sourceMedicalRecordId = medicalRecordId,
+            needType = initialNeedType
+                ?.takeIf { type -> SERVICE_REQUEST_NEED_TYPES.any { it.first == type } }
+                ?: _state.value.needType,
             complaint = ""
         )
 
@@ -215,7 +242,15 @@ class ServiceRequestsViewModel @Inject constructor(
         _state.value = _state.value.copy(preferredTime = value)
     }
 
-    fun submit() {
+    /**
+     * Kirim permintaan, lalu unggah foto yang dipilih di form.
+     *
+     * Permintaan tetap dibuat meskipun salah satu foto gagal diunggah. Pesan
+     * hasil membedakan keduanya agar pengguna tidak mengirim permintaan ganda.
+     *
+     * @param photoParts foto yang sudah dibaca dari pemilih galeri.
+     */
+    fun submit(photoParts: List<okhttp3.MultipartBody.Part> = emptyList()) {
         val s = _state.value
         if (!s.canSubmit) return
 
@@ -241,12 +276,43 @@ class ServiceRequestsViewModel @Inject constructor(
 
             when (val result = repository.createServiceRequest(request)) {
                 is Result.Success -> {
-                    _state.value = _state.value.copy(
-                        isSubmitting = false,
-                        showForm = false,
-                        submitMessage = "Permintaan terkirim. Klinik akan meninjaunya.",
-                        detail = result.data
-                    )
+                    val requestId = result.data.id
+                    var uploaded = 0
+                    var failed = 0
+
+                    if (requestId != null) {
+                        photoParts.forEach { part ->
+                            when (repository.uploadAttachment(requestId, part)) {
+                                is Result.Success -> uploaded++
+                                else -> failed++
+                            }
+                        }
+                    }
+
+                    val message = when {
+                        photoParts.isEmpty() ->
+                            "Permintaan terkirim. Klinik akan meninjaunya."
+                        failed == 0 ->
+                            "Permintaan terkirim dengan $uploaded foto. Klinik akan meninjaunya."
+                        uploaded == 0 ->
+                            "Permintaan terkirim, tetapi foto gagal diunggah. Buka detail untuk mencoba lagi."
+                        else ->
+                            "Permintaan terkirim. $uploaded foto berhasil, $failed foto gagal diunggah."
+                    }
+
+                    _state.update {
+                        it.copy(
+                            isSubmitting = false,
+                            showForm = false,
+                            submitMessage = message,
+                            detail = result.data,
+                            isUploadingAttachment = false,
+                            attachmentError = null,
+                            attachmentMessage = null
+                        )
+                    }
+
+                    if (requestId != null) loadDetail(requestId)
                     loadRequests()
                 }
                 is Result.Error -> _state.value = _state.value.copy(
@@ -256,6 +322,36 @@ class ServiceRequestsViewModel @Inject constructor(
                 else -> _state.value = _state.value.copy(isSubmitting = false)
             }
         }
+    }
+
+    fun uploadAttachment(id: Int, photo: okhttp3.MultipartBody.Part) {
+        if (_state.value.isUploadingAttachment) return
+
+        viewModelScope.launch {
+            _state.update { it.copy(isUploadingAttachment = true, attachmentError = null, attachmentMessage = null) }
+            when (val result = repository.uploadAttachment(id, photo)) {
+                is Result.Success -> {
+                    _state.update {
+                        it.copy(
+                            isUploadingAttachment = false,
+                            attachmentMessage = "Foto berhasil dilampirkan."
+                        )
+                    }
+                    loadDetail(id)
+                }
+                is Result.Error -> _state.update {
+                    it.copy(
+                        isUploadingAttachment = false,
+                        attachmentError = result.message
+                    )
+                }
+                else -> _state.update { it.copy(isUploadingAttachment = false) }
+            }
+        }
+    }
+
+    fun clearAttachmentNotice() {
+        _state.update { it.copy(attachmentMessage = null, attachmentError = null) }
     }
 
     fun acceptOffer(id: Int, note: String? = null) = respond(id, accept = true, note = note)

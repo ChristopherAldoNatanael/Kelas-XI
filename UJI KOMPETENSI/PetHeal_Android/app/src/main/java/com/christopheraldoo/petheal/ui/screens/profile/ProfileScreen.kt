@@ -84,6 +84,7 @@ fun ProfileScreen(
     onLogout: () -> Unit,
     onNavigateToNotifications: () -> Unit,
     onNavigateToServiceRequests: () -> Unit = {},
+    onNavigateToCaregivers: () -> Unit = {},
     onNavigateToPrivacy: () -> Unit,
     onNavigateToHelp: () -> Unit,
     onNavigateToAbout: () -> Unit,
@@ -696,6 +697,12 @@ fun ProfileScreen(
                         icon = Icons.Outlined.SupportAgent,
                         label = "Permintaan Layanan",
                         onClick = onNavigateToServiceRequests
+                    )
+                    Divider(color = BorderDark, thickness = 0.5.dp)
+                    ProfileActionRow(
+                        icon = Icons.Outlined.FamilyRestroom,
+                        label = "Akses Keluarga",
+                        onClick = onNavigateToCaregivers
                     )
                     Divider(color = BorderDark, thickness = 0.5.dp)
                     ProfileActionRow(

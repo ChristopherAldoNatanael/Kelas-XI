@@ -19,7 +19,8 @@ class MedicalRecordLifecycleService
 {
     public function __construct(
         private readonly MedicalRecordVersionService $versions,
-        private readonly ProfessionalCredentialService $credentials
+        private readonly ProfessionalCredentialService $credentials,
+        private readonly FCMService $fcm
     ) {
     }
 
@@ -70,6 +71,30 @@ class MedicalRecordLifecycleService
 
             $record->setRawAttributes($locked->getAttributes(), true);
             $record->setRelation('currentVersion', $version);
+
+            // Pemilik perlu tahu rekam medis sudah final tanpa harus membuka
+            // tab Rekam Medis berulang kali. Dikirim setelah commit agar
+            // notifikasi tidak mendahului data yang belum tersimpan.
+            DB::afterCommit(function () use ($locked) {
+                $userId = $locked->pet?->user_id;
+                if (!$userId) {
+                    return;
+                }
+
+                try {
+                    $this->fcm->sendMedicalRecordReady(
+                        (int) $userId,
+                        $locked->pet?->name ?? 'hewan Anda',
+                        (int) $locked->id,
+                        $locked->clinic_id ? (int) $locked->clinic_id : null
+                    );
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Medical record ready notification failed', [
+                        'record_id' => $locked->id,
+                        'message' => $e->getMessage(),
+                    ]);
+                }
+            });
 
             return $version;
         });

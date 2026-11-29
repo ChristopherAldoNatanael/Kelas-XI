@@ -1,5 +1,13 @@
 package com.christopheraldoo.petheal.ui.screens.medicalrecord
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,6 +50,9 @@ import androidx.compose.material.icons.filled.FolderShared
 import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.MedicalServices
+import androidx.compose.material.icons.filled.Medication
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Pets
@@ -57,6 +68,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Divider
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -72,6 +84,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -126,10 +139,11 @@ import com.christopheraldoo.petheal.util.saveOrOpenPdf
 import com.christopheraldoo.petheal.util.speciesLabelOf
 import com.christopheraldoo.petheal.util.toExtraPaymentReceipt
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import android.widget.Toast
 import com.christopheraldoo.petheal.ui.theme.Brand
+import com.christopheraldoo.petheal.service.MedicationReminderScheduler
 
 
 @Composable
@@ -319,6 +333,8 @@ fun MedicalRecordDetailScreen(
     onNavigateToExtraPayment: (bookingId: Int, recordId: Int, amount: Double) -> Unit = { _, _, _ -> },
     onNavigateToDoctor: (doctorId: Int) -> Unit = {},
     onBookFollowUp: (petId: Int, clinicSlug: String?) -> Unit = { _, _ -> },
+    onRequestService: (petId: Int, clinicSlug: String?, recordId: Int, needType: String) -> Unit =
+        { _, _, _, _ -> },
     viewModel: MedicalRecordsViewModel = hiltViewModel()
 ) {
     val state by viewModel.detailState.collectAsStateLifecycleAware()
@@ -335,10 +351,19 @@ fun MedicalRecordDetailScreen(
 
     LaunchedEffect(portal.exportBytes) {
         val bytes = portal.exportBytes ?: return@LaunchedEffect
-        when (val saved = saveOrOpenMedicalRecordPdf(context, bytes, recordId)) {
+        when (val saved = saveOrOpenMedicalRecordPdf(
+            context,
+            bytes,
+            recordId,
+            petName = state.record?.pet?.name
+        )) {
             is MedicalRecordPdfResult.Saved -> Toast.makeText(
                 context,
-                "Salinan disimpan: ${saved.displayName}",
+                if (saved.notificationShown) {
+                    "PDF tersimpan. Ketuk notifikasi untuk membuka atau membagikan."
+                } else {
+                    "PDF tersimpan di Downloads/PetHeal: ${saved.displayName}"
+                },
                 Toast.LENGTH_LONG
             ).show()
             MedicalRecordPdfResult.Opened -> Toast.makeText(
@@ -510,6 +535,13 @@ fun MedicalRecordDetailScreen(
 
                     item {
                         MedicalRecordNarrativeSection(record = record)
+                    }
+
+                    item {
+                        MedicalRecordCareActionsSection(
+                            record = record,
+                            onRequestService = onRequestService
+                        )
                     }
 
                     if (!record.nextVisitDate.isNullOrBlank()) {
@@ -1408,6 +1440,263 @@ private fun MedicalRecordNarrativeSection(record: MedicalRecord) {
     }
 }
 
+/**
+ * Tindakan lanjutan yang tidak memerlukan booking baru.
+ *
+ * "Tanya dokter", "resep ulang", dan "dokumen asuransi" memakai alur
+ * Permintaan Layanan yang sudah diaudit. Dengan begitu klinik tetap dapat
+ * meninjau, memberi harga, atau menolak sebelum apa pun terjadi.
+ */
+@Composable
+private fun MedicalRecordCareActionsSection(
+    record: MedicalRecord,
+    onRequestService: (petId: Int, clinicSlug: String?, recordId: Int, needType: String) -> Unit
+) {
+    val petId = record.petId ?: record.pet?.id
+    val recordId = record.id
+    if (petId == null || recordId == null) return
+
+    if (record.prescription.isNotEmpty()) {
+        MedicationPlanCard(record = record)
+        Spacer(Modifier.height(12.dp))
+    }
+
+    DetailSectionCard(
+        title = "Tindakan lanjutan",
+        subtitle = "Tanpa perlu membuat booking baru"
+    ) {
+        CareActionRow(
+            icon = Icons.Filled.SupportAgent,
+            title = "Tanya dokter",
+            body = "Kirim pertanyaan tentang hasil pemeriksaan atau kondisi setelah pulang.",
+            onClick = { onRequestService(petId, record.clinic?.slug, recordId, "consultation") }
+        )
+        Spacer(Modifier.height(8.dp))
+        CareActionRow(
+            icon = Icons.Filled.Medication,
+            title = "Minta resep ulang",
+            body = "Dokter meninjau permintaan sebelum resep baru diterbitkan.",
+            onClick = { onRequestService(petId, record.clinic?.slug, recordId, "prescription_refill") }
+        )
+        Spacer(Modifier.height(8.dp))
+        CareActionRow(
+            icon = Icons.Filled.Description,
+            title = "Dokumen asuransi",
+            body = "Minta ringkasan dan dokumen pendukung untuk klaim asuransi.",
+            onClick = { onRequestService(petId, record.clinic?.slug, recordId, "insurance_document") }
+        )
+        Spacer(Modifier.height(8.dp))
+        CareActionRow(
+            icon = Icons.Filled.HealthAndSafety,
+            title = "Sertifikat vaksin",
+            body = "Minta sertifikat vaksin resmi dari klinik untuk perjalanan atau sekolah.",
+            onClick = { onRequestService(petId, record.clinic?.slug, recordId, "vaccination_certificate") }
+        )
+    }
+}
+
+@Composable
+private fun MedicationPlanCard(record: MedicalRecord) {
+    val context = LocalContext.current
+    var showScheduleDialog by rememberSaveable { mutableStateOf(false) }
+    var timeText by rememberSaveable { mutableStateOf("08:00") }
+    var error by remember { mutableStateOf<String?>(null) }
+    val timeValid = Regex("^([01]\\d|2[0-3]):[0-5]\\d$").matches(timeText.trim())
+
+    fun scheduleAll() {
+        val time = runCatching { LocalTime.parse(timeText.trim()) }.getOrNull() ?: return
+        val petName = record.pet?.name ?: "hewan Anda"
+        val recordId = record.id ?: return
+        val scheduled = record.prescription.count { item ->
+            val name = item.medicineName?.takeIf { it.isNotBlank() } ?: return@count false
+            MedicationReminderScheduler.schedule(
+                context = context,
+                recordId = recordId,
+                petName = petName,
+                medicineName = name,
+                dose = item.dose ?: item.frequency,
+                time = time
+            )
+        }
+        Toast.makeText(
+            context,
+            if (scheduled > 0) "Pengingat obat diatur setiap hari pukul ${timeText.trim()}."
+            else "Pengingat belum bisa diatur di perangkat ini.",
+            Toast.LENGTH_LONG
+        ).show()
+        showScheduleDialog = false
+    }
+
+    val notificationPermission = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            showScheduleDialog = true
+        } else {
+            Toast.makeText(
+                context,
+                "Izin notifikasi diperlukan agar pengingat obat muncul.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    DetailSectionCard(
+        title = "Obat dari dokter",
+        subtitle = "Dosis dan aturan pakai dari resep"
+    ) {
+        record.prescription.forEachIndexed { index, item ->
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 7.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(Brand.primarySoft),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.Medication,
+                        contentDescription = null,
+                        tint = Brand.primaryDeep,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        item.medicineName ?: "Obat",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Brand.textPrimary
+                    )
+                    Text(
+                        listOfNotNull(
+                            item.dose?.takeIf { it.isNotBlank() },
+                            item.frequency?.takeIf { it.isNotBlank() },
+                            item.durationDays?.let { "$it hari" }
+                        ).joinToString(" · ").ifBlank { "Ikuti petunjuk dokter." },
+                        fontSize = 11.5.sp,
+                        lineHeight = 16.sp,
+                        color = Brand.textSecondary
+                    )
+                }
+            }
+            if (index < record.prescription.lastIndex) {
+                Divider(color = Brand.border.copy(alpha = 0.7f))
+            }
+        }
+
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(
+            onClick = {
+                val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.POST_NOTIFICATIONS
+                    ) != PackageManager.PERMISSION_GRANTED
+
+                if (needsPermission) {
+                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    showScheduleDialog = true
+                }
+            },
+            modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.MinTouchTarget),
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, Brand.primary.copy(alpha = 0.45f)),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Brand.primaryDeep)
+        ) {
+            Icon(Icons.Filled.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Atur Pengingat Harian", fontWeight = FontWeight.SemiBold)
+        }
+    }
+
+    if (showScheduleDialog) {
+        AlertDialog(
+            onDismissRequest = { showScheduleDialog = false },
+            title = { Text("Pengingat obat", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Pengingat akan muncul setiap hari untuk semua obat pada resep ini.",
+                        fontSize = 12.sp,
+                        color = Brand.textSecondary
+                    )
+                    OutlinedTextField(
+                        value = timeText,
+                        onValueChange = {
+                            timeText = it.take(5)
+                            error = null
+                        },
+                        label = { Text("Jam pengingat (HH:mm)") },
+                        singleLine = true,
+                        isError = error != null,
+                        supportingText = error?.let { message -> { Text(message) } }
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (!timeValid) {
+                            error = "Gunakan format 24 jam, misalnya 08:00."
+                        } else {
+                            scheduleAll()
+                        }
+                    }
+                ) {
+                    Text("Aktifkan", color = Brand.primaryDeep, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showScheduleDialog = false }) {
+                    Text("Batal", color = Brand.textSecondary)
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun CareActionRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    body: String,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = Brand.cardAlt,
+        border = BorderStroke(1.dp, Brand.border)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(Brand.primary.copy(alpha = 0.10f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = Brand.primaryDeep, modifier = Modifier.size(20.dp))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Brand.textPrimary)
+                Text(body, fontSize = 11.sp, lineHeight = 16.sp, color = Brand.textSecondary)
+            }
+            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = Brand.textTertiary, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
 @Composable
 private fun MedicalRecordFollowUpSection(
     record: MedicalRecord,
@@ -1474,6 +1763,74 @@ private fun MedicalRecordFollowUpSection(
             color = Brand.textSecondary,
             fontSize = 11.sp
         )
+
+        Spacer(Modifier.height(14.dp))
+        FollowUpChecklist(recordId = record.id)
+    }
+}
+
+/**
+ * Checklist persiapan kontrol. Disimpan lokal per rekam medis supaya tetap
+ * terlihat saat jaringan klinik sedang tidak tersedia. Ini bukan instruksi
+ * medis; itemnya hanya pengingat administratif yang aman.
+ */
+@Composable
+private fun FollowUpChecklist(recordId: Int?) {
+    if (recordId == null) return
+
+    val context = LocalContext.current
+    val store = remember(recordId) {
+        context.getSharedPreferences("petheal_follow_up", android.content.Context.MODE_PRIVATE)
+    }
+    val items = remember {
+        listOf(
+            "Bawa buku vaksin atau rekam medis",
+            "Catat keluhan dan obat yang sedang diminum",
+            "Konfirmasi jam kedatangan ke klinik"
+        )
+    }
+    val checked = remember(recordId) {
+        mutableStateMapOf<String, Boolean>().apply {
+            items.forEachIndexed { index, item ->
+                put(item, store.getBoolean("record_${recordId}_$index", false))
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Brand.cardAlt)
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            "Persiapan kontrol",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = Brand.textPrimary
+        )
+        items.forEachIndexed { index, item ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = checked[item] == true,
+                    onCheckedChange = { value ->
+                        checked[item] = value
+                        store.edit().putBoolean("record_${recordId}_$index", value).apply()
+                    }
+                )
+                Text(
+                    item,
+                    fontSize = 11.5.sp,
+                    lineHeight = 16.sp,
+                    color = if (checked[item] == true) Brand.textTertiary else Brand.textSecondary
+                )
+            }
+        }
     }
 }
 
@@ -2376,7 +2733,11 @@ private fun OwnerPrivacyRequestDialog(
     val options = listOf(
         "access" to "Salinan data",
         "correction" to "Koreksi data",
-        "erasure" to "Penghapusan data"
+        "erasure" to "Penghapusan data",
+        "restriction" to "Pembatasan pemrosesan",
+        "portability" to "Portabilitas data",
+        "objection" to "Keberatan atas pemrosesan",
+        "consent_withdrawal" to "Tarik persetujuan"
     )
 
     AlertDialog(

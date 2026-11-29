@@ -4,6 +4,7 @@ import com.christopheraldoo.petheal.data.remote.userFriendlyExceptionMessage
 import android.util.Log
 import com.christopheraldoo.petheal.data.local.PreferencesManager
 import com.christopheraldoo.petheal.data.model.Clinic
+import com.christopheraldoo.petheal.data.model.ClinicExperienceReviewsData
 import com.christopheraldoo.petheal.data.remote.ApiService
 import com.christopheraldoo.petheal.util.ClinicContact
 import kotlinx.coroutines.flow.first
@@ -88,6 +89,21 @@ class ClinicRepository @Inject constructor(
                 "Tidak dapat menghubungi server. Periksa koneksi internet, " +
                     "lalu pastikan backend dan URL-nya benar."
             )
+        }
+    }
+
+    suspend fun getClinicExperienceReviews(slug: String): Result<ClinicExperienceReviewsData> {
+        return try {
+            val response = apiService.getClinicExperienceReviews(slug)
+            val data = response.body()?.data
+            if (response.isSuccessful && response.body()?.success == true && data != null) {
+                Result.Success(data)
+            } else {
+                Result.Error(errorMessageFrom(response, "Ulasan klinik belum tersedia."))
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "getClinicExperienceReviews($slug) exception", e)
+            Result.Error(userFriendlyExceptionMessage(e))
         }
     }
 

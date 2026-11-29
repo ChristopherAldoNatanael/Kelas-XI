@@ -65,6 +65,27 @@
                         <dt class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Keluhan / penjelasan</dt>
                         <dd class="mt-1 whitespace-pre-line rounded-xl bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-700 dark:bg-slate-800/60 dark:text-slate-300">{{ $request->complaint }}</dd>
                     </div>
+                    @if($request->attachments->isNotEmpty())
+                        <div>
+                            <dt class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Foto pendukung</dt>
+                            <dd class="mt-2 flex flex-wrap gap-3">
+                                @foreach($request->attachments as $attachment)
+                                    <a href="{{ route('admin.service-requests.attachment', [$request->id, $attachment->id]) }}"
+                                       target="_blank" rel="noopener"
+                                       class="group block w-28 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800"
+                                       title="Buka {{ $attachment->original_name }}">
+                                        <img src="{{ route('admin.service-requests.attachment', [$request->id, $attachment->id]) }}"
+                                             alt="Foto permintaan {{ $request->code }}"
+                                             class="h-24 w-full object-cover transition group-hover:opacity-90"
+                                             loading="lazy" decoding="async">
+                                        <span class="block truncate px-2 py-1.5 text-[10px] text-slate-500">
+                                            {{ $attachment->original_name }}
+                                        </span>
+                                    </a>
+                                @endforeach
+                            </dd>
+                        </div>
+                    @endif
                     @if($request->medicalRecord)
                         <div class="sm:col-span-2">
                             <dt class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Rekam medis rujukan</dt>

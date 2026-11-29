@@ -36,6 +36,20 @@
         <div class="space-y-6">
             <x-admin.panel title="{{ __('doctor.owner_complaint') }}" :subtitle="($request->pet->name ?? '—') . ' · ' . ($request->pet->species ?? '')">
                 <p class="whitespace-pre-line text-sm leading-6 text-slate-700 dark:text-slate-300">{{ $request->complaint }}</p>
+                @if($request->attachments->isNotEmpty())
+                    <div class="mt-4 flex flex-wrap gap-3">
+                        @foreach($request->attachments as $attachment)
+                            <a href="{{ route('doctor.service-requests.attachment', [$request->id, $attachment->id]) }}"
+                               target="_blank" rel="noopener"
+                               class="block w-28 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800"
+                               title="{{ $attachment->original_name }}">
+                                <img src="{{ route('doctor.service-requests.attachment', [$request->id, $attachment->id]) }}"
+                                     alt="Foto permintaan {{ $request->code }}"
+                                     class="h-24 w-full object-cover" loading="lazy" decoding="async">
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
                 <dl class="mt-4 grid grid-cols-2 gap-3 text-xs">
                     <div>
                         <dt class="font-bold uppercase tracking-wider text-slate-500">Pemilik</dt>

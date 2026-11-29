@@ -78,7 +78,11 @@
             <intent-filter>
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
-        </service>        <!-- Default notification channel metadata -->
+        </service>
+        <!-- Pengingat obat lokal (tanpa server, tanpa izin alarm eksak). -->
+        <receiver
+            android:name=".service.MedicationReminderReceiver"
+            android:exported="false" />        <!-- Default notification channel metadata -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="petheal_notifications" />

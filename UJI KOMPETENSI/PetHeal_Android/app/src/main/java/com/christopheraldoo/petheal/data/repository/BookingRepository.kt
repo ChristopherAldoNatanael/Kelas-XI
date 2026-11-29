@@ -173,6 +173,24 @@ class BookingRepository @Inject constructor(
      * membatalkan transaksi online yang masih menunggu. Status lunas tetap
      * ditentukan kasir lewat konfirmasi pembayaran admin.
      */
+    suspend fun submitClinicReview(id: Int, rating: Int, review: String?): Result<Unit> {
+        return try {
+            val response = apiService.submitClinicReview(
+                id,
+                ClinicReviewRequest(rating = rating, review = review?.takeIf { it.isNotBlank() })
+            )
+            val body = response.body()
+            if (response.isSuccessful && body?.success == true) {
+                Result.Success(Unit)
+            } else {
+                Result.Error(body?.message ?: getErrorMessage(response.code(), null))
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "submitClinicReview($id) exception", e)
+            Result.Error(userFriendlyExceptionMessage(e))
+        }
+    }
+
     suspend fun payAtClinic(id: Int): Result<Booking> {
         return try {
             val response = apiService.payAtClinic(id)

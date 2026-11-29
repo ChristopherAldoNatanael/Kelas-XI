@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CurrencyExchange
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material3.Button
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import com.christopheraldoo.petheal.data.model.Booking
 import com.christopheraldoo.petheal.ui.components.Dimens
 import com.christopheraldoo.petheal.ui.theme.ErrorStrong
+import com.christopheraldoo.petheal.ui.theme.InfoSoft
 import com.christopheraldoo.petheal.ui.theme.InfoStrong
 import com.christopheraldoo.petheal.ui.theme.OnBackground
 import com.christopheraldoo.petheal.ui.theme.Outline
@@ -75,7 +77,8 @@ private enum class InvoiceFilter(val label: String) {
     ALL("Semua"),
     OUTSTANDING("Belum lunas"),
     DP("DP aktif"),
-    PAID("Lunas")
+    PAID("Lunas"),
+    REFUND("Pengembalian dana")
 }
 
 /**
@@ -106,8 +109,11 @@ fun InvoiceCenter(
     val dpInvoices = remember(invoices) {
         invoices.filter { it.isDpOutstanding() }
     }
+    val refunded = remember(invoices) {
+        invoices.filter { it.hasRefundState() }
+    }
     val paid = remember(invoices) {
-        invoices.filter { !it.isOutstanding() }
+        invoices.filter { !it.isOutstanding() && !it.hasRefundState() }
     }
     val visibleInvoices = remember(invoices, filter) {
         when (filter) {
@@ -115,6 +121,7 @@ fun InvoiceCenter(
             InvoiceFilter.OUTSTANDING -> outstanding
             InvoiceFilter.DP -> dpInvoices
             InvoiceFilter.PAID -> paid
+            InvoiceFilter.REFUND -> refunded
         }
     }
     val outstandingTotal = remember(outstanding) {
@@ -284,6 +291,8 @@ private fun InvoiceCard(
 ) {
     val outstanding = booking.isOutstanding()
     val status = booking.invoiceStatus()
+    val isRefundPending = booking.paymentStatus.equals("refund_pending", ignoreCase = true)
+    val isRefunded = booking.paymentStatus.equals("refunded", ignoreCase = true)
     val hasPaymentProof = (booking.paidAmount ?: 0.0) > 0.01 ||
         booking.paymentStatus?.lowercase() in setOf("paid", "dp_paid", "partial")
 
@@ -385,10 +394,56 @@ private fun InvoiceCard(
                 InvoiceAmount(
                     label = if (outstanding) "Sisa" else "Status",
                     value = if (outstanding) booking.remainingAmount else null,
-                    textValue = if (outstanding) null else "Lunas",
-                    color = if (outstanding) WarningDeep else Success,
+                    textValue = when {
+                        isRefundPending -> "Refund diproses"
+                        isRefunded -> "Dana kembali"
+                        outstanding -> null
+                        else -> "Lunas"
+                    },
+                    color = when {
+                        isRefundPending -> WarningDeep
+                        isRefunded -> InfoStrong
+                        outstanding -> WarningDeep
+                        else -> Success
+                    },
                     alignEnd = true
                 )
+            }
+
+            if (isRefundPending || isRefunded) {
+                val refundValue = when {
+                    isRefunded -> booking.refundedAmount ?: booking.paidAmount ?: 0.0
+                    else -> booking.refundPendingAmount ?: (booking.paidAmount ?: 0.0)
+                }
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (isRefundPending) WarningSoft else InfoSoft
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.CurrencyExchange,
+                            contentDescription = null,
+                            tint = if (isRefundPending) WarningDeep else InfoStrong,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = if (isRefundPending) "Pengembalian dana sedang diproses" else "Dana sudah dikembalikan",
+                            fontSize = 11.sp,
+                            color = if (isRefundPending) WarningDeep else InfoStrong,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = formatRupiah(refundValue),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isRefundPending) WarningDeep else InfoStrong
+                        )
+                    }
+                }
             }
 
             Row(
@@ -577,9 +632,16 @@ private fun Booking.isDpOutstanding(): Boolean {
     return isOutstanding() && paymentType == "dp" && (paidAmount ?: 0.0) > 0.0
 }
 
+private fun Booking.hasRefundState(): Boolean {
+    val status = paymentStatus?.lowercase()
+    return status == "refund_pending" || status == "refunded"
+}
+
 private fun Booking.invoiceStatus(): Pair<String, Color> {
     val status = paymentStatus?.lowercase()
     return when {
+        status == "refund_pending" -> "Refund diproses" to WarningDeep
+        status == "refunded" -> "Dana dikembalikan" to InfoStrong
         !isOutstanding() -> "Lunas" to Success
         isDpOutstanding() -> "DP terbayar" to Tertiary
         status == "pending" -> "Menunggu bayar" to InfoStrong

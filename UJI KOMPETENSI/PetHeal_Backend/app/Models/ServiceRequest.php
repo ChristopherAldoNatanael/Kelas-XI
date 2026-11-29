@@ -61,6 +61,9 @@ class ServiceRequest extends Model
         'grooming' => 'Grooming / perawatan',
         'surgery' => 'Tindakan / operasi',
         'laboratory' => 'Pemeriksaan laboratorium',
+        'prescription_refill' => 'Resep ulang',
+        'insurance_document' => 'Dokumen asuransi',
+        'vaccination_certificate' => 'Sertifikat vaksin',
         'other' => 'Lainnya',
     ];
 
@@ -148,6 +151,11 @@ class ServiceRequest extends Model
     public function booking()
     {
         return $this->belongsTo(Booking::class);
+    }
+
+    public function attachments()
+    {
+        return $this->hasMany(ServiceRequestAttachment::class);
     }
 
     public function getNeedTypeLabelAttribute(): string

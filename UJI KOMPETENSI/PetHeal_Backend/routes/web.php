@@ -164,6 +164,7 @@ Route::middleware(['admin.auth'])->prefix('admin')->name('admin.')->group(functi
     Route::get('/service-requests', [\App\Http\Controllers\Admin\ServiceRequestController::class, 'index'])->name('service-requests.index');
     Route::get('/service-requests/doctor/{doctor}/slots', [\App\Http\Controllers\Admin\ServiceRequestController::class, 'doctorSlots'])->name('service-requests.doctor-slots');
     Route::get('/service-requests/{id}', [\App\Http\Controllers\Admin\ServiceRequestController::class, 'show'])->name('service-requests.show');
+    Route::get('/service-requests/{id}/attachments/{attachment}', [\App\Http\Controllers\Admin\ServiceRequestController::class, 'downloadAttachment'])->name('service-requests.attachment');
     Route::post('/service-requests/{id}', [\App\Http\Controllers\Admin\ServiceRequestController::class, 'update'])->name('service-requests.update');
 
     // Bookings
@@ -384,6 +385,7 @@ Route::prefix('doctor')->name('doctor.')->group(function () {
         // Evaluasi medis permintaan layanan yang ditugaskan ke dokter ini.
         Route::get('/service-requests', [\App\Http\Controllers\Doctor\DoctorServiceRequestController::class, 'index'])->name('service-requests.index');
         Route::get('/service-requests/{id}', [\App\Http\Controllers\Doctor\DoctorServiceRequestController::class, 'show'])->name('service-requests.show');
+        Route::get('/service-requests/{id}/attachments/{attachment}', [\App\Http\Controllers\Doctor\DoctorServiceRequestController::class, 'downloadAttachment'])->name('service-requests.attachment');
         Route::post('/service-requests/{id}/recommend', [\App\Http\Controllers\Doctor\DoctorServiceRequestController::class, 'recommend'])->name('service-requests.recommend');
 
         Route::get('/bookings', [DoctorBookingController::class, 'index'])->name('bookings.index');

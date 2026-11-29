@@ -22,7 +22,8 @@ use Illuminate\Validation\ValidationException;
 class ProductOrderService
 {
     public function __construct(
-        private readonly ProductStockService $stock
+        private readonly ProductStockService $stock,
+        private readonly FCMService $fcm
     ) {}
 
     /**
@@ -298,6 +299,21 @@ class ProductOrderService
             } elseif ($locked->isFinal()) {
                 $pickupPasses->revoke($locked);
             }
+
+            // Notifikasi dikirim setelah commit. Kegagalan FCM tidak boleh
+            // membatalkan perubahan stok/status yang sudah sah.
+            DB::afterCommit(function () use ($locked) {
+                try {
+                    $this->fcm->sendPetShopOrderUpdate(
+                        $locked->fresh(['clinic'])
+                    );
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Pet Shop notification failed', [
+                        'order_id' => $locked->id,
+                        'message' => $e->getMessage(),
+                    ]);
+                }
+            });
 
             return $locked->fresh(['items', 'statusHistories', 'clinic']);
         });
