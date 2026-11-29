@@ -294,7 +294,7 @@ class Phase4WebAdminTest extends TestCase
         // Klinik tetap boleh menyelesaikan tanpa pelunasan, tetapi harus
         // menyatakannya secara eksplisit.
         $this->actingAs($this->adminA)
-            ->post('/admin/bookings/' . $this->bookingA->id . '/complete', ['confirm_unpaid' => 1])
+            ->post('/admin/bookings/' . $this->bookingA->id . '/complete', ['confirm_unpaid' => 1, 'confirm_no_record' => 1])
             ->assertRedirect();
         $this->assertEquals('completed', $this->bookingA->fresh()->status);
     }
@@ -308,9 +308,10 @@ class Phase4WebAdminTest extends TestCase
             'remaining_amount' => 0,
         ]);
 
-        // Lunas: tidak perlu centang apa pun.
+        // Lunas: tidak perlu centang pelunasan. Tetap perlu konfirmasi bila
+        // kunjungan belum punya rekam medis (audit P1-9).
         $this->actingAs($this->adminA)
-            ->post('/admin/bookings/' . $this->bookingA->id . '/complete')
+            ->post('/admin/bookings/' . $this->bookingA->id . '/complete', ['confirm_no_record' => 1])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 

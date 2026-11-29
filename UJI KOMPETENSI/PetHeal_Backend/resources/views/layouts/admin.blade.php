@@ -281,6 +281,18 @@
                     <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">group</span>
                     <span class="sidebar-text">{{ __('menu.users') }}</span>
                 </a>
+                @unless($isSuperAdmin)
+                {{-- Akses staf: pemilik klinik harus bisa melihat dan menghentikan
+                     siapa saja yang bisa membuka data kliniknya. --}}
+                <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.staff.*') ? 'active-nav-item' : '' }} relative"
+                   href="{{ route('admin.staff.index') }}" @if(request()->routeIs('admin.staff.*')) aria-current="page" @endif>
+                    @if(request()->routeIs('admin.staff.*'))
+                    <div class="active-indicator" aria-hidden="true"></div>
+                    @endif
+                    <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">manage_accounts</span>
+                    <span class="sidebar-text">Staf &amp; Akses</span>
+                </a>
+                @endunless
                 {{-- Satu entri untuk booking: daftar dan papan harian ada di
                      dalam halaman yang sama lewat tab, bukan dua menu terpisah. --}}
                 <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.bookings.*') ? 'active-nav-item' : '' }} relative"
@@ -326,6 +338,13 @@
                         @endif
                         <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">medication</span>
                         <span class="sidebar-text flex-1 text-left text-sm">{{ __('menu.medicines') }}</span>
+                        @php($medicineAlertCount = (int) (($menuAlerts['low_stock'] ?? 0) + ($menuAlerts['expired'] ?? 0)))
+                        @if($medicineAlertCount > 0)
+                            <span class="sidebar-text inline-flex min-w-[18px] items-center justify-center rounded-full bg-amber-400 px-1 text-[9px] font-bold leading-[18px] text-slate-900"
+                                  title="{{ $menuAlerts['low_stock'] ?? 0 }} stok rendah · {{ $menuAlerts['expired'] ?? 0 }} kedaluwarsa">
+                                {{ $medicineAlertCount > 9 ? '9+' : $medicineAlertCount }}
+                            </span>
+                        @endif
                         <span class="sidebar-text material-symbols-outlined nav-group-chevron text-[18px] {{ $inventoryActive ? 'is-open' : '' }}" aria-hidden="true">expand_more</span>
                     </button>
                     <div id="nav-inventory" class="sidebar-submenu {{ $inventoryActive ? '' : 'hidden' }}">
@@ -370,6 +389,14 @@
                     @endif
                     <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">shield_person</span>
                     <span class="sidebar-text">Permintaan Privasi</span>
+                </a>
+                <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.clinic-reviews.*') ? 'active-nav-item' : '' }} relative"
+                   href="{{ route('admin.clinic-reviews.index') }}" @if(request()->routeIs('admin.clinic-reviews.*')) aria-current="page" @endif>
+                    @if(request()->routeIs('admin.clinic-reviews.*'))
+                    <div class="active-indicator" aria-hidden="true"></div>
+                    @endif
+                    <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">reviews</span>
+                    <span class="sidebar-text">Ulasan Pasien</span>
                 </a>
                 <p class="section-label sidebar-text px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400 mb-2 mt-4">Keuangan &amp; Penjualan</p>
                 <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.payments.*') ? 'active-nav-item' : '' }} relative"
@@ -477,6 +504,14 @@
                         <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">history</span>
                         <span class="sidebar-text">{{ __('menu.audit_logs') }}</span>
                     </a>
+                    <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.reports.*') ? 'active-nav-item' : '' }} relative"
+                       href="{{ route('admin.reports.monthly') }}" @if(request()->routeIs('admin.reports.*')) aria-current="page" @endif>
+                        @if(request()->routeIs('admin.reports.*'))
+                        <div class="active-indicator" aria-hidden="true"></div>
+                        @endif
+                        <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">summarize</span>
+                        <span class="sidebar-text">Laporan Bulanan</span>
+                    </a>
                     <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.payment-settings.*') ? 'active-nav-item' : '' }} relative"
                        href="{{ route('admin.payment-settings.index') }}" @if(request()->routeIs('admin.payment-settings.*')) aria-current="page" @endif>
                         @if(request()->routeIs('admin.payment-settings.*'))
@@ -547,6 +582,41 @@
                     <h1 class="text-base font-semibold text-slate-900 dark:text-white tracking-tight truncate">@yield('header', __('dashboard.executive_dashboard'))</h1>
                 </div>
                 <div class="flex items-center gap-2 sm:gap-4 flex-shrink-0">
+                    @unless($isDoctorPortal)
+                    {{-- Lonceng notifikasi staf. Panel memakai posisi fixed agar
+                         tidak terpotong overflow header. Data diambil oleh
+                         resources/js/admin/notifications.js. --}}
+                    <div class="relative">
+                        <button id="notification-bell" type="button"
+                                class="relative flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+                                aria-label="Notifikasi" aria-haspopup="true" aria-expanded="false" aria-controls="notification-panel"
+                                data-feed-url="{{ route('admin.notifications.feed') }}"
+                                data-read-url="{{ route('admin.notifications.read', ['id' => '__ID__']) }}"
+                                data-mark-all-url="{{ route('admin.notifications.read-all') }}"
+                                data-all-url="{{ route('admin.notifications.index') }}">
+                            <span class="material-symbols-outlined text-lg" aria-hidden="true">notifications</span>
+                            <span id="notification-badge"
+                                  class="absolute -right-0.5 -top-0.5 hidden min-w-[16px] rounded-full bg-rose-500 px-1 text-center text-[9px] font-bold leading-4 text-white">0</span>
+                        </button>
+
+                        <div id="notification-panel"
+                             class="fixed right-3 top-14 z-[75] hidden w-[min(22rem,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900 sm:right-6"
+                             role="dialog" aria-label="Notifikasi">
+                            <div class="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+                                <p class="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Notifikasi</p>
+                                <button id="notification-mark-all" type="button"
+                                        class="text-[11px] font-semibold text-primary hover:underline">
+                                    Tandai semua dibaca
+                                </button>
+                            </div>
+                            <div id="notification-list" class="max-h-[60vh] overflow-y-auto custom-scrollbar p-2"></div>
+                            <a id="notification-view-all" href="{{ route('admin.notifications.index') }}"
+                               class="block border-t border-slate-100 px-4 py-2.5 text-center text-[11px] font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800/60">
+                                Lihat semua notifikasi
+                            </a>
+                        </div>
+                    </div>
+                    @endunless
                     @unless($isDoctorPortal)
                     <button id="commandPaletteTrigger" type="button"
                             class="flex items-center gap-2 h-9 px-2.5 sm:px-3 rounded-lg text-slate-500 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700 hover:text-slate-700 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500 transition-colors"

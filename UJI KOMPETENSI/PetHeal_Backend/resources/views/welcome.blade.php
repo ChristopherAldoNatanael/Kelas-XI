@@ -73,16 +73,9 @@
 <body class="font-sans">
 
 @php
-    $safeCount = function ($class) {
-        try { return $class::count(); } catch (\Throwable $e) { return '—'; }
-    };
-    $todayBookings = '—';
-    try { $todayBookings = \App\Models\Booking::whereDate('booking_date', today())->count(); } catch (\Throwable $e) {}
-    $doctors = $safeCount(\App\Models\Doctor::class);
-    $users = $safeCount(\App\Models\User::class);
-    $records = $safeCount(\App\Models\MedicalRecord::class);
-    $clinics = class_exists(\App\Models\Clinic::class) ? $safeCount(\App\Models\Clinic::class) : '—';
-    $services = class_exists(\App\Models\Service::class) ? $safeCount(\App\Models\Service::class) : '—';
+    // Angka datang dari route (di-cache 60 detik), bukan query di view.
+    $stat = fn ($value) => $value === null ? '—' : number_format((int) $value, 0, ',', '.');
+    $patients = $patients ?? null;
     $baseUrl = rtrim(request()->getSchemeAndHttpHost() ?: config('app.url'), '/') . '/api';
 @endphp
 
@@ -90,8 +83,13 @@
 <div class="bg-pine-950 text-stone-200 text-[12.5px]">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center gap-x-4 gap-y-1">
         <span class="inline-flex items-center gap-2">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span class="font-medium text-white">Server demo menyala</span>
+            @if($healthy ?? false)
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span class="font-medium text-white">Server merespons</span>
+            @else
+                <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                <span class="font-medium text-white">Database belum merespons</span>
+            @endif
         </span>
         <span class="hidden sm:inline text-stone-400">·</span>
         <span class="font-mono text-stone-300">{{ $baseUrl }}/health</span>
@@ -110,12 +108,12 @@
             <a href="#untuk-siapa" class="navlink hover:text-ink">Untuk siapa</a>
             <a href="#fitur" class="navlink hover:text-ink">Fitur</a>
             <a href="#bayar" class="navlink hover:text-ink">Pembayaran</a>
-            <a href="#teknis" class="navlink hover:text-ink">Teknis</a>
+            <a href="{{ route('public.clinics') }}" class="navlink hover:text-ink">Direktori klinik</a>
         </nav>
         <div class="ml-auto flex items-center gap-2.5">
             <a href="/admin/login" class="hidden sm:inline-flex text-[14px] font-medium text-stone-600 hover:text-ink px-3 py-2">Masuk admin</a>
-            <a href="/admin" class="inline-flex items-center gap-2 bg-ink text-white text-[14px] font-semibold px-4 py-2.5 rounded-xl hover:bg-pine-800 transition-colors">
-                Buka dashboard
+            <a href="/admin/register" class="inline-flex items-center gap-2 bg-pine-800 text-white text-[14px] font-semibold px-4 py-2.5 rounded-xl hover:bg-pine-900 transition-colors">
+                Daftarkan klinik
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
             </a>
         </div>
@@ -140,22 +138,25 @@
                 klinik, lalu daftar dokter, slot, dan layanannya menyesuaikan otomatis.
             </p>
             <div class="mt-7 flex flex-wrap gap-3">
-                <a href="/admin" class="inline-flex items-center gap-2 bg-pine-800 text-white font-semibold px-5 py-3 rounded-xl hover:bg-pine-900 transition-colors text-[15px]">
-                    Lihat panel admin
+                <a href="/admin/register" class="inline-flex items-center gap-2 bg-pine-800 text-white font-semibold px-5 py-3 rounded-xl hover:bg-pine-900 transition-colors text-[15px]">
+                    Daftarkan klinik Anda
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
                 </a>
-                <a href="#alur" class="inline-flex items-center gap-2 bg-white card font-semibold px-5 py-3 rounded-xl hover:border-stone-400 transition-colors text-[15px]">
-                    Pahami alurnya dulu
+                <a href="/admin/login" class="inline-flex items-center gap-2 bg-white card font-semibold px-5 py-3 rounded-xl hover:border-stone-400 transition-colors text-[15px]">
+                    Masuk ke panel
+                </a>
+                <a href="#alur" class="inline-flex items-center gap-2 text-stone-600 font-semibold px-2 py-3 rounded-xl hover:text-ink transition-colors text-[15px]">
+                    Pahami alurnya
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                 </a>
             </div>
             <dl class="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-px bg-[#E7DFCF] rounded-2xl overflow-hidden card max-w-xl">
-                <div class="bg-white px-4 py-3.5"><dt class="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Dokter</dt><dd class="tick font-serif text-2xl font-semibold mt-0.5">{{ $doctors }}</dd></div>
-                <div class="bg-white px-4 py-3.5"><dt class="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Booking hari ini</dt><dd class="tick font-serif text-2xl font-semibold mt-0.5">{{ $todayBookings }}</dd></div>
-                <div class="bg-white px-4 py-3.5"><dt class="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Pengguna</dt><dd class="tick font-serif text-2xl font-semibold mt-0.5">{{ $users }}</dd></div>
-                <div class="bg-white px-4 py-3.5"><dt class="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Rekam medis</dt><dd class="tick font-serif text-2xl font-semibold mt-0.5">{{ $records }}</dd></div>
+                <div class="bg-white px-4 py-3.5"><dt class="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Dokter</dt><dd class="tick font-serif text-2xl font-semibold mt-0.5">{{ $stat($doctors ?? null) }}</dd></div>
+                <div class="bg-white px-4 py-3.5"><dt class="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Booking hari ini</dt><dd class="tick font-serif text-2xl font-semibold mt-0.5">{{ $stat($todayBookings ?? null) }}</dd></div>
+                <div class="bg-white px-4 py-3.5"><dt class="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Pemilik hewan</dt><dd class="tick font-serif text-2xl font-semibold mt-0.5">{{ $stat($patients ?? null) }}</dd></div>
+                <div class="bg-white px-4 py-3.5"><dt class="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Rekam medis</dt><dd class="tick font-serif text-2xl font-semibold mt-0.5">{{ $stat($records ?? null) }}</dd></div>
             </dl>
-            <p class="mt-3 text-[12.5px] text-stone-500">Angka di atas angka asli dari database demo — bukan angka ilustrasi. Klinik: <span class="font-semibold text-stone-700">{{ $clinics }}</span> · Layanan: <span class="font-semibold text-stone-700">{{ $services }}</span>.</p>
+            <p class="mt-3 text-[12.5px] text-stone-500">Angka di atas adalah agregat seluruh jaringan PetHeal (diperbarui tiap menit) — bukan angka ilustrasi. Klinik aktif: <span class="font-semibold text-stone-700">{{ $stat($clinics ?? null) }}</span> · Layanan aktif: <span class="font-semibold text-stone-700">{{ $stat($services ?? null) }}</span>.</p>
         </div>
 
         <!-- Kartu contoh booking: konkret, bukan mockup generik -->
@@ -452,17 +453,18 @@
         <div class="lg:col-span-2 bg-ink text-stone-100 rounded-2xl p-6 sm:p-8 reveal relative overflow-hidden" style="transition-delay:80ms">
             <div class="dotgrid-light absolute inset-0 opacity-25 pointer-events-none"></div>
             <div class="relative">
-                <p class="eyebrow text-[11px] font-bold uppercase text-emerald-300">Coba sekarang</p>
-                <h2 class="font-serif font-semibold text-[24px] tracking-tight mt-2 text-white">Masuk sebagai admin demo</h2>
-                <div class="mt-5 bg-white/[.07] border border-white/10 rounded-xl p-4 font-mono text-[13px] space-y-1.5">
-                    <p><span class="text-stone-400">email</span> <span class="text-white">admin@petheal.com</span></p>
-                    <p><span class="text-stone-400">password</span> <span class="text-white">admin123</span></p>
-                </div>
+                <p class="eyebrow text-[11px] font-bold uppercase text-emerald-300">Untuk pemilik klinik</p>
+                <h2 class="font-serif font-semibold text-[24px] tracking-tight mt-2 text-white">Tiga langkah, lalu klinik Anda siap</h2>
+                <ul class="mt-5 space-y-3 text-[13.5px] text-stone-200">
+                    <li class="flex gap-3"><span class="mt-0.5 grid h-5 w-5 flex-shrink-0 place-items-center rounded-full bg-emerald-400/20 text-[11px] font-bold text-emerald-200">1</span><span>Daftarkan klinik, verifikasi email, lalu tunggu persetujuan.</span></li>
+                    <li class="flex gap-3"><span class="mt-0.5 grid h-5 w-5 flex-shrink-0 place-items-center rounded-full bg-emerald-400/20 text-[11px] font-bold text-emerald-200">2</span><span>Lengkapi dokter, layanan, dan pembayaran lewat checklist dashboard.</span></li>
+                    <li class="flex gap-3"><span class="mt-0.5 grid h-5 w-5 flex-shrink-0 place-items-center rounded-full bg-emerald-400/20 text-[11px] font-bold text-emerald-200">3</span><span>Undang staf klinik Anda sendiri, tanpa menunggu pihak lain.</span></li>
+                </ul>
                 <div class="mt-5 grid gap-2.5">
-                    <a href="/admin/login" class="text-center bg-white text-ink font-semibold px-5 py-3 rounded-xl hover:bg-emerald-50 transition-colors text-[14.5px]">Login panel admin</a>
-                    <a href="/admin/register" class="text-center border border-white/15 font-semibold px-5 py-3 rounded-xl hover:bg-white/5 transition-colors text-[14.5px]">Ajukan klinik bergabung →</a>
+                    <a href="/admin/register" class="text-center bg-white text-ink font-semibold px-5 py-3 rounded-xl hover:bg-emerald-50 transition-colors text-[14.5px]">Ajukan klinik bergabung →</a>
+                    <a href="/admin/login" class="text-center border border-white/15 font-semibold px-5 py-3 rounded-xl hover:bg-white/5 transition-colors text-[14.5px]">Sudah punya akun? Masuk</a>
                 </div>
-                <p class="mt-4 text-[12.5px] text-stone-400 leading-relaxed">URL demo memakai ngrok free-tier — kalau suatu saat berubah, ganti <span class="font-mono">BACKEND_BASE_URL</span> di <span class="font-mono">local.properties</span> Android lalu rebuild.</p>
+                <p class="mt-4 text-[12.5px] text-stone-400 leading-relaxed">Kredensial demo tidak lagi ditampilkan di halaman publik. Minta akses demo lewat formulir pendaftaran.</p>
             </div>
         </div>
     </div>
@@ -488,11 +490,18 @@
             </ul>
         </div>
         <div>
-            <p class="text-[12px] font-bold uppercase tracking-widest text-stone-500">Status demo</p>
+            <p class="text-[12px] font-bold uppercase tracking-widest text-stone-500">Status layanan</p>
             <ul class="mt-3 space-y-2 text-[14px] text-stone-600">
-                <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>API: menyala</li>
-                <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>Database: {{ $users }} pengguna</li>
-                <li class="mt-3"><a href="/admin/login" class="font-semibold text-pine-800 hover:underline">admin@petheal.com / admin123</a></li>
+                <li class="flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full {{ ($healthy ?? false) ? 'bg-emerald-600' : 'bg-rose-500' }}"></span>
+                    API: {{ ($healthy ?? false) ? 'merespons' : 'belum merespons' }}
+                </li>
+                <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>Database: {{ $stat($patients ?? null) }} pemilik hewan</li>
+                <li class="mt-3 flex flex-wrap gap-x-4 gap-y-1">
+                    <a href="{{ route('public.clinics') }}" class="font-semibold text-pine-800 hover:underline">Direktori klinik</a>
+                    <a href="/privasi" class="font-semibold text-pine-800 hover:underline">Kebijakan privasi</a>
+                    <a href="mailto:halo@petheal.id" class="font-semibold text-pine-800 hover:underline">Kontak</a>
+                </li>
             </ul>
         </div>
     </div>

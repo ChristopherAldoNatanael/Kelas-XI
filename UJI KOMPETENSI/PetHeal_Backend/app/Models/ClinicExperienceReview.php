@@ -14,11 +14,20 @@ class ClinicExperienceReview extends Model
         'booking_id',
         'rating',
         'review',
+        'reply',
+        'replied_at',
+        'replied_by',
     ];
 
     protected $casts = [
         'rating' => 'integer',
+        'replied_at' => 'datetime',
     ];
+
+    public function replier()
+    {
+        return $this->belongsTo(User::class, 'replied_by');
+    }
 
     public function clinic()
     {

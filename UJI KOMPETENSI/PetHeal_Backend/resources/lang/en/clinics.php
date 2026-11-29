@@ -192,4 +192,8 @@ return [
     'category_services_page' => 'Services in this category',
     'category_icon_hint' => 'Material Symbols icon name, e.g. vaccines, medical_services.',
     'category_active' => 'Active',
+
+    'join_type_new' => 'new clinic',
+    'join_type_join' => 'join an existing clinic',
+
 ];

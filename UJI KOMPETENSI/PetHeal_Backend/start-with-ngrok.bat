@@ -44,8 +44,12 @@ if %errorlevel% neq 0 (
     exit /b 1
 )
 
-:: Start ngrok
-start "Ngrok Tunnel" cmd /k "ngrok http 8000"
+:: Start ngrok.
+:: PENTING: alamat upstream HARUS 127.0.0.1, bukan "localhost".
+:: Di Windows, "localhost" bisa diartikan ::1 (IPv6), sedangkan PHP built-in
+:: server hanya mendengarkan IPv4 127.0.0.1 — akibatnya ngrok gagal connect
+:: dan browser menampilkan 502 / ERR_NGROK_8012.
+start "Ngrok Tunnel" cmd /k "ngrok http 127.0.0.1:8000 --host-header=rewrite"
 
 echo.
 echo ==========================================
@@ -54,9 +58,5 @@ echo ==========================================
 echo.
 echo Check the ngrok window for your HTTPS URL
 echo Then visit: https://YOUR-URL.ngrok-free.dev/admin/login
-echo.
-echo Login credentials:
-echo   Email:    admin@petheal.com
-echo   Password: admin123
-echo.
+
 pause

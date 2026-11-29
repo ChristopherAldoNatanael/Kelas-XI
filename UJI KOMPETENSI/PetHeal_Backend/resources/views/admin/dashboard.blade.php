@@ -26,6 +26,107 @@
         </x-slot:actions>
     </x-admin.page-header>
 
+    {{-- ── Kesiapan klinik ────────────────────────────────────────────────
+         Panel ini menjawab pertanyaan "apa yang harus saya urus dulu?" tanpa
+         memaksa pemilik klinik menebak dari 20+ menu. Checklist hilang sendiri
+         setelah semua langkah selesai; panel peringatan tetap tampil selama ada
+         hal yang berpotensi membuat pasien gagal (pembayaran, PDP, izin). --}}
+    @php
+        $readinessAlerts = $readiness['alerts'] ?? [];
+    @endphp
+
+    @if($readinessAlerts !== [])
+        <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            @foreach(array_slice($readinessAlerts, 0, 6) as $alert)
+                @php
+                    $tone = match ($alert['level']) {
+                        'danger' => 'border-rose-200 bg-rose-50/70 dark:border-rose-900/60 dark:bg-rose-950/30',
+                        'warning' => 'border-amber-200 bg-amber-50/70 dark:border-amber-900/60 dark:bg-amber-950/30',
+                        default => 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900',
+                    };
+                    $icon = match ($alert['level']) {
+                        'danger' => 'error',
+                        'warning' => 'warning',
+                        default => 'info',
+                    };
+                    $iconTone = match ($alert['level']) {
+                        'danger' => 'text-rose-600 dark:text-rose-400',
+                        'warning' => 'text-amber-600 dark:text-amber-400',
+                        default => 'text-slate-500 dark:text-slate-400',
+                    };
+                @endphp
+                <div class="flex flex-col justify-between rounded-2xl border p-4 {{ $tone }}">
+                    <div class="flex items-start gap-3">
+                        <span class="material-symbols-outlined mt-0.5 text-[20px] {{ $iconTone }}" aria-hidden="true">{{ $icon }}</span>
+                        <div class="min-w-0">
+                            <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">{{ $alert['title'] }}</p>
+                            <p class="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-300">{{ $alert['message'] }}</p>
+                        </div>
+                    </div>
+                    <a href="{{ $alert['url'] }}" class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">
+                        {{ $alert['cta'] }}
+                        <span class="material-symbols-outlined text-[15px]" aria-hidden="true">arrow_forward</span>
+                    </a>
+                </div>
+            @endforeach
+        </div>
+    @endif
+
+    @if(!empty($readiness['steps']) && !($readiness['ready'] ?? false))
+        <x-admin.panel flush>
+            <div class="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="min-w-0">
+                        <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">Persiapan klinik</p>
+                        <h3 class="mt-1 text-base font-bold tracking-tight text-slate-900 dark:text-white">
+                            {{ $readiness['done'] }} dari {{ $readiness['total'] }} langkah selesai
+                        </h3>
+                        <p class="mt-0.5 text-xs text-slate-500">Selesaikan langkah bertanda abu-abu agar pasien bisa booking dan membayar tanpa hambatan.</p>
+                    </div>
+                    <div class="flex items-center gap-3 sm:w-56">
+                        <div class="h-2 flex-1 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"
+                             role="progressbar" aria-valuenow="{{ $readiness['percent'] }}" aria-valuemin="0" aria-valuemax="100"
+                             aria-label="Progres persiapan klinik">
+                            <div class="h-full rounded-full bg-primary transition-all" style="width: {{ $readiness['percent'] }}%"></div>
+                        </div>
+                        <span class="text-sm font-bold tabular-nums text-slate-700 dark:text-slate-200">{{ $readiness['percent'] }}%</span>
+                    </div>
+                </div>
+            </div>
+
+            <ol class="divide-y divide-slate-100/70 dark:divide-slate-800/70">
+                @foreach($readiness['steps'] as $index => $step)
+                    <li class="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="flex min-w-0 items-start gap-3">
+                            <span class="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-[11px] font-bold
+                                {{ $step['done'] ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400' }}">
+                                @if($step['done'])
+                                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">check</span>
+                                @else
+                                    {{ $index + 1 }}
+                                @endif
+                            </span>
+                            <div class="min-w-0">
+                                <p class="text-sm font-semibold {{ $step['done'] ? 'text-slate-400 line-through dark:text-slate-500' : 'text-slate-800 dark:text-slate-100' }}">
+                                    {{ $step['label'] }}
+                                </p>
+                                @unless($step['done'])
+                                    <p class="mt-0.5 text-[11px] leading-5 text-slate-500">{{ $step['hint'] }}</p>
+                                @endunless
+                            </div>
+                        </div>
+                        @unless($step['done'])
+                            <a href="{{ $step['url'] }}" class="admin-btn-secondary flex-shrink-0 !px-3 !py-1.5 !text-[11px]">
+                                {{ $step['cta'] }}
+                                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">arrow_outward</span>
+                            </a>
+                        @endunless
+                    </li>
+                @endforeach
+            </ol>
+        </x-admin.panel>
+    @endif
+
     {{-- Filter rentang tanggal --}}
     <form method="GET" action="{{ route('admin.dashboard') }}"
           class="rounded-2xl border border-slate-200/70 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
@@ -59,6 +160,9 @@
                 @else
                     {{ __('common.all_time') }} &mdash; {{ __('common.leave_empty_all') }}
                 @endif
+                <span class="mt-1 block text-[11px] text-slate-400">
+                    Angka ringkasan dihitung ulang paling lambat setiap 5 menit; filter tanggal dihitung langsung.
+                </span>
             </p>
         </div>
     </form>

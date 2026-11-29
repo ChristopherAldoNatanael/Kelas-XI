@@ -34,6 +34,17 @@ class AdminAuth
                 ->withErrors(['email' => 'Akun dokter belum terhubung ke profil praktik.']);
         }
 
+        // Staf yang dinonaktifkan pemilik klinik harus langsung kehilangan
+        // akses, termasuk bila sesinya masih hidup saat tombol ditekan.
+        if (Auth::user()->disabled_at !== null) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('admin.login')
+                ->withErrors(['email' => 'Akses akun ini sudah dinonaktifkan oleh pemilik klinik.']);
+        }
+
         // Allow super_admin, clinic_admin, and legacy admin
         $allowedRoles = ['super_admin', 'clinic_admin', 'admin'];
         if (!in_array(Auth::user()->role, $allowedRoles)) {

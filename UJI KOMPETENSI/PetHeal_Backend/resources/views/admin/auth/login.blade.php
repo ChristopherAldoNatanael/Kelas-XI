@@ -231,10 +231,13 @@
         .pw-toggle.active .icon-eye { display: block; }
 
         /* remember row */
+        .forgot-link { font-size: 0.8rem; font-weight: 600; color: #15803D; text-decoration: none; }
+        .forgot-link:hover { text-decoration: underline; }
         .remember-row {
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 1rem;
             margin-bottom: 1.4rem;
         }
         .remember-row label {
@@ -503,6 +506,7 @@
                         <input type="checkbox" name="remember" {{ old('remember') ? 'checked' : '' }}>
                         Ingat saya
                     </label>
+                    <a href="{{ route('admin.password.request') }}" class="forgot-link">{{ __('auth.forgot_password') }}</a>
                 </div>
 
                 <button type="submit" class="btn-submit" id="submitBtn">
@@ -523,7 +527,7 @@
                 <span class="join-icon">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
                 </span>
-                <p>Belum punya akses admin? <a href="{{ route('admin.register') }}">Request gabung klinik</a> — diverifikasi &lt; 24 jam.</p>
+                <p>Belum punya akses admin? <a href="{{ route('admin.register') }}">Ajukan gabung klinik</a> — diproses manual, biasanya kurang dari 24 jam. Status permintaan bisa dicek dengan mencoba masuk memakai email yang didaftarkan.</p>
             </div>
             @endif
 

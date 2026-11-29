@@ -209,7 +209,7 @@ $currency = static fn ($amount) => format_rupiah($amount);
                                        aria-label="{{ __('admin.view_detail') }} #{{ $record->id }}">
                                         <span class="material-symbols-outlined text-[20px]" aria-hidden="true">visibility</span>
                                     </a>
-                                    @unless($record->isVoided())
+                                    @unless($record->isVoided() || $record->legal_hold)
                                         <a href="{{ route('admin.medical-records.edit', $record->id) }}"
                                            class="admin-icon-btn hover:!text-sky-600"
                                            title="{{ __('admin.edit_record') }}"
@@ -239,7 +239,20 @@ $currency = static fn ($amount) => format_rupiah($amount);
                                     :title="__('admin.records_empty_title')"
                                     :description="__('admin.records_empty_desc')"
                                     icon="clinical_notes"
-                                    tone="slate" />
+                                    tone="slate">
+                                    {{-- Rekam medis dibuat dari satu kunjungan; tanpa arahan
+                                         menu ini terlihat seperti tidak bisa menambah apa pun
+                                         (audit K-3 / P2-16). --}}
+                                    <x-slot:actions>
+                                        <a href="{{ route('admin.bookings.index', ['date' => today()->toDateString()]) }}" class="admin-btn-primary !py-2 text-xs">
+                                            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">event_available</span>
+                                            Buka booking hari ini
+                                        </a>
+                                        <a href="{{ route('admin.bookings.create') }}" class="admin-btn-secondary !py-2 text-xs">
+                                            Buat janji temu
+                                        </a>
+                                    </x-slot:actions>
+                                </x-admin.empty-state>
                             </td>
                         </tr>
                     @endforelse

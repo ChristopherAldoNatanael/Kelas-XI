@@ -30,6 +30,20 @@ Schedule::command('petshop:expire-orders')
     ->withoutOverlapping()
     ->name('expire-pet-shop-orders');
 
+// Pengingat pembayaran online: klinik yang sudah menerima booking tetapi
+// Midtrans-nya belum aktif. Maksimal dua kali per klinik (audit P1-13).
+Schedule::command('clinics:remind-payment-setup')
+    ->dailyAt('09:15')
+    ->withoutOverlapping()
+    ->name('remind-payment-setup');
+
+// Penawaran layanan yang lewat masa berlaku harus berubah status, bukan
+// tertinggal sebagai "Ditawarkan" selamanya (audit P1-14).
+Schedule::command('service-requests:expire-offers')
+    ->everyFifteenMinutes()
+    ->withoutOverlapping()
+    ->name('expire-service-offers');
+
 // Payment: rekonsiliasi status pending secara berkala (bukan di request user).
 Schedule::command('payments:reconcile --limit=50')
     ->everyFifteenMinutes()

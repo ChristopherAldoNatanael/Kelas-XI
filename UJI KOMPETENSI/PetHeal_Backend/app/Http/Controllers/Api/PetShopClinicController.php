@@ -133,7 +133,7 @@ class PetShopClinicController extends Controller
      */
     public function filters()
     {
-        $clinics = Clinic::query()->active()->pickupEnabled();
+        $clinics = Clinic::query()->published()->pickupEnabled();
 
         $cities = (clone $clinics)->whereNotNull('city')->distinct()->orderBy('city')->pluck('city');
         $districts = (clone $clinics)->whereNotNull('district')->distinct()->orderBy('district')->pluck('district');

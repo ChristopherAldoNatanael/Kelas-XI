@@ -202,15 +202,23 @@ class Phase6IntegrationWorkflowsTest extends TestCase
         $req = ClinicJoinRequest::where('email', $email)->firstOrFail();
         $this->assertEquals('pending', $req->status);
 
-        // Super sees + approves -> provisioned admin logs in.
         $this->actingAs($this->superAdmin)->get('/admin/join-requests')->assertOk()
             ->assertSee($email, false);
+
+        // Sejak audit P0-3, akses gabung klinik wajib disetujui PEMILIK klinik.
+        // Super admin tidak bisa memberi akses sendirian.
         $this->actingAs($this->superAdmin)
             ->post('/admin/join-requests/' . $req->id . '/approve')
+            ->assertSessionHasErrors('email');
+        $this->assertEquals('pending', $req->fresh()->status);
+
+        // Pemilik klinik menyetujui dari menu Staf & Akses.
+        $this->actingAs($this->adminA)
+            ->post(route('admin.staff.join-requests.approve', $req->id))
             ->assertRedirect();
 
         $user = User::where('email', $email)->firstOrFail();
-        $this->assertEquals('clinic_admin', $user->role);
+        $this->assertEquals('admin', $user->role);
         $this->assertEquals($this->clinicA->id, $user->clinic_id);
 
         auth()->logout();

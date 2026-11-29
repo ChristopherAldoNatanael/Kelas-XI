@@ -304,7 +304,15 @@ class DashboardController extends Controller
             ->notDisposed()
             ->count();
 
+        // Kesiapan klinik: checklist persiapan + panel status (pembayaran,
+        // pickup, merchant, izin, jam buka, PDP, kredensial). Satu service
+        // dengan cache 2 menit supaya dashboard tetap ringan (P0-6).
+        $clinic = currentClinic();
+        $readiness = app(\App\Services\ClinicReadinessService::class)->forClinic($clinic);
+
         return view('admin.dashboard', compact(
+            'clinic',
+            'readiness',
             'todayBookings',
             'pendingBookings',
             'totalPatients',
@@ -440,15 +448,99 @@ class DashboardController extends Controller
         ];
     }
 
-    public function auditLogs()
+    public function auditLogs(Request $request)
     {
         $clinicId = currentClinicId();
-        $logs = AuditLog::with('user')
-            ->when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))
-            ->latest()
+
+        $logs = $this->auditLogQuery($request, $clinicId)
             ->paginate(50)
             ->withQueryString();
-        return view('admin.audit-logs', compact('logs'));
+
+        // Pilihan filter diambil dari data klinik ini saja (bukan seluruh
+        // jaringan) agar daftar tetap pendek dan tidak membocorkan nama
+        // pengguna dari klinik lain (audit R-1).
+        $actions = AuditLog::query()
+            ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
+            ->select('action')
+            ->distinct()
+            ->orderBy('action')
+            ->pluck('action');
+
+        $users = \App\Models\User::query()
+            ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
+            ->whereIn('role', ['super_admin', 'clinic_admin', 'admin', 'doctor'])
+            ->orderBy('name')
+            ->get(['id', 'name', 'role']);
+
+        return view('admin.audit-logs', compact('logs', 'actions', 'users'));
+    }
+
+    /** CSV ekspor audit log dengan filter yang sama dengan daftar. */
+    public function exportAuditLogs(Request $request)
+    {
+        $clinicId = currentClinicId();
+        $query = $this->auditLogQuery($request, $clinicId)->limit(5000)->with('user:id,name');
+
+        AuditLog::log('audit_log.export', 'Mengekspor audit log klinik ke CSV.', null);
+
+        $filename = 'audit-log-' . now()->format('Ymd-His') . '.csv';
+
+        return response()->streamDownload(function () use ($query) {
+            $out = fopen('php://output', 'w');
+            // BOM agar Excel membaca UTF-8 dengan benar.
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Waktu', 'Pengguna', 'Aksi', 'Deskripsi', 'Alamat IP']);
+
+            $query->chunk(500, function ($rows) use ($out) {
+                foreach ($rows as $row) {
+                    fputcsv($out, [
+                        $row->created_at?->format('Y-m-d H:i:s'),
+                        $row->user?->name ?? '—',
+                        $row->action,
+                        $row->description,
+                        $row->ip_address,
+                    ]);
+                }
+            });
+
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** Query dasar audit log: clinic scope + filter tanggal/aksi/pengguna/teks. */
+    private function auditLogQuery(Request $request, ?int $clinicId)
+    {
+        $request->validate([
+            'from' => 'nullable|date',
+            'to' => 'nullable|date|after_or_equal:from',
+            'action' => 'nullable|string|max:200',
+            'user_id' => 'nullable|integer',
+            'q' => 'nullable|string|max:120',
+        ]);
+
+        // Nilai filter aksi dikirim dalam base64 agar halaman tidak memuat
+        // nama teknis (mis. `admin.password.change`) — halaman audit hanya
+        // menampilkan label yang bisa dibaca manusia.
+        $action = null;
+        if ($request->filled('action')) {
+            $decoded = base64_decode((string) $request->input('action'), true);
+            $action = is_string($decoded) && $decoded !== '' ? $decoded : null;
+        }
+
+        return AuditLog::with('user:id,name')
+            ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
+            ->when($request->filled('from'), fn ($q) => $q->where('created_at', '>=', \Carbon\Carbon::parse($request->input('from'))->startOfDay()))
+            ->when($request->filled('to'), fn ($q) => $q->where('created_at', '<=', \Carbon\Carbon::parse($request->input('to'))->endOfDay()))
+            ->when($action, fn ($q) => $q->where('action', $action))
+            ->when($request->filled('user_id'), fn ($q) => $q->where('user_id', (int) $request->input('user_id')))
+            ->when($request->filled('q'), function ($q) use ($request) {
+                $like = '%' . trim((string) $request->input('q')) . '%';
+                $q->where(function ($inner) use ($like) {
+                    $inner->where('description', 'like', $like)
+                        ->orWhere('action', 'like', $like);
+                });
+            })
+            ->latest('id');
     }
 
     /**

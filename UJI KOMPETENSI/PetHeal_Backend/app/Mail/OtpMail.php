@@ -131,6 +131,44 @@ class OtpMail extends Mailable
                 ]);
         }
 
+        if ($this->purpose === OtpService::PURPOSE_ADMIN_EMAIL_CHANGE) {
+            return $this
+                ->subject("PetHeal: konfirmasi email baru akun admin — {$clinic}")
+                ->view('emails.otp-admin')
+                ->text('emails.otp-admin-text')
+                ->with([
+                    'isRegister' => false,
+                    'clinicName' => $clinic,
+                    'greeting' => $greeting,
+                    'eyebrow' => 'Keamanan akun admin',
+                    'title' => 'Konfirmasi alamat email baru',
+                    'intro' => "Masukkan kode ini di halaman Pengaturan → Akun untuk memindahkan login dashboard admin {$clinic} ke alamat email ini.",
+                    'outcome' => 'Email login hanya berubah setelah kode ini diverifikasi. Sebelum itu, alamat lama tetap berlaku.',
+                    'reason' => 'perubahan alamat email admin',
+                    'accessLabel' => 'Kode konfirmasi',
+                ]);
+        }
+
+        // Reset dari halaman login memakai teks sendiri: penerima belum punya
+        // sesi, jadi tidak boleh diarahkan ke menu Pengaturan → Keamanan.
+        if ($this->purpose === OtpService::PURPOSE_ADMIN_RESET) {
+            return $this
+                ->subject("PetHeal: atur ulang kata sandi admin — {$clinic}")
+                ->view('emails.otp-admin')
+                ->text('emails.otp-admin-text')
+                ->with([
+                    'isRegister' => false,
+                    'clinicName' => $clinic,
+                    'greeting' => $greeting,
+                    'eyebrow' => 'Keamanan akun admin',
+                    'title' => 'Atur ulang kata sandi',
+                    'intro' => "Kami menerima permintaan mengatur ulang kata sandi dashboard admin {$clinic}. Masukkan kode ini di halaman reset kata sandi.",
+                    'outcome' => 'Kata sandi baru hanya tersimpan setelah kode ini diverifikasi.',
+                    'reason' => 'reset kata sandi admin',
+                    'accessLabel' => 'Kode reset',
+                ]);
+        }
+
         $subject = $isRegister
             ? "PetHeal: pendaftaran admin — {$clinic}"
             : "PetHeal: kata sandi admin — {$clinic}";

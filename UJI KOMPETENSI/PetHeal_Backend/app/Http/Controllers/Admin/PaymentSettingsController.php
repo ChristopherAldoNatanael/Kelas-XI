@@ -138,6 +138,9 @@ class PaymentSettingsController extends Controller
             ],
             'fallbackEnabled' => (bool) config('services.midtrans.central_fallback.enabled', false),
             'fallbackApproved' => (bool) config('services.midtrans.central_fallback.production_approved', false),
+            // Akun pusat (demo) siap dipakai: pembayaran online tetap jalan
+            // tanpa klinik mengisi kredensial sendiri.
+            'demoMode' => $this->resolver->centralFallbackUsable(),
             'callbackUrl' => url('/api/midtrans/webhook'),
             'reauthValid' => $this->hasRecentProductionReauth($request),
             'routingFailures' => $routingFailures,

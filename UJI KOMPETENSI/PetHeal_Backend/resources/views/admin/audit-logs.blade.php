@@ -13,8 +13,60 @@
 
     <x-admin.panel :title="__('admin.audit_title')" :subtitle="__('admin.audit_desc')" flush>
         <x-slot:actions>
+            <a href="{{ route('admin.audit-logs.export', request()->query()) }}" class="admin-btn-secondary !px-3 !py-1.5 !text-[11px]">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">download</span>
+                Ekspor CSV
+            </a>
             <x-admin.badge :label="__('admin.total') . ' · ' . $logs->total()" tone="slate" />
         </x-slot:actions>
+
+        {{-- Filter membuat audit log bisa dipakai menyelidiki insiden.
+             Sebelumnya hanya 50 baris terbaru tanpa filter (audit R-1). --}}
+        <form method="GET" action="{{ route('admin.audit-logs') }}" class="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end">
+                <div>
+                    <label for="audit-from" class="admin-label !mb-1 text-[10px] uppercase tracking-[0.14em] text-slate-500">Dari tanggal</label>
+                    <input id="audit-from" type="date" name="from" value="{{ request('from') }}" class="admin-input">
+                </div>
+                <div>
+                    <label for="audit-to" class="admin-label !mb-1 text-[10px] uppercase tracking-[0.14em] text-slate-500">Sampai tanggal</label>
+                    <input id="audit-to" type="date" name="to" value="{{ request('to') }}" class="admin-input">
+                </div>
+                <div>
+                    <label for="audit-action" class="admin-label !mb-1 text-[10px] uppercase tracking-[0.14em] text-slate-500">Aksi</label>
+                    <select id="audit-action" name="action" class="admin-input">
+                        <option value="">Semua aksi</option>
+                        @foreach($actions as $action)
+                            <option value="{{ base64_encode($action) }}" @selected(request('action') === base64_encode($action))>{{ \App\Support\AdminStatus::auditActionLabel($action) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="audit-user" class="admin-label !mb-1 text-[10px] uppercase tracking-[0.14em] text-slate-500">Pengguna</label>
+                    <select id="audit-user" name="user_id" class="admin-input">
+                        <option value="">Semua pengguna</option>
+                        @foreach($users as $staffUser)
+                            <option value="{{ $staffUser->id }}" @selected((string) request('user_id') === (string) $staffUser->id)>{{ $staffUser->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label for="audit-q" class="admin-label !mb-1 text-[10px] uppercase tracking-[0.14em] text-slate-500">Cari teks</label>
+                    <input id="audit-q" type="search" name="q" value="{{ request('q') }}" class="admin-input" placeholder="mis. booking #123">
+                </div>
+            </div>
+
+            <div class="mt-3 flex flex-wrap items-center gap-2">
+                <button type="submit" class="admin-btn-primary !px-3 !py-1.5 !text-[11px]">
+                    <span class="material-symbols-outlined text-[15px]" aria-hidden="true">filter_alt</span>
+                    Terapkan filter
+                </button>
+                @if(request()->hasAny(['from', 'to', 'action', 'user_id', 'q']))
+                    <a href="{{ route('admin.audit-logs') }}" class="admin-btn-ghost !px-3 !py-1.5 !text-[11px]">Reset</a>
+                @endif
+                <p class="text-[11px] text-slate-500">Ekspor mengikuti filter yang sedang aktif (maksimal 5.000 baris).</p>
+            </div>
+        </form>
 
         <div class="overflow-x-auto">
             <table class="w-full min-w-[760px] text-left">

@@ -3,6 +3,8 @@ import { initPickupScanner } from './pickup-scanner';
 import { initAdminUI } from './admin/ui';
 import { initAdminLayout } from './admin/layout';
 import { initCommandPalette } from './admin/command-palette';
+import { initAdminNotifications } from './admin/notifications';
+import { initAutoRefresh } from './admin/auto-refresh';
 
 // Halaman pengambilan Pet Shop memakai pemindai QR berbasis kamera. Modulnya
 // hanya melakukan apa-apa kalau elemen pemindai benar-benar ada di halaman.
@@ -16,3 +18,9 @@ initAdminUI();
 // berupa modul, bukan <script> inline per halaman (UIX-19).
 initAdminLayout();
 initCommandPalette();
+
+// Lonceng notifikasi staf: polling 30 detik, hanya bila elemennya ada.
+initAdminNotifications();
+
+// Papan antrian bisa memperbarui dirinya tanpa WebSocket.
+initAutoRefresh();

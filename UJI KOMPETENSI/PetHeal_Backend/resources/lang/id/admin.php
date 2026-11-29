@@ -1036,4 +1036,27 @@ return [
     'password_code_size' => 'Kode verifikasi terdiri dari 6 digit.',
     'password_code_digit' => 'Setiap kotak hanya boleh berisi satu angka.',
     'password_code_label' => 'Kode akses admin',
+
+    // Ubah email akun (wajib verifikasi alamat baru)
+    'profile_phone' => 'Nomor telepon',
+    'email_login_hint' => 'Email ini dipakai untuk masuk dan menerima kode keamanan. Untuk mengubahnya, verifikasi alamat baru.',
+    'email_change_title' => 'Alamat email login',
+    'email_change_desc' => 'Perubahan email berlaku setelah kode 6 digit dikirim ke alamat baru dan dimasukkan di sini.',
+    'email_change_new' => 'Email baru',
+    'email_change_current_password' => 'Kata sandi saat ini',
+    'email_change_send' => 'Kirim kode ke email baru',
+    'email_change_code_label' => 'Kode verifikasi email',
+    'email_change_verify' => 'Verifikasi & simpan email',
+    'email_change_same' => 'Email baru sama dengan email yang sedang dipakai.',
+    'email_change_code_sent' => 'Kode verifikasi dikirim ke :email. Masukkan kodenya di bawah.',
+    'email_change_code_failed' => 'Kode dibuat, tetapi email gagal dikirim. Coba kirim ulang.',
+    'email_change_no_pending' => 'Tidak ada perubahan email yang menunggu. Kirim kode terlebih dahulu.',
+    'email_change_wrong_account' => 'Kode ini bukan untuk akun yang sedang masuk.',
+    'email_change_success' => 'Alamat email login berhasil diperbarui.',
+    'email_change_pending' => 'Menunggu verifikasi :email. Kode berlaku :minutes menit.',
+    'email_change_cancel' => 'Batalkan perubahan',
+    'email_change_cancelled' => 'Perubahan email dibatalkan.',
+
+
+    'email_verified_badge' => 'Terverifikasi',
 ];

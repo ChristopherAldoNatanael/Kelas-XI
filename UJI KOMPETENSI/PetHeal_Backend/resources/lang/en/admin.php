@@ -1031,4 +1031,27 @@ return [
     'password_code_size' => 'The verification code must be 6 digits.',
     'password_code_digit' => 'Each box may contain only one digit.',
     'password_code_label' => 'Admin access code',
+
+    // Account email change (new address must be verified)
+    'profile_phone' => 'Phone number',
+    'email_login_hint' => 'This email is used to sign in and receive security codes. To change it, verify the new address.',
+    'email_change_title' => 'Sign-in email address',
+    'email_change_desc' => 'The change applies after a 6-digit code is sent to the new address and entered here.',
+    'email_change_new' => 'New email',
+    'email_change_current_password' => 'Current password',
+    'email_change_send' => 'Send code to new email',
+    'email_change_code_label' => 'Email verification code',
+    'email_change_verify' => 'Verify & save email',
+    'email_change_same' => 'The new email matches the current one.',
+    'email_change_code_sent' => 'A verification code was sent to :email. Enter it below.',
+    'email_change_code_failed' => 'The code was created, but the email could not be sent. Try resending.',
+    'email_change_no_pending' => 'No email change is pending. Send a code first.',
+    'email_change_wrong_account' => 'This code does not belong to the signed-in account.',
+    'email_change_success' => 'The sign-in email address was updated.',
+    'email_change_pending' => 'Waiting to verify :email. The code is valid for :minutes minutes.',
+    'email_change_cancel' => 'Cancel the change',
+    'email_change_cancelled' => 'The email change was cancelled.',
+
+
+    'email_verified_badge' => 'Verified',
 ];

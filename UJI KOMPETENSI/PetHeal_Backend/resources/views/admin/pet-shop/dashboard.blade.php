@@ -46,6 +46,24 @@
         </div>
     @endif
 
+    {{-- Kesiapan Pet Shop: pickup dan pembayaran online. Tanpa status ini,
+         pesanan online bisa gagal tanpa penjelasan di sisi klinik. --}}
+    @php($petShopMeta = $readiness['meta'] ?? [])
+    <div class="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/70 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
+        <span class="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">Kesiapan</span>
+        <x-admin.badge
+            :label="($petShopMeta['pickup_enabled'] ?? false) ? 'Pickup aktif' : 'Pickup nonaktif'"
+            :tone="($petShopMeta['pickup_enabled'] ?? false) ? 'primary' : 'amber'" dot />
+        <x-admin.badge
+            :label="($petShopMeta['merchant_status'] ?? null) === \App\Models\ClinicMerchantConfig::STATUS_ACTIVE ? 'Pembayaran online aktif' : 'Pembayaran online belum aktif'"
+            :tone="($petShopMeta['merchant_status'] ?? null) === \App\Models\ClinicMerchantConfig::STATUS_ACTIVE ? 'primary' : 'slate'" dot />
+        @unless($petShopMeta['pickup_enabled'] ?? false)
+            <a href="{{ route('admin.settings', ['tab' => 'klinik']) }}" class="ml-auto text-[11px] font-semibold text-primary hover:underline">
+                Aktifkan pickup di profil klinik →
+            </a>
+        @endunless
+    </div>
+
     {{-- Statistik utama --}}
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-6">
         <x-admin.stat-card :label="__('petshop.stat_products')" :value="$totalProducts" icon="inventory_2" tone="primary" />

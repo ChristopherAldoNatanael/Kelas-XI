@@ -79,6 +79,17 @@
                                 ]) }}</span>
                             </label>
                         @endunless
+
+                        @unless($booking->medicalRecord)
+                            {{-- Kunjungan tanpa rekam medis kehilangan data klinis yang
+                                 menjadi alasan sistem ini dipakai. Selesaikan tetap boleh,
+                                 tetapi harus disengaja dan tercatat di audit log (P1-9). --}}
+                            <label class="flex max-w-xs cursor-pointer items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-medium leading-relaxed text-rose-800 dark:border-rose-900/60 dark:bg-rose-900/20 dark:text-rose-200">
+                                <input type="checkbox" name="confirm_no_record" value="1" required
+                                       class="mt-0.5 h-3.5 w-3.5 rounded border-rose-300 text-rose-600 focus:ring-rose-400">
+                                <span>Kunjungan ini belum punya rekam medis. Saya tetap menyelesaikan tanpa catatan klinis.</span>
+                            </label>
+                        @endunless
                         <button type="submit" class="admin-btn-primary">
                             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">task_alt</span>
                             {{ __('admin.finish_booking') }}
@@ -88,6 +99,91 @@
             </div>
         </div>
     </x-admin.panel>
+
+    {{-- Pindahkan jadwal: satu aksi yang mempertahankan nomor booking dan
+         riwayat kunjungan, bukan batal lalu buat ulang (audit P1-8). --}}
+    @if(in_array($booking->status, ['pending', 'confirmed'], true))
+        <x-admin.panel title="Pindahkan jadwal" subtitle="Slot tujuan divalidasi terhadap jadwal dokter dan hari libur klinik.">
+            <form method="POST" action="{{ route('admin.bookings.reschedule', $booking->id) }}"
+                  class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end" id="reschedule-form">
+                @csrf
+                <div>
+                    <label for="reschedule-date" class="admin-label">Tanggal baru</label>
+                    <input id="reschedule-date" type="date" name="booking_date" required
+                           min="{{ now()->toDateString() }}"
+                           value="{{ old('booking_date', $booking->booking_date) }}" class="admin-input">
+                </div>
+                <div>
+                    <label for="reschedule-time" class="admin-label">Jam baru</label>
+                    <select id="reschedule-time" name="booking_time" required class="admin-input">
+                        <option value="{{ $booking->booking_time }}">{{ $booking->booking_time }} (sekarang)</option>
+                    </select>
+                </div>
+                <div class="sm:col-span-2">
+                    <label for="reschedule-reason" class="admin-label">Alasan (opsional)</label>
+                    <input id="reschedule-reason" type="text" name="reason" maxlength="255" class="admin-input"
+                           placeholder="Permintaan pasien, dokter berhalangan, dll.">
+                </div>
+                <button type="submit" class="admin-btn-secondary justify-center"
+                        onclick="return confirm('Pindahkan jadwal booking ini? Pasien akan menerima pemberitahuan.')">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">event_repeat</span>
+                    Pindahkan
+                </button>
+                <p id="reschedule-status" class="text-[11px] text-slate-500 sm:col-span-2 lg:col-span-5">
+                    Pilih tanggal untuk memuat jam yang masih tersedia.
+                </p>
+            </form>
+        </x-admin.panel>
+
+        <script>
+            (function () {
+                const dateInput = document.getElementById('reschedule-date');
+                const timeSelect = document.getElementById('reschedule-time');
+                const status = document.getElementById('reschedule-status');
+                const url = @json(route('admin.bookings.slots'));
+                const doctorId = @json($booking->doctor_id);
+                const currentTime = @json($booking->booking_time);
+
+                async function load() {
+                    if (!doctorId || !dateInput.value) return;
+
+                    status.textContent = 'Memuat jam tersedia…';
+
+                    try {
+                        const response = await fetch(url + '?doctor_id=' + encodeURIComponent(doctorId) + '&date=' + encodeURIComponent(dateInput.value), { headers: { Accept: 'application/json' } });
+                        const payload = await response.json();
+                        const slots = payload.slots || [];
+
+                        timeSelect.replaceChildren();
+                        const placeholder = document.createElement('option');
+                        placeholder.value = '';
+                        placeholder.textContent = slots.length ? 'Pilih jam baru' : 'Tidak ada slot';
+                        timeSelect.append(placeholder);
+
+                        slots.forEach((slot) => {
+                            const option = document.createElement('option');
+                            option.value = slot.time;
+                            option.textContent = slot.time + (slot.available ? '' : ' — sudah terisi');
+                            option.disabled = !slot.available;
+                            if (slot.time === currentTime && dateInput.value === @json($booking->booking_date)) {
+                                option.selected = true;
+                            }
+                            timeSelect.append(option);
+                        });
+
+                        const schedule = payload.schedule || {};
+                        status.textContent = slots.length
+                            ? 'Jam layanan ' + (schedule.start_time || '—') + ' – ' + (schedule.end_time || '—') + '.'
+                            : (schedule.reason || 'Dokter tidak praktik pada tanggal tersebut.');
+                    } catch (error) {
+                        status.textContent = 'Gagal memuat slot. Coba lagi.';
+                    }
+                }
+
+                dateInput.addEventListener('change', load);
+            })();
+        </script>
+    @endif
 
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-[1.6fr_0.95fr]">
         <div class="space-y-6">

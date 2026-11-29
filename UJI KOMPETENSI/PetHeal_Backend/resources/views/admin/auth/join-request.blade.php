@@ -827,6 +827,22 @@
                         @error('clinic_description')<div class="field-error">{{ $message }}</div>@enderror
                     </div>
 
+                    <div class="row-2">
+                        <div class="input-wrap @error('clinic_license_number') invalid @enderror">
+                            <label for="clinic_license_number" class="field-label">Nomor izin klinik <span style="font-weight:500;color:#A8A29E">(opsional)</span></label>
+                            <input type="text" id="clinic_license_number" name="clinic_license_number"
+                                   value="{{ old('clinic_license_number') }}" placeholder="Contoh: 503/123/DPMPTSP/2026">
+                            <p class="field-hint">Tercetak pada kop resume medis. Bisa dilengkapi kemudian.</p>
+                            @error('clinic_license_number')<div class="field-error">{{ $message }}</div>@enderror
+                        </div>
+                        <div class="input-wrap @error('clinic_license_expiry') invalid @enderror">
+                            <label for="clinic_license_expiry" class="field-label">Berlaku sampai <span style="font-weight:500;color:#A8A29E">(opsional)</span></label>
+                            <input type="date" id="clinic_license_expiry" name="clinic_license_expiry"
+                                   value="{{ old('clinic_license_expiry') }}">
+                            @error('clinic_license_expiry')<div class="field-error">{{ $message }}</div>@enderror
+                        </div>
+                    </div>
+
                     <div class="btn-row">
                         <button type="button" class="btn-submit" id="toStep2New">
                             <span class="btn-text">Lanjut ke data pemilik →</span>

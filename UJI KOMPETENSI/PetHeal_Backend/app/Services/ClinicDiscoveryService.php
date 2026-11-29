@@ -35,7 +35,7 @@ class ClinicDiscoveryService
         $variantId = isset($filters['variant_id']) ? (int) $filters['variant_id'] : null;
 
         $query = Clinic::query()
-            ->active()
+            ->published()
             ->pickupEnabled()
             ->with(['products' => function ($products) {
                 $products->active();
@@ -123,7 +123,7 @@ class ClinicDiscoveryService
                 'clinic',
                 'variants' => fn ($variants) => $variants->active()->orderBy('price'),
             ])
-            ->whereHas('clinic', fn (Builder $clinic) => $clinic->active()->pickupEnabled())
+            ->whereHas('clinic', fn (Builder $clinic) => $clinic->published()->pickupEnabled())
             ->get();
 
         return $siblings

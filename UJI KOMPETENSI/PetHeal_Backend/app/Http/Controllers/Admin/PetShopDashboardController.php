@@ -93,6 +93,10 @@ class PetShopDashboardController extends Controller
             'chart' => $chart,
             'topProducts' => $topProducts,
             'lowStock' => $lowStock,
+            // Status pickup & merchant Pet Shop sebelumnya hanya terlihat oleh
+            // super admin, padahal keduanya menentukan apakah pesanan online
+            // bisa dibayar/diambil (audit P-2, P-3).
+            'readiness' => app(\App\Services\ClinicReadinessService::class)->forClinic(currentClinic()),
         ]);
     }
 }

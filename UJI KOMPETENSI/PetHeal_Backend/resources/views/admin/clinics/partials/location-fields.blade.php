@@ -185,6 +185,22 @@
         @error('website') <p class="admin-error">{{ $message }}</p> @enderror
     </div>
 
+    {{-- Panjang slot booking. Sebelumnya 30 menit di-hardcode, sehingga klinik
+         vaksinasi cepat dan klinik operasi dipaksa sama (audit P2-7). --}}
+    <div>
+        <label for="slot_interval_minutes" class="admin-label">Panjang slot booking</label>
+        <select id="slot_interval_minutes" name="slot_interval_minutes"
+                class="admin-input @error('slot_interval_minutes') admin-input-error @enderror">
+            @foreach([10, 15, 20, 30, 45, 60] as $minutes)
+                <option value="{{ $minutes }}" @selected((int) old('slot_interval_minutes', $clinic?->slot_interval_minutes ?? 30) === $minutes)>
+                    {{ $minutes }} menit
+                </option>
+            @endforeach
+        </select>
+        <p class="admin-hint">Jarak antar slot yang ditawarkan ke pasien. Berlaku untuk semua dokter di klinik ini.</p>
+        @error('slot_interval_minutes') <p class="admin-error">{{ $message }}</p> @enderror
+    </div>
+
     <div>
         <span class="admin-label">{{ __('clinics.operating_days') }}</span>
         <div class="mt-2 flex flex-wrap gap-2">

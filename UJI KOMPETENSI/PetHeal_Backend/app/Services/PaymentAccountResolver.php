@@ -241,6 +241,20 @@ class PaymentAccountResolver
         );
     }
 
+    /**
+     * Akun pusat (demo PetHeal) siap dipakai untuk klinik yang belum punya
+     * akun Midtrans sendiri. Dipakai juga oleh layar kesiapan klinik supaya
+     * pemilik tidak dikejar mengisi kredensial saat pembayaran online sudah
+     * jalan lewat akun pusat.
+     */
+    public function centralFallbackUsable(?string $environment = null): bool
+    {
+        $environment ??= $this->environment();
+        $serverKey = trim((string) config("services.midtrans.central.{$environment}.server_key"));
+
+        return $serverKey !== '' && $this->centralFallbackAllowed($environment);
+    }
+
     private function centralFallbackAllowed(string $environment): bool
     {
         if (!config('services.midtrans.central_fallback.enabled', false)) {

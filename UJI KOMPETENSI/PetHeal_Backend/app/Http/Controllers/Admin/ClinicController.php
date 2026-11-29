@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Clinic;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -78,6 +79,10 @@ class ClinicController extends Controller
             'opening_time' => $request->filled('opening_time') ? $request->input('opening_time') : null,
             'closing_time' => $request->filled('closing_time') ? $request->input('closing_time') : null,
             'operating_days' => $days === [] ? null : $days,
+            // Panjang slot booking yang dipakai endpoint slot & booking admin.
+            'slot_interval_minutes' => in_array((int) $request->input('slot_interval_minutes'), [10, 15, 20, 30, 45, 60], true)
+                ? (int) $request->input('slot_interval_minutes')
+                : 30,
             'website' => $request->filled('website') ? $request->input('website') : null,
         ];
     }
@@ -147,6 +152,9 @@ class ClinicController extends Controller
         // PHASE 5 (SA-05): absent checkbox = false. Previously defaulted to
         // true, so unchecking "Aktif" could never deactivate via this form.
         $data['is_active'] = $request->boolean('is_active');
+        // Klinik yang dibuat super admin tetap "belum tayang" sampai pemilik
+        // klinik menyatakan siap (dokter + layanan + jam buka) — P1-5.
+        $data['is_published'] = false;
 
         if ($request->hasFile('logo')) {
             $fileName = time() . '_' . uniqid() . '.jpg';
@@ -354,8 +362,91 @@ class ClinicController extends Controller
 
         $clinic->update($data);
 
+        // Panel kesiapan di dashboard memakai cache 2 menit; perubahan profil
+        // harus langsung terlihat di checklist (P2-5).
+        \App\Services\ClinicReadinessService::forget($clinic->id);
+
+        // Jejak perubahan profil klinik (jam buka, izin, lokasi) untuk pemilik
+        // dan audit (audit R-2).
+        AuditLog::log(
+            'clinic.profile.update',
+            "Profil klinik {$clinic->name} diperbarui (jam buka, izin, lokasi, atau kontak).",
+            $clinic
+        );
+
         return redirect()
             ->route('admin.settings', ['tab' => 'klinik'])
             ->with('success', __('clinics.updated_success'));
+    }
+
+    /**
+     * Tayangkan / sembunyikan klinik di katalog publik aplikasi.
+     *
+     * Klinik baru dibuat `is_published = false` supaya pasien tidak menemukan
+     * katalog kosong sebelum pemilik menyelesaikan persiapan (audit P1-5).
+     * Menayangkan wajib punya minimal satu dokter dan satu layanan aktif;
+     * menyembunyikan selalu boleh (mis. klinik ingin berhenti sementara
+     * menerima booking baru tanpa mematikan seluruh akun).
+     */
+    public function publish(Request $request)
+    {
+        $user = $request->user();
+
+        $clinic = $user->role === 'super_admin'
+            ? currentClinic()
+            : Clinic::findOrFail(requireTenantClinicId($user));
+
+        if (!$clinic) {
+            return back()->with('warning', __('clinics.select_clinic_first'));
+        }
+
+        if ($clinic->is_published) {
+            $clinic->update([
+                'is_published' => false,
+            ]);
+
+            \App\Models\AuditLog::log(
+                'clinic.unpublished',
+                "Klinik {$clinic->name} disembunyikan dari katalog publik.",
+                $clinic
+            );
+            \App\Services\ClinicReadinessService::forget($clinic->id);
+
+            return back()->with('success', 'Klinik disembunyikan dari aplikasi. Booking yang sudah ada tetap berjalan.');
+        }
+
+        $activeDoctors = $clinic->doctors()->where('is_active', true)->count();
+        $activeServices = $clinic->services()->where('is_active', true)->count();
+        $missing = [];
+
+        if ($activeDoctors === 0) {
+            $missing[] = 'minimal satu dokter aktif';
+        }
+
+        if ($activeServices === 0) {
+            $missing[] = 'minimal satu layanan aktif';
+        }
+
+        if (!filled($clinic->opening_time) || !filled($clinic->closing_time)) {
+            $missing[] = 'jam buka dan jam tutup';
+        }
+
+        if ($missing !== []) {
+            return back()->with('error', 'Klinik belum bisa ditayangkan. Lengkapi dulu: ' . implode(', ', $missing) . '.');
+        }
+
+        $clinic->update([
+            'is_published' => true,
+            'published_at' => now(),
+        ]);
+
+        \App\Models\AuditLog::log(
+            'clinic.published',
+            "Klinik {$clinic->name} ditayangkan di katalog publik.",
+            $clinic
+        );
+        \App\Services\ClinicReadinessService::forget($clinic->id);
+
+        return back()->with('success', 'Klinik sudah tayang di aplikasi dan bisa ditemukan pasien.');
     }
 }

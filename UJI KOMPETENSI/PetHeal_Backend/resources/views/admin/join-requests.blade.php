@@ -76,10 +76,20 @@
                                 'rejected' => 'rose',
                             ];
                             $isNewClinic = $request->isNewClinic();
+                            // Klaim "< 24 jam" sebelumnya tidak punya penanda apa pun.
+                            // Badge ini membuat permintaan yang menggantung terlihat.
+                            $waitingHours = $request->status === 'pending'
+                                ? (int) $request->created_at->diffInHours(now())
+                                : 0;
                         @endphp
                         <tr class="admin-table-row">
                             <td class="whitespace-nowrap px-5 py-3 text-xs text-slate-600 dark:text-slate-400">
                                 {{ $request->created_at->locale(app()->getLocale())->translatedFormat('d M Y H:i') }}
+                                @if($waitingHours >= 24)
+                                    <span class="mt-1 block">
+                                        <x-admin.badge :label="'Menunggu ' . $waitingHours . ' jam'" tone="rose" dot />
+                                    </span>
+                                @endif
                             </td>
                             <td class="px-5 py-3">
                                 <x-admin.badge

@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Mail\ClinicRegistrationApprovedMail;
 use App\Mail\ClinicRegistrationRejectedMail;
+use App\Mail\NewClinicJoinRequestMail;
 use App\Models\AuditLog;
 use App\Models\Clinic;
 use App\Models\ClinicJoinRequest;
+use App\Models\Notification;
 use App\Models\User;
 use App\Services\OtpService;
 use App\Services\PasswordOtpFlow;
@@ -30,6 +32,9 @@ class AdminAuthController extends Controller
 
     /** Penanda kapan kode ganti sandi terakhir dikirim (untuk jeda kirim ulang). */
     private const PASSWORD_SENT_AT = 'admin_password_otp_sent_at';
+
+    /** Email baru yang sedang menunggu verifikasi + waktu kirim kode. */
+    private const EMAIL_CHANGE = 'admin_email_change_pending';
     /**
      * Show login form
      */
@@ -63,6 +68,15 @@ class AdminAuthController extends Controller
             ->first();
 
         if ($user && Hash::check($credentials['password'], $user->password)) {
+            // Staf yang dinonaktifkan pemilik klinik tidak boleh masuk, walau
+            // kata sandinya benar. Pesannya membedakan "salah sandi" dari
+            // "akses ditutup" agar tidak ada tebakan berulang (audit P0-4).
+            if ($user->disabled_at !== null) {
+                return back()->withErrors([
+                    'email' => 'Akses akun ini sudah dinonaktifkan oleh pemilik klinik. Hubungi admin klinik Anda.',
+                ])->onlyInput('email');
+            }
+
             // PHASE 3 (F-03): suspended clinic stays suspended — refuse login
             // when the tenant's clinic is missing/inactive. super_admin exempt.
             if ($user->role !== 'super_admin') {
@@ -86,11 +100,42 @@ class AdminAuthController extends Controller
             Auth::login($user, (bool) $request->boolean('remember'));
             $request->session()->regenerate();
 
+            // Waktu masuk terakhir dipakai halaman Staf untuk mendeteksi akun
+            // yang dipakai bersama atau tidak pernah dipakai lagi (P3-3).
+            // Ditulis tanpa menyentuh updated_at agar urutan data tidak berubah.
+            \App\Models\User::whereKey($user->id)->update(['last_login_at' => now()]);
+
             return redirect()->intended(
                 $user->role === 'doctor'
                     ? route('doctor.dashboard')
                     : route('admin.dashboard')
             );
+        }
+
+        // Pendaftar yang masih menunggu (atau sudah ditolak) harus tahu
+        // statusnya. Tanpa ini pesan generik "kredensial salah" membuat orang
+        // mendaftar ulang dan ditolak sebagai duplikat (audit P1-2).
+        $joinRequest = \App\Models\ClinicJoinRequest::with('clinic')
+            ->where('email', $credentials['email'])
+            ->latest('id')
+            ->first();
+
+        if ($joinRequest && $joinRequest->status === 'pending') {
+            return back()->withErrors([
+                'email' => __('auth.login_pending_request', [
+                    'status' => __('auth.login_status_pending'),
+                ]),
+            ])->onlyInput('email');
+        }
+
+        if ($joinRequest && $joinRequest->status === 'rejected') {
+            $reason = trim((string) $joinRequest->review_note);
+
+            return back()->withErrors([
+                'email' => __('auth.login_rejected_request', [
+                    'reason' => $reason !== '' ? $reason : __('auth.login_status_rejected'),
+                ]),
+            ])->onlyInput('email');
         }
 
         return back()->withErrors([
@@ -150,6 +195,10 @@ class AdminAuthController extends Controller
                 'clinic_email' => 'nullable|email|max:255',
                 'clinic_primary_color' => 'required|regex:/^#[0-9A-Fa-f]{6}$/',
                 'clinic_description' => 'nullable|string|max:2000',
+                // Diminta sejak awal supaya resume medis tidak terbit tanpa nomor
+                // izin. Tetap opsional agar pendaftaran tidak terblokir.
+                'clinic_license_number' => 'nullable|string|max:100',
+                'clinic_license_expiry' => 'nullable|date',
             ];
         } else {
             $rules['clinic_id'] = 'required|exists:clinics,id';
@@ -195,6 +244,8 @@ class AdminAuthController extends Controller
                 'email' => $validated['clinic_email'] ?? null,
                 'primary_color' => strtoupper($validated['clinic_primary_color']),
                 'description' => $validated['clinic_description'] ?? null,
+                'license_number' => $validated['clinic_license_number'] ?? null,
+                'license_expiry' => $validated['clinic_license_expiry'] ?? null,
             ];
         } else {
             $clinic = Clinic::where('is_active', true)->find($validated['clinic_id']);
@@ -311,7 +362,7 @@ class AdminAuthController extends Controller
                 ->with('success', 'Email sudah terverifikasi dan permintaan Anda masih menunggu persetujuan super admin.');
         }
 
-        ClinicJoinRequest::create([
+        $joinRequest = ClinicJoinRequest::create([
             'type' => ClinicJoinRequest::TYPE_JOIN,
             'clinic_id' => $clinic->id,
             'name' => $payload['name'] ?? '',
@@ -320,6 +371,7 @@ class AdminAuthController extends Controller
             'password_hash' => $payload['password_hash'],
             'status' => 'pending',
         ]);
+        $this->announceNewJoinRequest($joinRequest, $clinic->name);
 
         $otp->consume($email, OtpService::PURPOSE_ADMIN_REGISTER);
         $request->session()->forget([self::JOIN_EMAIL, self::JOIN_SENT_AT]);
@@ -373,7 +425,7 @@ class AdminAuthController extends Controller
             return $fail('clinic_name', __('clinics.duplicate_clinic'));
         }
 
-        ClinicJoinRequest::create([
+        $joinRequest = ClinicJoinRequest::create([
             'type' => ClinicJoinRequest::TYPE_NEW_CLINIC,
             // Klinik belum ada; clinic_id diisi saat approve.
             'clinic_id' => null,
@@ -389,7 +441,10 @@ class AdminAuthController extends Controller
             'requested_clinic_email' => $clinicPayload['email'] ?? null,
             'requested_primary_color' => $clinicPayload['primary_color'] ?? '#18C964',
             'requested_description' => $clinicPayload['description'] ?? null,
+            'requested_license_number' => $clinicPayload['license_number'] ?? null,
+            'requested_license_expiry' => $clinicPayload['license_expiry'] ?? null,
         ]);
+        $this->announceNewJoinRequest($joinRequest, $clinicPayload['name']);
 
         $otp->consume($email, OtpService::PURPOSE_ADMIN_REGISTER);
         $request->session()->forget([self::JOIN_EMAIL, self::JOIN_SENT_AT]);
@@ -632,7 +687,12 @@ class AdminAuthController extends Controller
                     'email' => $joinRequest->requested_clinic_email,
                     'primary_color' => $joinRequest->requested_primary_color ?: '#18C964',
                     'description' => $joinRequest->requested_description,
+                    'license_number' => $joinRequest->requested_license_number,
+                    'license_expiry' => $joinRequest->requested_license_expiry,
                     'is_active' => true,
+                    // Klinik baru belum tayang di aplikasi sampai pemiliknya
+                    // menyelesaikan persiapan dan menekan "Tayangkan" (P1-5).
+                    'is_published' => false,
                 ]);
 
                 User::create([
@@ -668,6 +728,15 @@ class AdminAuthController extends Controller
                 return $joinRequest->fresh(['clinic']);
             }
 
+            // Permintaan "gabung klinik" hanya boleh disetujui PEMILIK klinik:
+            // akses ke rekam medis & pembayaran tidak diberikan oleh pihak
+            // ketiga (audit P0-3). Super admin tetap bisa menolak.
+            if (!$joinRequest->hasOwnerConsent()) {
+                throw ValidationException::withMessages([
+                    'email' => 'Permintaan ini menunggu persetujuan pemilik klinik. Minta pemilik membuka Staf & Akses untuk menyetujui atau menolak.',
+                ]);
+            }
+
             // Check if email already taken by any user
             if (User::where('email', $joinRequest->email)->exists()) {
                 // Auto-reject this request since email is taken
@@ -682,14 +751,16 @@ class AdminAuthController extends Controller
                 return $joinRequest;
             }
 
-            // Create user as clinic_admin
+            // Akun staf dibuat dengan hak minimum; pemilik bisa menaikkan
+            // peran menjadi clinic_admin dari menu Staf & Akses.
             User::create([
                 'name' => $joinRequest->name,
                 'email' => $joinRequest->email,
                 'phone' => $joinRequest->phone,
                 'password' => $joinRequest->password_hash,
-                'role' => 'clinic_admin',
+                'role' => 'admin',
                 'clinic_id' => $joinRequest->clinic_id,
+                'email_verified_at' => now(),
             ]);
 
             $joinRequest->update([
@@ -705,9 +776,12 @@ class AdminAuthController extends Controller
             return back()->withErrors(['email' => __('clinics.email_already_used')]);
         }
 
-        if ($joinRequest->isNewClinic()) {
-            $this->sendClinicDecisionMail($joinRequest, approved: true);
+        // Email keputusan dikirim untuk KEDUA jalur. Sebelumnya jalur "gabung
+        // klinik" tidak memberi kabar sama sekali (audit P1-3), sehingga
+        // pendaftar hanya bisa menebak kapan aksesnya aktif.
+        $this->sendClinicDecisionMail($joinRequest, approved: true);
 
+        if ($joinRequest->isNewClinic()) {
             return back()->with('success', __('clinics.new_clinic_approved_success', [
                 'name' => $joinRequest->displayClinicName(),
             ]));
@@ -734,9 +808,7 @@ class AdminAuthController extends Controller
             'review_note' => $validated['review_note'] ?? null,
         ]);
 
-        if ($joinRequest->isNewClinic()) {
-            $this->sendClinicDecisionMail($joinRequest, approved: false);
-        }
+        $this->sendClinicDecisionMail($joinRequest, approved: false);
 
         return back()->with(
             'success',
@@ -747,9 +819,8 @@ class AdminAuthController extends Controller
     }
 
     /**
-     * Email keputusan hanya untuk pendaftaran klinik baru — alur "gabung
-     * klinik" sengaja tidak berubah. Kegagalan kirim email tidak membatalkan
-     * keputusan yang sudah tersimpan.
+     * Email keputusan untuk kedua jalur (klinik baru maupun gabung klinik).
+     * Kegagalan kirim email tidak membatalkan keputusan yang sudah tersimpan.
      */
     private function sendClinicDecisionMail(ClinicJoinRequest $joinRequest, bool $approved): void
     {
@@ -856,11 +927,85 @@ class AdminAuthController extends Controller
             }
         }
 
-        return view('admin.settings', compact('clinic', 'activeTab', 'passwordOtp'));
+        return view('admin.settings', [
+            'clinic' => $clinic,
+            'activeTab' => $activeTab,
+            'passwordOtp' => $passwordOtp,
+            'emailChange' => $request->session()->get(self::EMAIL_CHANGE),
+            // Daftar sesi aktif untuk tab Keamanan (audit U-2).
+            'sessions' => $this->activeSessions($request),
+            // Libur klinik: ditampilkan di tab Klinik bersama form profil.
+            'closures' => $clinic
+                ? $clinic->closures()
+                    ->where('end_date', '>=', today()->toDateString())
+                    ->orderBy('start_date')
+                    ->limit(10)
+                    ->get()
+                : collect(),
+            'closureConflicts' => $clinic
+                ? \App\Models\Booking::query()
+                    ->where('clinic_id', $clinic->id)
+                    ->whereIn('status', ['pending', 'confirmed'])
+                    ->whereIn('booking_date', $clinic->closures()
+                        ->where('end_date', '>=', today()->toDateString())
+                        ->get()
+                        ->flatMap(fn ($closure) => \Carbon\CarbonPeriod::create($closure->start_date, $closure->end_date)
+                            ->map(fn ($date) => $date->toDateString()))
+                        ->all() ?: ['0000-00-00'])
+                    ->count()
+                : 0,
+        ]);
     }
 
     /**
-     * Update admin profile (name + email)
+     * Daftar sesi login aktif milik pengguna saat ini.
+     *
+     * Hanya tersedia saat session driver = database; driver file tidak bisa
+     * dipetakan ke user tanpa membaca seluruh berkas sesi.
+     */
+    private function activeSessions(Request $request)
+    {
+        if (config('session.driver') !== 'database' || !Auth::check()) {
+            return collect();
+        }
+
+        $currentId = $request->session()->getId();
+
+        return DB::table(config('session.table', 'sessions'))
+            ->where('user_id', Auth::id())
+            ->orderByDesc('last_activity')
+            ->limit(20)
+            ->get()
+            ->map(function ($row) use ($currentId) {
+                $row->is_current = $row->id === $currentId;
+
+                return $row;
+            });
+    }
+
+    /** Keluarkan semua perangkat lain, pertahankan sesi yang sedang dipakai. */
+    public function revokeOtherSessions(Request $request)
+    {
+        if (config('session.driver') !== 'database') {
+            return back()->with('warning', 'Driver sesi aplikasi ini tidak menyimpan daftar perangkat.');
+        }
+
+        $deleted = DB::table(config('session.table', 'sessions'))
+            ->where('user_id', Auth::id())
+            ->where('id', '<>', $request->session()->getId())
+            ->delete();
+
+        AuditLog::log('admin.sessions.revoke', 'Mengeluarkan ' . $deleted . ' sesi lain pada akun ini.', null);
+
+        return back()->with('success', $deleted . ' sesi lain dikeluarkan. Perangkat ini tetap masuk.');
+    }
+
+    /**
+     * Update admin profile (nama + telepon).
+     *
+     * Email dipindahkan ke alur verifikasi terpisah: alamat email adalah
+     * identitas login sekaligus tujuan kode OTP, jadi tidak boleh berubah
+     * tanpa bukti kepemilikan alamat baru (audit web pemilik klinik U-1).
      */
     public function updateProfile(Request $request)
     {
@@ -868,15 +1013,144 @@ class AdminAuthController extends Controller
 
         $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $user->id,
+            'phone' => 'nullable|string|max:30',
         ]);
 
         $user->update([
             'name' => $request->input('name'),
-            'email' => $request->input('email'),
+            'phone' => $request->input('phone'),
         ]);
 
+        AuditLog::log('admin.profile.update', 'Nama/telepon akun admin diperbarui.');
+
         return back()->with('success', __('auth.profile_updated'));
+    }
+
+    /**
+     * Kirim kode verifikasi ke alamat email BARU.
+     *
+     * Kata sandi saat ini wajib diisi: perubahan email adalah langkah menuju
+     * pengambilalihan akun bila sesi dipakai orang lain.
+     */
+    public function sendEmailChangeOtp(Request $request, OtpService $otp)
+    {
+        $admin = Auth::user();
+
+        $validated = $request->validate([
+            'new_email' => 'required|email|max:255|unique:users,email',
+            'current_password' => 'required|string',
+        ]);
+
+        if (! Hash::check($validated['current_password'], $admin->password)) {
+            return back()->withErrors(['current_password' => __('auth.password_incorrect')]);
+        }
+
+        $newEmail = $otp->normalize($validated['new_email']);
+
+        if ($newEmail === $otp->normalize($admin->email)) {
+            return back()->withErrors(['new_email' => __('admin.email_change_same')]);
+        }
+
+        $code = $otp->issue($newEmail, OtpService::PURPOSE_ADMIN_EMAIL_CHANGE, [
+            'user_id' => $admin->id,
+            'new_email' => $newEmail,
+        ]);
+
+        $sent = $otp->send($newEmail, OtpService::PURPOSE_ADMIN_EMAIL_CHANGE, $code, [
+            'clinic_name' => currentClinic()?->name ?? 'PetHeal',
+            'recipient_name' => $admin->name,
+        ]);
+
+        $request->session()->put(self::EMAIL_CHANGE, [
+            'email' => $newEmail,
+            'sent_at' => now()->timestamp,
+            'ttl' => $otp->ttlMinutes(OtpService::PURPOSE_ADMIN_EMAIL_CHANGE),
+        ]);
+
+        AuditLog::log('admin.email.change.request', "Permintaan ubah email akun ke {$newEmail}");
+
+        return back()->with(
+            $sent ? 'success' : 'warning',
+            $sent
+                ? __('admin.email_change_code_sent', ['email' => $newEmail])
+                : __('admin.email_change_code_failed')
+        );
+    }
+
+    /** Verifikasi kode dan terapkan alamat email baru. */
+    public function updateEmail(Request $request, OtpService $otp)
+    {
+        $admin = Auth::user();
+        $pending = $request->session()->get(self::EMAIL_CHANGE);
+        $pendingEmail = is_array($pending) ? (string) ($pending['email'] ?? '') : '';
+
+        if ($pendingEmail === '') {
+            return back()->withErrors(['code' => __('admin.email_change_no_pending')]);
+        }
+
+        $validated = $request->validate([
+            'code' => ['required', 'array', 'size:6'],
+            'code.*' => ['required', 'digits:1'],
+        ], [
+            'code.required' => __('auth.reset_code_required'),
+            'code.size' => __('auth.reset_code_size'),
+            'code.*.digits' => __('auth.reset_code_digit'),
+        ]);
+
+        $result = $otp->verify(
+            $pendingEmail,
+            OtpService::PURPOSE_ADMIN_EMAIL_CHANGE,
+            implode('', $validated['code']),
+            __('admin.email_change_code_label')
+        );
+
+        if (empty($result['ok'])) {
+            return back()->withErrors(['code' => $result['message']]);
+        }
+
+        if ((int) ($result['payload']['user_id'] ?? 0) !== (int) $admin->id) {
+            return back()->withErrors(['code' => __('admin.email_change_wrong_account')]);
+        }
+
+        if (User::where('email', $pendingEmail)->whereKeyNot($admin->id)->exists()) {
+            $otp->consume($pendingEmail, OtpService::PURPOSE_ADMIN_EMAIL_CHANGE);
+            $request->session()->forget(self::EMAIL_CHANGE);
+
+            return back()->withErrors(['code' => __('auth.email_taken')]);
+        }
+
+        $oldEmail = $admin->email;
+        $admin->forceFill([
+            'email' => $pendingEmail,
+            'email_verified_at' => now(),
+        ])->save();
+
+        $otp->consume($pendingEmail, OtpService::PURPOSE_ADMIN_EMAIL_CHANGE);
+        $request->session()->forget(self::EMAIL_CHANGE);
+
+        AuditLog::log(
+            'admin.email.change',
+            "Alamat email akun diubah dari {$oldEmail} menjadi {$pendingEmail} setelah verifikasi."
+        );
+
+        return back()->with('success', __('admin.email_change_success'));
+    }
+
+    /**
+     * Batalkan perubahan email yang belum diverifikasi.
+     */
+    public function cancelEmailChange(Request $request, OtpService $otp)
+    {
+        $pending = $request->session()->get(self::EMAIL_CHANGE);
+        $email = is_array($pending) ? (string) ($pending['email'] ?? '') : '';
+
+        if ($email !== '') {
+            $otp->consume($email, OtpService::PURPOSE_ADMIN_EMAIL_CHANGE);
+        }
+
+        $request->session()->forget(self::EMAIL_CHANGE);
+
+        return back()->with('success', __('admin.email_change_cancelled'));
     }
 
     /**
@@ -970,5 +1244,64 @@ class AdminAuthController extends Controller
         );
 
         return back()->with('success', __('admin.password_updated'));
+    }
+
+    /**
+     * Beri tahu semua super admin bahwa ada permintaan baru.
+     *
+     * Notifikasi dalam panel (lonceng) selalu dibuat; email hanya pelengkap dan
+     * kegagalannya tidak membatalkan permintaan yang sudah tersimpan.
+     */
+    private function announceNewJoinRequest(ClinicJoinRequest $joinRequest, string $clinicName): void
+    {
+        $typeLabel = $joinRequest->isNewClinic()
+            ? __('clinics.join_type_new')
+            : __('clinics.join_type_join');
+
+        $title = 'Permintaan akses admin baru';
+        $body = $joinRequest->name . ' (' . $joinRequest->email . ') · ' . $clinicName . ' · ' . $typeLabel;
+
+        $superAdmins = User::where('role', 'super_admin')->get(['id', 'email', 'name']);
+
+        foreach ($superAdmins as $admin) {
+            try {
+                Notification::create([
+                    'user_id' => $admin->id,
+                    'clinic_id' => $joinRequest->clinic_id,
+                    'title' => $title,
+                    'body' => $body,
+                    'type' => 'join.request',
+                    'data' => ['url' => route('admin.join-requests')],
+                ]);
+            } catch (\Throwable $e) {
+                Log::warning('Notifikasi join request gagal dibuat', [
+                    'request_id' => $joinRequest->id,
+                    'admin_id' => $admin->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        foreach ($superAdmins as $admin) {
+            if (! filter_var($admin->email, FILTER_VALIDATE_EMAIL)) {
+                continue;
+            }
+
+            try {
+                Mail::to($admin->email)->send(new NewClinicJoinRequestMail(
+                    requesterName: $joinRequest->name,
+                    requesterEmail: $joinRequest->email,
+                    clinicName: $clinicName,
+                    requestType: $typeLabel,
+                    reviewUrl: route('admin.join-requests'),
+                ));
+            } catch (\Throwable $e) {
+                Log::warning('Email permintaan join gagal dikirim', [
+                    'request_id' => $joinRequest->id,
+                    'admin_id' => $admin->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
     }
 }

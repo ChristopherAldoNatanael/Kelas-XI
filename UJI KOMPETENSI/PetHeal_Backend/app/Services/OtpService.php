@@ -37,6 +37,20 @@ class OtpService
     public const PURPOSE_ADMIN_PASSWORD = 'admin_password';
 
     /**
+     * Reset kata sandi dari halaman login (belum punya sesi). Dipisah dari
+     * `admin_password` supaya kode tidak bisa dipakai silang: kode reset hanya
+     * sah di halaman reset, kode ganti sandi hanya sah di halaman Keamanan.
+     */
+    public const PURPOSE_ADMIN_RESET = 'admin_reset';
+
+    /**
+     * Konfirmasi alamat email baru untuk akun STAF dashboard. Dipisah dari
+     * `email_change` milik aplikasi pet owner agar teks email menyebut
+     * dashboard, bukan aplikasi.
+     */
+    public const PURPOSE_ADMIN_EMAIL_CHANGE = 'admin_email_change';
+
+    /**
      * Ganti kata sandi portal dokter. Dipisah dari `admin_password` supaya
      * kode admin tidak bisa dipakai di portal dokter (dan sebaliknya), serta
      * template emailnya menyebut peran yang benar.
@@ -53,6 +67,8 @@ class OtpService
         self::PURPOSE_EMAIL_CHANGE => 10,
         self::PURPOSE_ADMIN_REGISTER => 10,
         self::PURPOSE_ADMIN_PASSWORD => 10,
+        self::PURPOSE_ADMIN_RESET => 15,
+        self::PURPOSE_ADMIN_EMAIL_CHANGE => 15,
         self::PURPOSE_DOCTOR_PASSWORD => 10,
     ];
 
@@ -65,6 +81,8 @@ class OtpService
         return in_array($purpose, [
             self::PURPOSE_ADMIN_REGISTER,
             self::PURPOSE_ADMIN_PASSWORD,
+            self::PURPOSE_ADMIN_RESET,
+            self::PURPOSE_ADMIN_EMAIL_CHANGE,
             self::PURPOSE_DOCTOR_PASSWORD,
         ], true);
     }
@@ -72,7 +90,12 @@ class OtpService
     /** Apakah tujuan ini milik dashboard admin (bukan aplikasi pet owner). */
     public static function isAdminPurpose(string $purpose): bool
     {
-        return in_array($purpose, [self::PURPOSE_ADMIN_REGISTER, self::PURPOSE_ADMIN_PASSWORD], true);
+        return in_array($purpose, [
+            self::PURPOSE_ADMIN_REGISTER,
+            self::PURPOSE_ADMIN_PASSWORD,
+            self::PURPOSE_ADMIN_RESET,
+            self::PURPOSE_ADMIN_EMAIL_CHANGE,
+        ], true);
     }
 
     public function ttlMinutes(string $purpose): int

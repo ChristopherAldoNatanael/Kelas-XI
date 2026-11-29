@@ -104,7 +104,10 @@ class DoctorController extends Controller
                 // MULTI-CLINIC DISCOVERY: dokter klinik NONAKTIF tidak boleh
                 // tampil di katalog lintas klinik (pasien bisa booking ke sana
                 // dan langsung gagal).
-                ->whereHas('clinic', fn ($q) => $q->where('is_active', true))
+                ->whereHas('clinic', fn ($q) => $q->where('is_active', true)
+                    ->where(function ($inner) {
+                        $inner->where('is_published', true)->orWhereNull('is_published');
+                    }))
                 // MULTI-CLINIC (2026-11-09): setiap dokter membawa klinik
                 // ringkasnya. Tanpa ini pasien yang melihat katalog lintas
                 // klinik tidak punya cara tahu dokter itu praktik di mana —

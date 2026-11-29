@@ -74,9 +74,15 @@ class WalkInController extends Controller
                 ->get(['id', 'name', 'email', 'phone']);
         }
 
+        $services = \App\Models\Service::where('clinic_id', $clinicId)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'price']);
+
         return view('admin.walk-ins.index', compact(
             'visits',
             'doctors',
+            'services',
             'owner',
             'ownerQuery',
             'ownerResults',
@@ -148,6 +154,10 @@ class WalkInController extends Controller
             'triage_level' => 'nullable|required_if:visit_type,emergency|in:red,orange,yellow,green',
             'complaint' => 'nullable|string|max:2000',
             'needs_payment' => 'nullable|boolean',
+            // Pilihan layanan menggantikan nominal manual: tarif otomatis,
+            // konsisten dengan booking aplikasi, dan bisa dianalisis per
+            // layanan (audit P2-15).
+            'service_id' => 'nullable|integer',
             'amount' => 'nullable|numeric|min:0',
         ]);
 
@@ -155,6 +165,13 @@ class WalkInController extends Controller
             ->where('clinic_id', $clinicId)
             ->where('is_active', true)
             ->firstOrFail();
+
+        $selectedService = null;
+        if (!empty($validated['service_id'])) {
+            $selectedService = \App\Models\Service::where('clinic_id', $clinicId)
+                ->where('is_active', true)
+                ->find($validated['service_id']);
+        }
 
         $owner = null;
         $pet = null;
@@ -169,7 +186,7 @@ class WalkInController extends Controller
                 ->firstOrFail();
         }
 
-        $booking = DB::transaction(function () use ($validated, $clinicId, $doctor, &$owner, &$pet) {
+        $booking = DB::transaction(function () use ($validated, $clinicId, $doctor, $selectedService, &$owner, &$pet) {
             if ($validated['owner_mode'] === 'new') {
                 $email = trim((string) ($validated['owner_email'] ?? ''));
 
@@ -197,7 +214,11 @@ class WalkInController extends Controller
             }
 
             $needsPayment = (bool) ($validated['needs_payment'] ?? false);
-            $amount = $needsPayment ? (float) ($validated['amount'] ?? 0) : 0.0;
+            // Tarif dari layanan menang atas nominal manual bila keduanya ada.
+            $amount = $selectedService
+                ? (float) $selectedService->price
+                : ($needsPayment ? (float) ($validated['amount'] ?? 0) : 0.0);
+            $needsPayment = $needsPayment || $amount > 0;
             $complaint = trim((string) ($validated['complaint'] ?? ''));
             $typeLabel = $validated['visit_type'] === 'emergency' ? 'DARURAT' : 'WALK-IN';
 
@@ -206,6 +227,7 @@ class WalkInController extends Controller
                 'pet_id' => $pet->id,
                 'doctor_id' => $doctor->id,
                 'clinic_id' => $clinicId,
+                'service_id' => $selectedService?->id,
                 'booking_date' => today()->toDateString(),
                 'booking_time' => now()->format('H:i:s'),
                 'status' => 'confirmed',
@@ -244,9 +266,34 @@ class WalkInController extends Controller
                 ->with('error', 'Kunjungan tersimpan, tetapi nomor antrian gagal dibuat: ' . $e->getMessage());
         }
 
-        return redirect()
+        // Akun pasien baru tanpa email asli tidak bisa dipakai login. Terbitkan
+        // tautan aktivasi satu kali supaya staf bisa mengirimkannya lewat
+        // WhatsApp/email dan riwayat medis tidak terbelah (audit P2-14).
+        $activationUrl = null;
+
+        if ($owner && str_ends_with((string) $owner->email, '@petheal.local')) {
+            $token = \App\Models\PatientActivationToken::newToken();
+
+            \App\Models\PatientActivationToken::create([
+                'user_id' => $owner->id,
+                'clinic_id' => $clinicId,
+                'token_hash' => \App\Models\PatientActivationToken::hashToken($token),
+                'expires_at' => now()->addDays(14),
+            ]);
+
+            $activationUrl = route('patient.activate.form', ['token' => $token]);
+        }
+
+        $redirect = redirect()
             ->route('admin.walk-ins.index')
             ->with('success', 'Kunjungan ' . $booking->pet->name . ' terdaftar dengan nomor '
                 . QueueService::label($booking->queue_number) . '.');
+
+        if ($activationUrl) {
+            $redirect->with('activation_url', $activationUrl)
+                ->with('activation_owner', $owner->name);
+        }
+
+        return $redirect;
     }
 }

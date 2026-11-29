@@ -41,6 +41,22 @@
         </x-slot:actions>
     </x-admin.page-header>
 
+    {{-- Peringatan stok muncul juga di halaman obat, bukan hanya dashboard
+         (audit P3-7). --}}
+    @if(($lowStockCount ?? 0) > 0 || ($expiredCount ?? 0) > 0)
+        <div class="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 px-4 py-3 dark:border-amber-900/60 dark:bg-amber-950/30">
+            <span class="material-symbols-outlined text-[20px] text-amber-600 dark:text-amber-400" aria-hidden="true">warning</span>
+            <p class="text-xs font-semibold text-slate-800 dark:text-slate-100">Stok perlu perhatian</p>
+            @if(($lowStockCount ?? 0) > 0)
+                <a href="{{ route('admin.medicines.index', ['low_stock' => 1]) }}" class="admin-filter-chip">{{ $lowStockCount }} stok rendah</a>
+            @endif
+            @if(($expiredCount ?? 0) > 0)
+                <a href="{{ route('admin.medicines.index', ['expired' => 1]) }}" class="admin-filter-chip">{{ $expiredCount }} kedaluwarsa</a>
+            @endif
+            <a href="{{ route('admin.medicines.expiry') }}" class="ml-auto text-[11px] font-semibold text-primary hover:underline">Lihat monitoring kedaluwarsa →</a>
+        </div>
+    @endif
+
     @include('admin.medicines.partials.section-nav')
 
     @php

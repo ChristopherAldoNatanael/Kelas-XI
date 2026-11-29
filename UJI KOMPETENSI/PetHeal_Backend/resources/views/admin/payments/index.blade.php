@@ -28,6 +28,46 @@
         </x-slot:actions>
     </x-admin.page-header>
 
+    {{-- Status pembayaran online. Dua keadaan berbeda:
+         - "demo": klinik belum punya akun Midtrans, tetapi pembayaran online
+           sudah jalan lewat akun demo PetHeal → cukup keterangan tenang,
+           TIDAK menagih setup.
+         - selain itu dan belum aktif: benar-benar tidak ada jalur online. --}}
+    @if(($readiness['meta']['payment_mode'] ?? null) === 'demo')
+        <div class="flex flex-col gap-3 rounded-2xl border border-emerald-200/70 bg-emerald-50/60 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-emerald-900/50 dark:bg-emerald-950/25">
+            <div class="flex items-start gap-3">
+                <span class="material-symbols-outlined mt-0.5 text-[20px] text-emerald-600 dark:text-emerald-400" aria-hidden="true">verified_user</span>
+                <div>
+                    <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">Pembayaran online aktif lewat akun Midtrans pusat (demo)</p>
+                    <p class="mt-0.5 text-xs leading-5 text-slate-600 dark:text-slate-300">
+                        Pasien tetap bisa booking dan membayar DP online seperti biasa. <strong>Disarankan</strong> mengatur akun Midtrans klinik sendiri
+                        agar dana masuk langsung ke rekening klinik dan tidak bergantung pada akun demo.
+                    </p>
+                </div>
+            </div>
+            <a href="{{ route('admin.payment-settings.index') }}" class="admin-btn-secondary flex-shrink-0 !px-3 !py-2 !text-xs">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">settings</span>
+                Atur Midtrans (disarankan)
+            </a>
+        </div>
+    @elseif(!($readiness['meta']['payment_active'] ?? true))
+        <div class="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-amber-900/60 dark:bg-amber-950/30">
+            <div class="flex items-start gap-3">
+                <span class="material-symbols-outlined mt-0.5 text-[20px] text-amber-600 dark:text-amber-400" aria-hidden="true">warning</span>
+                <div>
+                    <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">Pembayaran online belum tersedia</p>
+                    <p class="mt-0.5 text-xs leading-5 text-slate-600 dark:text-slate-300">
+                        Pasien hanya bisa membayar di klinik. Booking dengan DP online akan gagal sampai kredensial Midtrans diaktifkan.
+                    </p>
+                </div>
+            </div>
+            <a href="{{ route('admin.payment-settings.index') }}" class="admin-btn-primary flex-shrink-0 !px-3 !py-2 !text-xs">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">account_balance_wallet</span>
+                Atur sekarang
+            </a>
+        </div>
+    @endif
+
     {{-- Kartu ringkasan --}}
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <x-admin.stat-card

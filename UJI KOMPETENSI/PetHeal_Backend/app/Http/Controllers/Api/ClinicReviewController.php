@@ -19,7 +19,7 @@ class ClinicReviewController extends Controller
 {
     public function index(string $slug)
     {
-        $clinic = Clinic::where('slug', $slug)->where('is_active', true)->firstOrFail();
+        $clinic = Clinic::where('slug', $slug)->published()->firstOrFail();
 
         $reviews = ClinicExperienceReview::with('user')
             ->where('clinic_id', $clinic->id)

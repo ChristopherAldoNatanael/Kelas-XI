@@ -28,6 +28,21 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
+// Kebijakan privasi publik — ditautkan dari landing dan halaman login.
+Route::view('/privasi', 'privacy.public')->name('privacy.public');
+
+// Direktori klinik publik + layar antrian ruang tunggu (read-only).
+Route::get('/klinik', [\App\Http\Controllers\PublicClinicController::class, 'index'])->name('public.clinics');
+Route::get('/klinik/{slug}', [\App\Http\Controllers\PublicClinicController::class, 'show'])->name('public.clinic');
+Route::get('/klinik/{slug}/antrian', [\App\Http\Controllers\PublicClinicController::class, 'queue'])->name('public.queue');
+
+// Aktivasi akun pasien walk-in. Publik karena pasien belum bisa login.
+Route::get('/akun/aktivasi/{token}', [\App\Http\Controllers\PatientActivationController::class, 'show'])
+    ->name('patient.activate.form');
+Route::post('/akun/aktivasi/{token}', [\App\Http\Controllers\PatientActivationController::class, 'activate'])
+    ->middleware('throttle:otp-verify')
+    ->name('patient.activate');
+
 // Maintenance mode check
 Route::get('/maintenance', function () {
     return view('maintenance');
@@ -38,11 +53,47 @@ Route::get('/down.json', function () {
 });
 
 // Welcome page
+//
+// Angka dan status server dihitung di sini lalu di-cache 60 detik. Sebelumnya
+// lima query dijalankan langsung dari Blade pada setiap kunjungan (audit web
+// pemilik klinik P2-2), dan label "server menyala" adalah teks statis (P2-1).
 Route::get('/', function () {
     if (app()->isDownForMaintenance()) {
         return redirect()->route('maintenance');
     }
-    return view('welcome');
+
+    $stats = \Illuminate\Support\Facades\Cache::remember('landing_stats_v1', 60, function () {
+        $count = function (string $class, ?\Closure $scope = null) {
+            try {
+                $query = $class::query();
+                if ($scope) {
+                    $scope($query);
+                }
+                return $query->count();
+            } catch (\Throwable $e) {
+                return null;
+            }
+        };
+
+        return [
+            'doctors' => $count(\App\Models\Doctor::class, fn ($q) => $q->where('is_active', true)),
+            'todayBookings' => $count(\App\Models\Booking::class, fn ($q) => $q->whereDate('booking_date', today())),
+            'patients' => $count(\App\Models\User::class, fn ($q) => $q->where('role', 'user')),
+            'records' => $count(\App\Models\MedicalRecord::class),
+            'clinics' => $count(\App\Models\Clinic::class, fn ($q) => $q->where('is_active', true)),
+            'services' => $count(\App\Models\Service::class, fn ($q) => $q->where('is_active', true)),
+        ];
+    });
+
+    $healthy = false;
+    try {
+        \Illuminate\Support\Facades\DB::select('select 1');
+        $healthy = true;
+    } catch (\Throwable $e) {
+        $healthy = false;
+    }
+
+    return view('welcome', $stats + ['healthy' => $healthy]);
 });
 
 /*
@@ -71,11 +122,27 @@ Route::post('/admin/login', [AdminAuthController::class, 'login'])->middleware('
 // Pendaftaran admin dua langkah: kirim kode ke email, lalu verifikasi kode.
 // Permintaan baru diteruskan ke super admin setelah email terbukti milik
 // pendaftar — kode untuk dashboard admin terpisah dari kode aplikasi pet owner.
+// Pemulihan kata sandi staf dari halaman login. Wajib ada: tanpa jalur ini
+// pemilik klinik yang lupa sandi kehilangan akses permanen (audit web pemilik
+// klinik, P0-2). Kode memakai OtpService dengan tujuan `admin_reset`.
+Route::get('/admin/forgot-password', [\App\Http\Controllers\Admin\AdminPasswordResetController::class, 'showRequestForm'])->name('admin.password.request');
+Route::post('/admin/forgot-password', [\App\Http\Controllers\Admin\AdminPasswordResetController::class, 'sendCode'])->middleware('throttle:password-reset')->name('admin.password.send');
+Route::get('/admin/reset-password', [\App\Http\Controllers\Admin\AdminPasswordResetController::class, 'showResetForm'])->name('admin.password.reset');
+Route::post('/admin/reset-password', [\App\Http\Controllers\Admin\AdminPasswordResetController::class, 'reset'])->middleware('throttle:password-reset-verify')->name('admin.password.update');
+
 Route::get('/admin/register', [AdminAuthController::class, 'showJoinRequestForm'])->name('admin.register');
 Route::post('/admin/register', [AdminAuthController::class, 'requestJoinOtp'])->middleware('throttle:otp-send')->name('admin.register.post');
 Route::post('/admin/register/verifikasi', [AdminAuthController::class, 'verifyJoinOtp'])->middleware('throttle:otp-verify')->name('admin.register.verify');
 Route::post('/admin/register/kirim-ulang', [AdminAuthController::class, 'resendJoinOtp'])->middleware('throttle:otp-send')->name('admin.register.resend');
 Route::post('/admin/register/batalkan', [AdminAuthController::class, 'cancelJoinOtp'])->name('admin.register.cancel');
+
+// Aktivasi akun staf dari undangan pemilik klinik. Publik karena staf belum
+// punya akun. Token dipakai sekali; setelah kata sandi dibuat tautan mati.
+Route::get('/admin/staff/activate/{token}', [\App\Http\Controllers\Admin\StaffController::class, 'showActivation'])
+    ->name('admin.staff.activate.form');
+Route::post('/admin/staff/activate/{token}', [\App\Http\Controllers\Admin\StaffController::class, 'activate'])
+    ->middleware('throttle:otp-verify')
+    ->name('admin.staff.activate');
 
 // Protected Admin Routes
 Route::middleware(['admin.auth'])->prefix('admin')->name('admin.')->group(function () {
@@ -114,11 +181,24 @@ Route::middleware(['admin.auth'])->prefix('admin')->name('admin.')->group(functi
     // Settings
     Route::get('/settings', [App\Http\Controllers\Admin\AdminAuthController::class, 'settings'])->name('settings');
     Route::post('/settings/profile', [App\Http\Controllers\Admin\AdminAuthController::class, 'updateProfile'])->name('settings.profile');
+    // Email adalah identitas login: perubahan wajib kode ke alamat BARU.
+    Route::post('/settings/email/otp', [App\Http\Controllers\Admin\AdminAuthController::class, 'sendEmailChangeOtp'])->middleware('throttle:admin-otp-send')->name('settings.email.otp');
+    Route::post('/settings/email', [App\Http\Controllers\Admin\AdminAuthController::class, 'updateEmail'])->middleware('throttle:admin-password-verify')->name('settings.email.update');
+    Route::post('/settings/email/cancel', [App\Http\Controllers\Admin\AdminAuthController::class, 'cancelEmailChange'])->name('settings.email.cancel');
     Route::put('/settings/clinic', [App\Http\Controllers\Admin\ClinicController::class, 'updateProfile'])->name('settings.clinic.update');
+    // Publikasi klinik: pemilik memutuskan kapan kliniknya muncul di aplikasi.
+    Route::post('/settings/clinic/publish', [App\Http\Controllers\Admin\ClinicController::class, 'publish'])->name('settings.clinic.publish');
+    // Libur / tutup sementara: satu data untuk semua dokter, dipakai juga oleh
+    // endpoint slot aplikasi lewat DoctorScheduleService::clinicWindow.
+    Route::post('/settings/clinic/closures', [\App\Http\Controllers\Admin\ClinicClosureController::class, 'store'])->name('settings.clinic.closures.store');
+    Route::delete('/settings/clinic/closures/{id}', [\App\Http\Controllers\Admin\ClinicClosureController::class, 'destroy'])->name('settings.clinic.closures.destroy');
+    Route::post('/settings/clinic/closures/{id}/cancel-bookings', [\App\Http\Controllers\Admin\ClinicClosureController::class, 'cancelBookings'])->name('settings.clinic.closures.cancel-bookings');
     // Ganti password admin wajib kode verifikasi yang dikirim ke email akun.
     Route::post('/settings/password/otp', [App\Http\Controllers\Admin\AdminAuthController::class, 'sendPasswordOtp'])->middleware('throttle:admin-otp-send')->name('settings.password.otp');
     Route::post('/settings/password/otp/cancel', [App\Http\Controllers\Admin\AdminAuthController::class, 'cancelPasswordOtp'])->name('settings.password.otp.cancel');
     Route::post('/settings/password', [App\Http\Controllers\Admin\AdminAuthController::class, 'updatePassword'])->middleware('throttle:admin-password-verify')->name('settings.password');
+    // Daftar sesi & keluarkan perangkat lain (audit U-2).
+    Route::post('/settings/sessions/revoke-others', [App\Http\Controllers\Admin\AdminAuthController::class, 'revokeOtherSessions'])->name('settings.sessions.revoke-others');
     // PHASE 3 (F-02): notification templates are GLOBAL (AppSetting, no
     // clinic column) — any clinic admin could rewrite push copy for ALL
     // clinics. Restricted to super_admin like join-requests/clinics.
@@ -134,11 +214,39 @@ Route::middleware(['admin.auth'])->prefix('admin')->name('admin.')->group(functi
         Route::delete('/service-categories/{serviceCategory}', [App\Http\Controllers\Admin\ServiceCategoryController::class, 'destroy'])->name('service-categories.destroy');
     });
 
-    // Audit Logs
+    // Laporan bulanan terpadu: kunjungan, pendapatan, retensi, no-show.
+    Route::get('/reports/monthly', [\App\Http\Controllers\Admin\MonthlyReportController::class, 'index'])->name('reports.monthly');
+    Route::get('/reports/monthly/export', [\App\Http\Controllers\Admin\MonthlyReportController::class, 'export'])->name('reports.monthly.export');
+
+    // Lonceng notifikasi internal staf. Feed dipanggil JS tiap 30 detik.
+    Route::get('/notifications', [\App\Http\Controllers\Admin\NotificationCenterController::class, 'index'])->name('notifications.index');
+    Route::get('/notifications/feed', [\App\Http\Controllers\Admin\NotificationCenterController::class, 'feed'])->name('notifications.feed');
+    Route::post('/notifications/read-all', [\App\Http\Controllers\Admin\NotificationCenterController::class, 'markAll'])->name('notifications.read-all');
+    Route::post('/notifications/{id}/read', [\App\Http\Controllers\Admin\NotificationCenterController::class, 'markRead'])->whereNumber('id')->name('notifications.read');
+
+    // Audit Logs (filter tanggal/aksi/pengguna + ekspor CSV)
     Route::get('/audit-logs', [DashboardController::class, 'auditLogs'])->name('audit-logs');
+    Route::get('/audit-logs/export', [DashboardController::class, 'exportAuditLogs'])->name('audit-logs.export');
 
     // Users
     Route::resource('users', UserController::class);
+
+    // Staf klinik & kontrol akses. Hanya pemilik klinik (clinic_admin) yang
+    // boleh mengelola; super admin memakai halaman Klinik. Penjagaan peran ada
+    // di controller supaya pesannya jelas (403 tanpa konteks membingungkan).
+    Route::prefix('staff')->name('staff.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\StaffController::class, 'index'])->name('index');
+        Route::post('/', [\App\Http\Controllers\Admin\StaffController::class, 'store'])->middleware('throttle:admin-otp-send')->name('store');
+        Route::post('/invitations/{id}/resend', [\App\Http\Controllers\Admin\StaffController::class, 'resend'])->middleware('throttle:admin-otp-send')->name('resend');
+        Route::post('/invitations/{id}/cancel', [\App\Http\Controllers\Admin\StaffController::class, 'cancel'])->name('cancel');
+        Route::put('/{id}/role', [\App\Http\Controllers\Admin\StaffController::class, 'updateRole'])->name('role');
+        Route::post('/{id}/toggle', [\App\Http\Controllers\Admin\StaffController::class, 'toggle'])->name('toggle');
+        // Persetujuan permintaan gabung klinik oleh PEMILIK (audit P0-3).
+        Route::post('/join-requests/{id}/approve', [\App\Http\Controllers\Admin\StaffController::class, 'approveJoinRequest'])->name('join-requests.approve');
+        Route::post('/join-requests/{id}/reject', [\App\Http\Controllers\Admin\StaffController::class, 'rejectJoinRequest'])->name('join-requests.reject');
+        Route::post('/{id}/revoke-sessions', [\App\Http\Controllers\Admin\StaffController::class, 'revokeSessions'])->name('sessions.revoke');
+        Route::delete('/{id}', [\App\Http\Controllers\Admin\StaffController::class, 'destroy'])->name('destroy');
+    });
 
     // Antrian harian. Rute aksi didaftarkan sebelum resource agar tidak
     // tertangkap oleh pola /bookings/{id}.
@@ -169,8 +277,14 @@ Route::middleware(['admin.auth'])->prefix('admin')->name('admin.')->group(functi
 
     // Bookings
     Route::get('/schedule', [BookingController::class, 'schedule'])->name('bookings.schedule');
+    // Form janji temu staf. Didaftarkan sebelum /bookings/{id} agar "create"
+    // tidak dibaca sebagai id booking.
+    Route::get('/bookings/create', [BookingController::class, 'create'])->name('bookings.create');
+    Route::get('/bookings/slots', [BookingController::class, 'slots'])->name('bookings.slots');
+    Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store');
     Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');
     Route::get('/bookings/{id}', [BookingController::class, 'show'])->name('bookings.show');
+    Route::post('/bookings/{id}/reschedule', [BookingController::class, 'reschedule'])->name('bookings.reschedule');
     Route::post('/bookings/{id}/confirm', [BookingController::class, 'confirm'])->name('bookings.confirm');
     Route::post('/bookings/{id}/complete', [BookingController::class, 'complete'])->name('bookings.complete');
     Route::post('/bookings/{id}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
@@ -205,6 +319,10 @@ Route::middleware(['admin.auth'])->prefix('admin')->name('admin.')->group(functi
     Route::post('/medical-records/{id}/emergency/triage', [MedicalRecordController::class, 'emergencyTriage'])->name('medical-records.emergency.triage');
     Route::post('/medical-records/{id}/emergency/close', [MedicalRecordController::class, 'emergencyClose'])->name('medical-records.emergency.close');
     Route::delete('/medical-records/{id}', [MedicalRecordController::class, 'destroy'])->name('medical-records.destroy');
+
+    // Ulasan pengalaman klinik: dibaca dan dibalas pemilik klinik.
+    Route::get('/clinic-reviews', [\App\Http\Controllers\Admin\ClinicReviewController::class, 'index'])->name('clinic-reviews.index');
+    Route::post('/clinic-reviews/{id}/reply', [\App\Http\Controllers\Admin\ClinicReviewController::class, 'reply'])->name('clinic-reviews.reply');
 
     // Permintaan PDP (UU 27/2022): verifikasi, proses, selesai, atau tolak.
     Route::get('/privacy-requests', [PrivacyRequestController::class, 'index'])->name('privacy-requests.index');

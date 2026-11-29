@@ -71,6 +71,10 @@
     {{-- Tabel booking --}}
     <x-admin.panel :title="__('admin.bookings_title')" :subtitle="__('admin.bookings_desc')" flush>
         <x-slot:actions>
+            <a href="{{ route('admin.bookings.create') }}" class="admin-btn-primary !px-3 !py-1.5 !text-[11px]">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">add</span>
+                Buat janji temu
+            </a>
             <x-admin.badge :label="__('admin.total') . ' · ' . $bookings->total()" tone="slate" />
         </x-slot:actions>
 

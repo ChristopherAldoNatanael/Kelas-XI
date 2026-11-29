@@ -29,6 +29,32 @@ $triageTones = ['red' => 'rose', 'orange' => 'amber', 'yellow' => 'sky', 'green'
         </x-slot:actions>
     </x-admin.page-header>
 
+    {{-- Tautan aktivasi untuk pasien baru yang akunnya memakai email internal.
+         Staf bisa menyalin tautan ini ke WhatsApp pasien (audit P2-14). --}}
+    @if(session('activation_url'))
+        <div class="rounded-2xl border border-sky-200 bg-sky-50/70 p-4 dark:border-sky-900/60 dark:bg-sky-950/30">
+            <div class="flex items-start gap-3">
+                <span class="material-symbols-outlined mt-0.5 text-[20px] text-sky-600 dark:text-sky-400" aria-hidden="true">person_add</span>
+                <div class="min-w-0 flex-1">
+                    <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                        Akun aplikasi untuk {{ session('activation_owner') }} belum aktif
+                    </p>
+                    <p class="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-300">
+                        Kirim tautan berikut ke pasien agar ia bisa memakai email aslinya dan membuka riwayat kunjungan di aplikasi. Tautan berlaku 14 hari dan sekali pakai.
+                    </p>
+                    <div class="mt-2 flex items-center gap-2">
+                        <input type="text" readonly value="{{ session('activation_url') }}"
+                               id="activation-url"
+                               class="admin-input !py-2 font-mono !text-[11px]">
+                        <button type="button"
+                                onclick="navigator.clipboard.writeText(document.getElementById('activation-url').value);this.textContent='Tersalin'"
+                                class="admin-btn-secondary flex-shrink-0 !px-3 !py-2 !text-[11px]">Salin</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endif
+
     @if(session('success'))
         <div class="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-200">{{ session('success') }}</div>
     @endif
@@ -159,8 +185,20 @@ $triageTones = ['red' => 'rose', 'orange' => 'amber', 'yellow' => 'sky', 'green'
                     </div>
 
                     <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                        <div class="sm:col-span-3">
+                            <label for="walkin-service" class="admin-label">Layanan</label>
+                            <select id="walkin-service" name="service_id" class="admin-input">
+                                <option value="">Belum ditentukan</option>
+                                @foreach(($services ?? collect()) as $serviceOption)
+                                    <option value="{{ $serviceOption->id }}" data-price="{{ (float) $serviceOption->price }}" @selected((string) old('service_id') === (string) $serviceOption->id)>
+                                        {{ $serviceOption->name }} — Rp {{ number_format((float) $serviceOption->price, 0, ',', '.') }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <p class="admin-hint">Memilih layanan mengisi tarif otomatis dan membuat pendapatan bisa dihitung per layanan.</p>
+                        </div>
                         <label class="inline-flex items-center gap-2 text-sm">
-                            <input type="checkbox" name="needs_payment" value="1" @checked(old('needs_payment'))>
+                            <input type="checkbox" name="needs_payment" id="walkin-needs-payment" value="1" @checked(old('needs_payment'))>
                             Perlu pembayaran
                         </label>
                         <div class="sm:col-span-2">
@@ -168,6 +206,24 @@ $triageTones = ['red' => 'rose', 'orange' => 'amber', 'yellow' => 'sky', 'green'
                             <input id="amount" type="number" min="0" step="1000" name="amount" value="{{ old('amount') }}" class="admin-input" placeholder="0">
                         </div>
                     </div>
+
+                    <script>
+                        (function () {
+                            const service = document.getElementById('walkin-service');
+                            const amount = document.getElementById('amount');
+                            const needsPayment = document.getElementById('walkin-needs-payment');
+
+                            if (!service || !amount) return;
+
+                            service.addEventListener('change', function () {
+                                const price = service.options[service.selectedIndex]?.dataset.price;
+                                if (price) {
+                                    amount.value = price;
+                                    if (needsPayment) needsPayment.checked = true;
+                                }
+                            });
+                        })();
+                    </script>
 
                     <button type="submit" class="admin-btn-primary w-full">
                         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>

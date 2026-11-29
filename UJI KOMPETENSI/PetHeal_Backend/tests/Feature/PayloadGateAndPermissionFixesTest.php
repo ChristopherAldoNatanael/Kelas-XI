@@ -262,7 +262,9 @@ class PayloadGateAndPermissionFixesTest extends TestCase
         Cache::put($paymentKey, ['total' => 2], 300);
 
         $this->actingAs($this->clinicAdmin)
-            ->delete('/admin/medical-records/' . $record->id)
+            ->delete('/admin/medical-records/' . $record->id, [
+                'void_reason' => 'Salah input data pemeriksaan',
+            ])
             ->assertRedirect(route('admin.medical-records.index'));
 
         $this->assertFalse(Cache::has($dashboardKey));

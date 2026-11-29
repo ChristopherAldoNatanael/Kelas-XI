@@ -61,7 +61,9 @@ class PublicClinicController extends Controller
         $serviceSearch = $request->input('service');
         $limit    = min(max((int) $request->query('limit', 100), 1), 100);
 
-        $query = Clinic::active();
+        // Katalog publik hanya menampilkan klinik yang sudah ditayangkan
+        // pemiliknya (is_published) dan tidak disuspend super admin.
+        $query = Clinic::published();
 
         // Search by name, address, or service name
         if ($search) {

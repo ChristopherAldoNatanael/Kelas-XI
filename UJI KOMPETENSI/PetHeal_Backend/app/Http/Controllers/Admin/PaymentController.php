@@ -248,7 +248,12 @@ class PaymentController extends Controller
             ->orderBy('payment_method')
             ->pluck('payment_method');
 
-        return view('admin.payments.index', compact('payments', 'stats', 'paymentMethods'));
+        // Status pembayaran online ditampilkan di halaman ini, bukan hanya di
+        // halaman pengaturan. Tanpa ini pemilik klinik baru tahu setelah pasien
+        // gagal membayar DP (audit P1-12).
+        $readiness = app(\App\Services\ClinicReadinessService::class)->forClinic(currentClinic());
+
+        return view('admin.payments.index', compact('payments', 'stats', 'paymentMethods', 'readiness'));
     }
 
     private function hasActiveFilters(Request $request): bool

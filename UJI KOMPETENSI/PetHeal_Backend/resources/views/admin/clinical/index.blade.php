@@ -44,6 +44,23 @@ $formatBytes = static fn ($bytes) => $bytes ? number_format(((int) $bytes) / 102
         @endforeach
     </div>
 
+    {{-- Satu baris konteks per tab: pemilik non-dokter tidak perlu menebak
+         kapan memakai Laboratorium vs Rawat Inap vs Rujukan (audit K-5). --}}
+    @php
+        $clinicalTabHelp = [
+            'lab' => 'Order pemeriksaan penunjang (darah, urin, rontgen) beserta spesimen dan hasilnya.',
+            'inpatient' => 'Pasien yang dirawat menginap: lokasi kandang, kondisi harian, dan pemulangan.',
+            'referral' => 'Rujukan ke klinik/rumah sakit lain ketika kasus butuh fasilitas berbeda.',
+            'disease' => 'Penyakit menular yang wajib dilaporkan beserta tenggat pelaporannya.',
+            'templates' => 'Template catatan klinis dan formulir persetujuan yang dipakai berulang.',
+            'exports' => 'Berkas rekam medis yang pernah diekspor, lengkap dengan tanda tangan unduhan.',
+            'welfare' => 'Penilaian kesejahteraan hewan (nyeri, kebersihan, perilaku) saat dirawat.',
+        ];
+    @endphp
+    <p id="clinical-tab-help" class="text-xs leading-5 text-slate-500 dark:text-slate-400">
+        {{ $clinicalTabHelp['lab'] }}
+    </p>
+
     <section id="clinical-panel-lab" role="tabpanel" aria-labelledby="clinical-tab-lab" tabindex="0" data-clinical-panel="lab" class="space-y-4">
         <x-admin.panel title="Order laboratorium" subtitle="Status order, spesimen, dan hasil" flush>
             <x-slot:actions><x-admin.badge :label="'Total · ' . $labOrders->count()" tone="slate" /></x-slot:actions>
@@ -369,6 +386,8 @@ $formatBytes = static fn ($bytes) => $bytes ? number_format(((int) $bytes) / 102
 (function () {
     const tabs = Array.from(document.querySelectorAll('[data-clinical-tab]'));
     const panels = Array.from(document.querySelectorAll('[data-clinical-panel]'));
+    const tabHelp = document.getElementById('clinical-tab-help');
+    const helpText = @json($clinicalTabHelp);
 
     function activate(key, focus = false) {
         tabs.forEach((tab) => {
@@ -384,6 +403,7 @@ $formatBytes = static fn ($bytes) => $bytes ? number_format(((int) $bytes) / 102
             panel.classList.toggle('hidden', panel.dataset.clinicalPanel !== key);
         });
         if (history.replaceState) history.replaceState(null, '', '#' + key);
+        if (tabHelp && helpText[key]) tabHelp.textContent = helpText[key];
     }
 
     tabs.forEach((tab, index) => {

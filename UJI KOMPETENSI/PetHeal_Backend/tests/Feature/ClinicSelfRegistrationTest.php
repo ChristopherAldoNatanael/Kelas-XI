@@ -274,7 +274,35 @@ class ClinicSelfRegistrationTest extends TestCase
             return $mail->clinicName === $clinic->name;
         });
 
-        // Klinik yang disetujui langsung terlihat oleh aplikasi Android.
+        // Klinik baru TIDAK langsung tayang: pemilik harus menyelesaikan
+        // persiapan lalu menekan "Tayangkan" (audit P1-5). Setelah itu baru
+        // muncul di katalog aplikasi.
+        $this->assertFalse((bool) $clinic->fresh()->is_published);
+
+        $this->getJson('/api/public/clinics')
+            ->assertOk()
+            ->assertJsonMissing(['slug' => $clinic->slug]);
+
+        // Syarat publikasi: jam buka, minimal satu dokter, minimal satu layanan.
+        $clinic->update(['opening_time' => '08:00', 'closing_time' => '17:00']);
+        \App\Models\Doctor::create([
+            'clinic_id' => $clinic->id,
+            'name' => 'drh. Baru',
+            'specialization' => 'Umum',
+            'available_days' => ['monday'],
+            'start_time' => '09:00',
+            'end_time' => '12:00',
+            'is_active' => true,
+        ]);
+        \App\Models\Service::create([
+            'clinic_id' => $clinic->id,
+            'name' => 'Konsultasi',
+            'price' => 100000,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.settings.clinic.publish'));
+
         $this->getJson('/api/public/clinics')
             ->assertOk()
             ->assertJsonFragment(['slug' => $clinic->slug, 'name' => $clinic->name]);
@@ -369,9 +397,9 @@ class ClinicSelfRegistrationTest extends TestCase
             ->assertSee($request->requested_clinic_name, false);
     }
 
-    // ---------- alur lama tidak berubah ----------
+    // ---------- gabung klinik: pemilik yang menyetujui (audit P0-3) ----------
 
-    public function test_legacy_join_flow_still_creates_join_request_for_existing_clinic(): void
+    public function test_join_flow_requires_owner_consent_before_access_is_granted(): void
     {
         Mail::fake();
 
@@ -380,6 +408,14 @@ class ClinicSelfRegistrationTest extends TestCase
             'slug' => 'klinik-existing-' . $this->suffix,
             'address' => 'Jl. Existing',
             'is_active' => true,
+        ]);
+
+        $owner = User::create([
+            'name' => 'Pemilik Existing',
+            'email' => 'owner-existing-' . $this->suffix . '@petheal.test',
+            'password' => Hash::make('password123'),
+            'role' => 'clinic_admin',
+            'clinic_id' => $clinic->id,
         ]);
 
         $payload = [
@@ -401,16 +437,26 @@ class ClinicSelfRegistrationTest extends TestCase
         $this->assertSame($clinic->id, $request->clinic_id);
         $this->assertNull($request->requested_clinic_slug);
 
+        // Super admin tidak boleh memberi akses tanpa persetujuan pemilik.
         $this->actingAs($this->superAdmin)
             ->post('/admin/join-requests/' . $request->id . '/approve')
+            ->assertSessionHasErrors('email');
+
+        $this->assertNull(User::where('email', $payload['email'])->first());
+
+        // Pemilik menyetujui dari menu Staf & Akses.
+        $this->actingAs($owner)
+            ->post(route('admin.staff.join-requests.approve', $request->id))
             ->assertRedirect();
 
-        $admin = User::where('email', $payload['email'])->firstOrFail();
-        $this->assertSame('clinic_admin', $admin->role);
-        $this->assertSame($clinic->id, $admin->clinic_id);
+        $staff = User::where('email', $payload['email'])->firstOrFail();
+        $this->assertSame('admin', $staff->role);
+        $this->assertSame($clinic->id, $staff->clinic_id);
+        $this->assertSame('approved', $request->fresh()->status);
+        $this->assertNotNull($request->fresh()->owner_approved_at);
 
-        // Tidak ada klinik tambahan dan email khusus klinik baru tidak dikirim.
+        // Tidak ada klinik tambahan.
         $this->assertSame(1, Clinic::where('id', $clinic->id)->count());
-        Mail::assertNotSent(ClinicRegistrationApprovedMail::class);
+        Mail::assertSent(ClinicRegistrationApprovedMail::class);
     }
 }

@@ -154,6 +154,42 @@
     </div>
 </x-admin.panel>
 
+{{-- Sesi aktif. Akun klinik memegang data medis, sehingga pemilik perlu bisa
+     melihat dari perangkat mana saja akun dipakai dan mengeluarkan yang asing
+     (audit U-2). Hanya tersedia bila session driver = database. --}}
+@if(($sessions ?? collect())->isNotEmpty())
+    <x-admin.panel title="Sesi aktif" subtitle="Perangkat yang sedang masuk ke akun ini. Cabut sesi yang tidak Anda kenali.">
+        <x-slot:actions>
+            <form method="POST" action="{{ route('admin.settings.sessions.revoke-others') }}">
+                @csrf
+                <button type="submit" class="admin-btn-secondary"
+                        onclick="return confirm('Keluarkan semua perangkat lain? Anda tetap masuk di perangkat ini.')">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+                    Keluarkan perangkat lain
+                </button>
+            </form>
+        </x-slot:actions>
+
+        <ul class="divide-y divide-slate-100/70 dark:divide-slate-800/70">
+            @foreach($sessions as $session)
+                <li class="flex flex-wrap items-center justify-between gap-2 py-3">
+                    <div class="min-w-0">
+                        <p class="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                            {{ \Illuminate\Support\Str::limit($session->user_agent ?: 'Perangkat tidak dikenal', 70) }}
+                            @if($session->is_current)
+                                <x-admin.badge label="Perangkat ini" tone="primary" dot />
+                            @endif
+                        </p>
+                        <p class="mt-0.5 text-[11px] text-slate-500">
+                            {{ $session->ip_address ?: 'IP tidak tercatat' }} · terakhir aktif {{ \Carbon\Carbon::createFromTimestamp($session->last_activity)->diffForHumans() }}
+                        </p>
+                    </div>
+                </li>
+            @endforeach
+        </ul>
+    </x-admin.panel>
+@endif
+
 @if($passwordOtp)
 <script>
     (function () {

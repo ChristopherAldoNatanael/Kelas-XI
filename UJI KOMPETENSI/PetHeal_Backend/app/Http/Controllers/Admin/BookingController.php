@@ -104,6 +104,9 @@ class BookingController extends Controller
         $doctors = Doctor::query()
             ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
             ->when(!empty($validated['doctor_id']), fn ($q) => $q->whereKey($validated['doctor_id']))
+            // Preload klinik: effectiveSchedule() membaca jam operasional dan
+            // libur klinik untuk setiap dokter di papan jadwal.
+            ->with('clinic')
             ->orderByDesc('is_active')
             ->orderBy('name')
             ->get();
@@ -169,6 +172,267 @@ class BookingController extends Controller
             'effectiveSchedules',
             'bookingsNeedingReview'
         ));
+    }
+
+    /**
+     * Form "Buat janji temu" untuk resepsionis.
+     *
+     * Sebelumnya panel admin hanya punya walk-in yang selalu "hari ini, jam
+     * sekarang"; booking lewat telepon tidak bisa dijadwalkan (audit P0-5).
+     * Form ini memakai DoctorScheduleService yang sama dengan aplikasi, jadi
+     * slot yang ditawarkan tidak mungkin berbeda dari slot pasien.
+     */
+    public function create(Request $request)
+    {
+        $clinicId = currentClinicId();
+
+        if (!$clinicId) {
+            return redirect()->route('admin.dashboard')->with('error', 'Pilih klinik terlebih dahulu.');
+        }
+
+        $doctors = Doctor::query()
+            ->where('clinic_id', $clinicId)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'specialization', 'start_time', 'end_time']);
+
+        $services = \App\Models\Service::query()
+            ->where('clinic_id', $clinicId)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'price']);
+
+        return view('admin.bookings.create', [
+            'doctors' => $doctors,
+            'services' => $services,
+            'selectedDoctorId' => $request->integer('doctor_id') ?: null,
+            'selectedDate' => $request->query('date') ?: now()->toDateString(),
+            'preselectedOwner' => $request->integer('owner_id')
+                ? \App\Models\User::with('pets:id,user_id,name,species')
+                    ->where('role', 'user')
+                    ->find($request->integer('owner_id'))
+                : null,
+            'preselectedPetId' => $request->integer('pet_id') ?: null,
+        ]);
+    }
+
+    /** Slot tersedia untuk form booking admin (JSON). */
+    public function slots(Request $request)
+    {
+        $validated = $request->validate([
+            'doctor_id' => 'required|integer',
+            'date' => 'required|date',
+        ]);
+
+        $clinicId = currentClinicId();
+
+        $doctor = Doctor::query()
+            ->where('clinic_id', $clinicId)
+            ->where('is_active', true)
+            ->with('clinic')
+            ->find($validated['doctor_id']);
+
+        if (!$doctor) {
+            return response()->json(['success' => false, 'message' => 'Dokter tidak ditemukan di klinik ini.'], 404);
+        }
+
+        $schedule = $this->schedule->effectiveSchedule($doctor, $validated['date']);
+
+        return response()->json([
+            'success' => true,
+            'schedule' => $schedule,
+            'slots' => $this->schedule->slotsFor($doctor, $validated['date'], $schedule),
+        ]);
+    }
+
+    /** Simpan janji temu yang dibuat staf klinik. */
+    public function store(Request $request)
+    {
+        $clinicId = currentClinicId();
+
+        if (!$clinicId) {
+            return redirect()->route('admin.dashboard')->with('error', 'Pilih klinik terlebih dahulu.');
+        }
+
+        $validated = $request->validate([
+            'user_id' => 'required|integer|exists:users,id',
+            'pet_id' => 'required|integer|exists:pets,id',
+            'doctor_id' => 'required|integer',
+            'service_id' => 'nullable|integer',
+            'booking_date' => 'required|date|after_or_equal:today',
+            'booking_time' => 'required|date_format:H:i',
+            'notes' => 'nullable|string|max:1000',
+            'confirm_now' => 'nullable|boolean',
+        ]);
+
+        $owner = \App\Models\User::query()
+            ->where('role', 'user')
+            ->find($validated['user_id']);
+
+        $pet = \App\Models\Pet::query()
+            ->where('user_id', $validated['user_id'])
+            ->find($validated['pet_id']);
+
+        if (!$owner || !$pet) {
+            return back()->withInput()->with('error', 'Hewan yang dipilih bukan milik pemilik tersebut.');
+        }
+
+        $doctor = Doctor::query()
+            ->where('clinic_id', $clinicId)
+            ->where('is_active', true)
+            ->find($validated['doctor_id']);
+
+        if (!$doctor) {
+            return back()->withInput()->with('error', 'Dokter yang dipilih tidak aktif di klinik ini.');
+        }
+
+        $service = null;
+        if (!empty($validated['service_id'])) {
+            $service = \App\Models\Service::query()
+                ->where('clinic_id', $clinicId)
+                ->where('is_active', true)
+                ->find($validated['service_id']);
+
+            if (!$service) {
+                return back()->withInput()->with('error', 'Layanan yang dipilih tidak aktif di klinik ini.');
+            }
+        }
+
+        $clinic = currentClinic();
+        $closure = $clinic?->closureOn($validated['booking_date']);
+        if ($closure) {
+            return back()->withInput()->with('error', 'Klinik tutup pada tanggal tersebut (' . $closure->reason . '). Pilih tanggal lain.');
+        }
+
+        if ($message = $this->schedule->validateSlot($doctor, $validated['booking_date'], $validated['booking_time'])) {
+            return back()->withInput()->with('error', $message);
+        }
+
+        $duplicate = Booking::query()
+            ->where('clinic_id', $clinicId)
+            ->where('doctor_id', $doctor->id)
+            ->whereDate('booking_date', $validated['booking_date'])
+            ->whereTime('booking_time', $validated['booking_time'] . ':00')
+            ->whereIn('status', ['pending', 'confirmed'])
+            ->exists();
+
+        if ($duplicate) {
+            return back()->withInput()->with('error', 'Slot ini sudah terisi booking lain. Pilih jam yang berbeda.');
+        }
+
+        $status = $request->boolean('confirm_now') ? 'confirmed' : 'pending';
+        $total = (float) ($service->price ?? 0);
+
+        $booking = Booking::create([
+            'user_id' => $owner->id,
+            'created_by_user_id' => auth()->id(),
+            'pet_id' => $pet->id,
+            'doctor_id' => $doctor->id,
+            'service_id' => $service?->id,
+            'booking_date' => $validated['booking_date'],
+            'booking_time' => $validated['booking_time'],
+            'status' => $status,
+            'notes' => $validated['notes'] ?? null,
+            'total_amount' => $total,
+            'paid_amount' => 0,
+            'remaining_amount' => $total,
+            'payment_status' => 'unpaid',
+            'payment_type' => 'full',
+            'clinic_id' => $clinicId,
+            'confirmed_at' => $status === 'confirmed' ? now() : null,
+        ]);
+
+        AuditLog::log(
+            'booking.create',
+            "Booking #{$booking->id} dibuat dari panel untuk {$pet->name} ({$owner->name}) dengan {$doctor->name} pada {$validated['booking_date']} {$validated['booking_time']}.",
+            $booking
+        );
+
+        return redirect()->route('admin.bookings.show', $booking->id)
+            ->with('success', 'Janji temu dibuat. ' . ($status === 'confirmed' ? 'Status sudah dikonfirmasi.' : 'Status masih menunggu konfirmasi.'));
+    }
+
+    /**
+     * Pindahkan jadwal booking tanpa membatalkannya.
+     *
+     * Sebelumnya satu-satunya jalan adalah batal + booking ulang, sehingga
+     * riwayat kunjungan terpecah menjadi dua baris (audit P1-8).
+     */
+    public function reschedule(Request $request, $id)
+    {
+        $clinicId = currentClinicId();
+
+        $validated = $request->validate([
+            'booking_date' => 'required|date|after_or_equal:today',
+            'booking_time' => 'required|date_format:H:i',
+            'reason' => 'nullable|string|max:255',
+        ]);
+
+        $booking = Booking::with(['doctor', 'pet'])
+            ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
+            ->findOrFail($id);
+
+        if (!in_array($booking->status, ['pending', 'confirmed'], true)) {
+            return back()->with('error', 'Hanya booking yang belum selesai bisa dipindahkan.');
+        }
+
+        if (!$booking->doctor) {
+            return back()->with('error', 'Booking ini tidak punya dokter, jadi jadwal tidak bisa dipindahkan.');
+        }
+
+        $closure = currentClinic()?->closureOn($validated['booking_date']);
+        if ($closure) {
+            return back()->with('error', 'Klinik tutup pada tanggal tersebut (' . $closure->reason . ').');
+        }
+
+        if ($message = $this->schedule->validateSlot($booking->doctor, $validated['booking_date'], $validated['booking_time'])) {
+            return back()->with('error', $message);
+        }
+
+        $duplicate = Booking::query()
+            ->where('clinic_id', $booking->clinic_id)
+            ->where('doctor_id', $booking->doctor_id)
+            ->whereDate('booking_date', $validated['booking_date'])
+            ->whereTime('booking_time', $validated['booking_time'] . ':00')
+            ->whereIn('status', ['pending', 'confirmed'])
+            ->whereKeyNot($booking->id)
+            ->exists();
+
+        if ($duplicate) {
+            return back()->with('error', 'Slot tujuan sudah terisi. Pilih jam lain.');
+        }
+
+        $before = $booking->booking_date . ' ' . $booking->booking_time;
+
+        $booking->update([
+            'booking_date' => $validated['booking_date'],
+            'booking_time' => $validated['booking_time'],
+            // Antrian lama tidak berlaku lagi pada tanggal baru.
+            'queue_number' => null,
+            'queue_date' => null,
+            'queue_status' => 'waiting',
+            'checked_in_at' => null,
+            'called_at' => null,
+            'queue_finished_at' => null,
+        ]);
+
+        AuditLog::log(
+            'booking.reschedule',
+            "Booking #{$booking->id} dipindahkan dari {$before} ke {$validated['booking_date']} {$validated['booking_time']}."
+                . (!empty($validated['reason']) ? " Alasan: {$validated['reason']}" : ''),
+            $booking
+        );
+
+        $this->fcmService->sendToUser(
+            (int) $booking->user_id,
+            'Jadwal kunjungan diubah',
+            'Booking #' . $booking->id . ' (' . ($booking->pet?->name ?? 'hewan Anda') . ') dipindahkan ke '
+                . \Carbon\Carbon::parse($validated['booking_date'])->translatedFormat('d F Y') . ' pukul '
+                . $validated['booking_time'] . '. Hubungi klinik bila waktu ini tidak cocok.',
+            ['type' => 'booking', 'booking_id' => (string) $booking->id, 'clinic_id' => (string) $booking->clinic_id]
+        );
+
+        return back()->with('success', 'Jadwal dipindahkan ke ' . $validated['booking_date'] . ' pukul ' . $validated['booking_time'] . '.');
     }
 
     /**
@@ -280,14 +544,26 @@ class BookingController extends Controller
         // di luar transaksi supaya pengguna mendapat pesan yang bisa
         // ditindaklanjuti, bukan halaman error 500.
         $blockedByUnpaid = null;
+        $blockedByNoRecord = null;
 
         // PHASE 3 (C-01): see confirm().
-        $booking = \Illuminate\Support\Facades\DB::transaction(function () use ($id, $clinicId, $request, &$blockedByUnpaid) {
+        $booking = \Illuminate\Support\Facades\DB::transaction(function () use ($id, $clinicId, $request, &$blockedByUnpaid, &$blockedByNoRecord) {
             $query = Booking::with(['pet'])->whereIn('status', ['pending', 'confirmed'])->where('id', $id);
             if ($clinicId) {
                 $query->where('clinic_id', $clinicId);
             }
             $booking = $query->lockForUpdate()->firstOrFail();
+
+            // Kunjungan yang selesai tanpa rekam medis kehilangan justru data
+            // yang menjadi alasan klinik memakai sistem ini (audit P1-9).
+            // Walk-in tanpa layanan tetap boleh, tetapi harus lewat konfirmasi
+            // sadar yang tercatat di audit log.
+            $hasRecord = $booking->medicalRecord()->exists();
+            if (! $hasRecord && ! $request->boolean('confirm_no_record')) {
+                $blockedByNoRecord = $booking;
+
+                return null;
+            }
 
             // Aturan sama dengan Pet Shop (ProductOrderService::complete):
             // transaksi yang belum lunas tidak boleh ditutup tanpa tindakan
@@ -308,6 +584,10 @@ class BookingController extends Controller
             return $booking;
         });
 
+        if ($blockedByNoRecord) {
+            return redirect()->back()->with('error', 'Kunjungan ini belum punya rekam medis. Buat rekam medis terlebih dahulu, atau centang "Selesaikan tanpa rekam medis" bila memang tidak ada tindakan yang dicatat.');
+        }
+
         if ($blockedByUnpaid) {
             return redirect()->back()->with('error', __('admin.complete_unpaid_blocked', [
                 'id' => $blockedByUnpaid->id,
@@ -326,7 +606,7 @@ class BookingController extends Controller
             $booking->clinic_id
         );
 
-        AuditLog::log('booking.complete', "Completed booking #{$id} for {$booking->pet->name}", $booking);
+        AuditLog::log('booking.complete', "Completed booking #{$id} for {$booking->pet->name}" . ($request->boolean('confirm_no_record') && !$booking->medicalRecord()->exists() ? ' (tanpa rekam medis, disetujui admin)' : ''), $booking);
 
         return redirect()->back()->with(
             $sent ? 'success' : 'warning',

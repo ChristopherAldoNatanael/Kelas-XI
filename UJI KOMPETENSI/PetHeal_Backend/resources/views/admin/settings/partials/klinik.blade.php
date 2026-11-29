@@ -185,6 +185,139 @@
     </div>
 </x-admin.panel>
 
+{{-- Publikasi: keputusan pemilik, bukan keputusan super admin. Klinik baru
+     tidak muncul di katalog publik sampai ditayangkan agar pasien tidak
+     menemukan katalog kosong (audit P1-5). --}}
+<section id="publikasi-klinik" class="rounded-2xl border border-slate-200/70 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="min-w-0">
+            <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Publikasi klinik</p>
+            <h3 class="mt-1 flex flex-wrap items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                Status di aplikasi pasien
+                @if($clinic->is_published)
+                    <x-admin.badge label="Tayang" tone="primary" dot />
+                @else
+                    <x-admin.badge label="Belum tayang" tone="slate" dot />
+                @endif
+            </h3>
+            <p class="mt-1 max-w-2xl text-xs leading-5 text-slate-500 dark:text-slate-400">
+                @if($clinic->is_published)
+                    Pasien bisa menemukan klinik ini di aplikasi. Menyembunyikan klinik tidak membatalkan booking yang sudah masuk.
+                @else
+                    Klinik belum muncul di pencarian pasien. Tayangkan setelah dokter, layanan, dan jam buka terisi.
+                @endif
+            </p>
+        </div>
+
+        <form method="POST" action="{{ route('admin.settings.clinic.publish') }}" class="flex-shrink-0">
+            @csrf
+            @if($clinic->is_published)
+                <button type="submit" class="admin-btn-secondary"
+                        onclick="return confirm('Sembunyikan klinik dari aplikasi? Booking yang sudah ada tetap berjalan.')">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility_off</span>
+                    Sembunyikan
+                </button>
+            @else
+                <button type="submit" class="admin-btn-primary">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">rocket_launch</span>
+                    Tayangkan klinik
+                </button>
+            @endif
+        </form>
+    </div>
+
+    <ul class="mt-4 grid gap-2 text-[11px] leading-5 text-slate-600 sm:grid-cols-3 dark:text-slate-300">
+        <li class="flex items-start gap-2 rounded-xl border border-slate-100 p-3 dark:border-slate-800">
+            <span class="material-symbols-outlined text-[16px] text-emerald-600" aria-hidden="true">check_circle</span>
+            Minimal satu dokter aktif
+        </li>
+        <li class="flex items-start gap-2 rounded-xl border border-slate-100 p-3 dark:border-slate-800">
+            <span class="material-symbols-outlined text-[16px] text-emerald-600" aria-hidden="true">check_circle</span>
+            Minimal satu layanan aktif
+        </li>
+        <li class="flex items-start gap-2 rounded-xl border border-slate-100 p-3 dark:border-slate-800">
+            <span class="material-symbols-outlined text-[16px] text-emerald-600" aria-hidden="true">check_circle</span>
+            Jam buka dan jam tutup terisi
+        </li>
+    </ul>
+</section>
+
+{{-- Libur / tutup sementara. Satu data untuk seluruh dokter, sehingga booking
+     baru otomatis ditolak dan admin bisa menindaklanjuti yang sudah masuk
+     (audit P1-7). --}}
+<section id="libur-klinik" class="rounded-2xl border border-slate-200/70 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+    <div class="flex flex-col gap-1">
+        <p class="text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Libur klinik</p>
+        <h3 class="text-sm font-bold text-slate-900 dark:text-white">Tutup sementara</h3>
+        <p class="max-w-2xl text-xs leading-5 text-slate-500 dark:text-slate-400">
+            Dipakai untuk libur nasional, renovasi, atau cuti bersama. Selama rentang ini semua dokter dianggap tidak praktik dan slot baru tidak ditawarkan ke pasien.
+        </p>
+    </div>
+
+    @if(($closureConflicts ?? 0) > 0)
+        <div class="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-[11px] leading-5 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">warning</span>
+            <span>Ada <strong>{{ $closureConflicts }}</strong> booking pada rentang libur yang masih aktif. Buka salah satu libur di bawah untuk membatalkannya sekaligus.</span>
+        </div>
+    @endif
+
+    <form method="POST" action="{{ route('admin.settings.clinic.closures.store') }}" class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+        @csrf
+        <div>
+            <label for="closure-start" class="admin-label">Mulai</label>
+            <input id="closure-start" type="date" name="start_date" required min="{{ now()->toDateString() }}" value="{{ old('start_date') }}" class="admin-input">
+        </div>
+        <div>
+            <label for="closure-end" class="admin-label">Selesai</label>
+            <input id="closure-end" type="date" name="end_date" required min="{{ now()->toDateString() }}" value="{{ old('end_date') }}" class="admin-input">
+        </div>
+        <div class="sm:col-span-2">
+            <label for="closure-reason" class="admin-label">Alasan</label>
+            <input id="closure-reason" type="text" name="reason" required maxlength="200" value="{{ old('reason') }}" class="admin-input" placeholder="Contoh: Libur Idul Fitri / renovasi ruang operasi">
+        </div>
+        <button type="submit" class="admin-btn-primary justify-center lg:col-span-3 lg:w-max">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">event_busy</span>
+            Tutup klinik pada rentang ini
+        </button>
+    </form>
+
+    @if(($closures ?? collect())->isNotEmpty())
+        <ul class="mt-4 divide-y divide-slate-100/70 rounded-xl border border-slate-200/70 dark:divide-slate-800/70 dark:border-slate-800">
+            @foreach($closures as $closure)
+                <li class="flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold text-slate-800 dark:text-slate-100">
+                            {{ $closure->start_date->translatedFormat('d M Y') }}
+                            @if($closure->end_date->ne($closure->start_date))
+                                &ndash; {{ $closure->end_date->translatedFormat('d M Y') }}
+                            @endif
+                        </p>
+                        <p class="text-[11px] text-slate-500">{{ $closure->reason }}</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <form method="POST" action="{{ route('admin.settings.clinic.closures.cancel-bookings', $closure->id) }}">
+                            @csrf
+                            <button type="submit" class="admin-btn-secondary !px-2.5 !py-1.5 !text-[11px]"
+                                    onclick="return confirm('Batalkan semua booking aktif pada rentang libur ini dan beri tahu pemiliknya?')">
+                                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">event_busy</span>
+                                Batalkan booking
+                            </button>
+                        </form>
+                        <form method="POST" action="{{ route('admin.settings.clinic.closures.destroy', $closure->id) }}">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="admin-btn-danger !px-2.5 !py-1.5 !text-[11px]"
+                                    onclick="return confirm('Batalkan libur ini? Slot akan kembali sesuai jadwal normal.')">
+                                Hapus
+                            </button>
+                        </form>
+                    </div>
+                </li>
+            @endforeach
+        </ul>
+    @endif
+</section>
+
 <script>
     (function () {
         const nameInput = document.getElementById('clinic_name');

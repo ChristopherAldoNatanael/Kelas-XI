@@ -33,6 +33,8 @@ class User extends Authenticatable
         'photo',
         'clinic_id',
         'email_verified_at',
+        'disabled_at',
+        'last_login_at',
     ];
 
     /**
@@ -55,7 +57,24 @@ class User extends Authenticatable
         return [
             // Diisi saat pendaftaran email lolos verifikasi kode OTP.
             'email_verified_at' => 'datetime',
+            // Staf yang dinonaktifkan tetap ada (riwayat audit utuh) tetapi
+            // tidak bisa login dan sesinya ditolak middleware AdminAuth.
+            'disabled_at' => 'datetime',
+            'last_login_at' => 'datetime',
         ];
+    }
+
+    /** Staf nonaktif harus ditolak di setiap titik masuk. */
+    public function isDisabled(): bool
+    {
+        return $this->disabled_at !== null;
+    }
+
+    public function scopeActiveStaff($query)
+    {
+        return $query
+            ->whereIn('role', ['super_admin', 'clinic_admin', 'admin'])
+            ->whereNull('disabled_at');
     }
 
     /**

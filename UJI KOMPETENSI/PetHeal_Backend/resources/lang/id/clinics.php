@@ -194,4 +194,8 @@ return [
     'category_services_page' => 'Layanan berkategori ini',
     'category_icon_hint' => 'Nama ikon Material Symbols, contoh: vaccines, medical_services.',
     'category_active' => 'Aktif',
+
+    'join_type_new' => 'klinik baru',
+    'join_type_join' => 'gabung klinik yang sudah ada',
+
 ];

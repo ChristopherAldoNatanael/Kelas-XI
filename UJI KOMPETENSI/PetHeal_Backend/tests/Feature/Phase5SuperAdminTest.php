@@ -239,13 +239,20 @@ class Phase5SuperAdminTest extends TestCase
         $this->actingAs($this->superAdmin)->get('/admin/join-requests')->assertOk()
             ->assertSee($email, false);
 
+        // Tanpa persetujuan pemilik, super admin tidak boleh memberi akses.
         $this->actingAs($this->superAdmin)
             ->post('/admin/join-requests/' . $req->id . '/approve')
+            ->assertSessionHasErrors('email');
+        $this->assertEquals('pending', $req->fresh()->status);
+
+        // Pemilik klinik memberi persetujuan (akun dibuat sebagai staf operasional).
+        $this->actingAs($this->adminA)
+            ->post(route('admin.staff.join-requests.approve', $req->id))
             ->assertRedirect();
         $this->assertEquals('approved', $req->fresh()->status);
 
         $user = User::where('email', $email)->firstOrFail();
-        $this->assertEquals('clinic_admin', $user->role);
+        $this->assertEquals('admin', $user->role);
         $this->assertEquals($this->clinicA->id, $user->clinic_id);
 
         // Duplicate approve -> 404 (no longer pending), no second user.

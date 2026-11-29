@@ -11,6 +11,65 @@
         icon="account_balance_wallet"
         :description="__('payments.subtitle')" />
 
+    {{-- Panduan singkat untuk pemilik klinik. Sebelumnya dokumen panduan hanya
+         ada di repositori dan tidak pernah ditautkan dari UI, sehingga pemilik
+         harus menebak arti Server Key / Snap / sandbox (audit P1-6). --}}
+    @if(!$isSuperAdmin)
+        {{-- Klinik tetap bisa menerima DP/pembayaran online tanpa setup sendiri.
+             Jangan tampilkan ini sebagai tugas wajib. --}}
+        @if($demoMode ?? false)
+            <div class="flex items-start gap-3 rounded-2xl border border-emerald-200/70 bg-emerald-50/60 p-4 dark:border-emerald-900/50 dark:bg-emerald-950/25">
+                <span class="material-symbols-outlined mt-0.5 text-[20px] text-emerald-600 dark:text-emerald-400" aria-hidden="true">verified_user</span>
+                <div class="text-xs leading-5 text-slate-700 dark:text-slate-300">
+                    <p class="text-sm font-semibold text-slate-900 dark:text-white">Pembayaran online aktif lewat akun Midtrans pusat (demo)</p>
+                    <p class="mt-1">
+                        Pasien bisa booking dan membayar DP online sekarang juga. <strong>Disarankan</strong> melengkapi form di bawah
+                        agar pembayaran masuk langsung ke rekening klinik Anda, bukan ke akun demo PetHeal.
+                    </p>
+                </div>
+            </div>
+        @endif
+
+        <details class="group rounded-2xl border border-slate-200/70 bg-white dark:border-slate-800 dark:bg-slate-900" open>
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4">
+                <div class="flex items-center gap-3">
+                    <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu_book</span>
+                    </span>
+                    <div>
+                        <p class="text-sm font-bold text-slate-900 dark:text-white">Panduan mengaktifkan pembayaran online (opsional)</p>
+                        <p class="text-[11px] text-slate-500">Empat langkah bila ingin memakai akun Midtrans klinik sendiri.</p>
+                    </div>
+                </div>
+                <span class="material-symbols-outlined text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true">expand_more</span>
+            </summary>
+
+            <div class="border-t border-slate-100 px-5 py-4 dark:border-slate-800">
+                <ol class="grid gap-3 text-xs leading-5 text-slate-600 sm:grid-cols-2 dark:text-slate-300">
+                    <li class="flex gap-3 rounded-xl border border-slate-100 p-3 dark:border-slate-800">
+                        <span class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">1</span>
+                        <span>Masuk ke <strong>dashboard.midtrans.com</strong> → <em>Settings</em> → <em>Access Keys</em>. Salin <strong>Server Key</strong> dan <strong>Client Key</strong>.</span>
+                    </li>
+                    <li class="flex gap-3 rounded-xl border border-slate-100 p-3 dark:border-slate-800">
+                        <span class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">2</span>
+                        <span>Pilih lingkungan yang sesuai. <strong>Sandbox</strong> untuk uji coba (tanpa uang nyata), <strong>Production</strong> untuk pembayaran sungguhan.</span>
+                    </li>
+                    <li class="flex gap-3 rounded-xl border border-slate-100 p-3 dark:border-slate-800">
+                        <span class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">3</span>
+                        <span>Tempel kredensial pada form di bawah, simpan, lalu tekan <strong>Tes koneksi</strong> dan <strong>Aktifkan</strong> versi tersebut.</span>
+                    </li>
+                    <li class="flex gap-3 rounded-xl border border-slate-100 p-3 dark:border-slate-800">
+                        <span class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-300">4</span>
+                        <span>Untuk pembayaran nyata, akun Midtrans harus sudah lolos verifikasi bisnis. Bila belum disetujui, online tetap nonaktif.</span>
+                    </li>
+                </ol>
+                <p class="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-[11px] leading-5 text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
+                    <strong>Istilah:</strong> <em>Server Key</em> adalah kunci rahasia (jangan dibagikan), <em>Client Key</em> dipakai aplikasi untuk membuka halaman pembayaran, dan <em>Snap</em> adalah halaman pembayaran Midtrans. URL notifikasi di atas disalin ke dashboard Midtrans pada menu <em>Settings → Configuration</em>.
+                </p>
+            </div>
+        </details>
+    @endif
+
     {{-- Akun pusat: hanya informasi, tidak dapat diubah dari sini. --}}
     <x-admin.panel :title="__('payments.central_account')" :subtitle="__('payments.fallback_hint')">
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

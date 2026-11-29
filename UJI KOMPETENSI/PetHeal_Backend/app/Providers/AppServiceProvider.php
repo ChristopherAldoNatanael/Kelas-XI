@@ -198,5 +198,83 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api-heavy', function (Request $request) {
             return Limit::perMinute(30)->by($request->user()?->id ?: $request->ip());
         });
+
+        // Panel kesiapan klinik di dashboard memakai cache 2 menit. Setiap
+        // perubahan data yang memengaruhi checklist/panel harus membuang cache
+        // agar status tidak menampilkan kondisi lama setelah disimpan.
+        $flushReadiness = function ($model) {
+            \App\Services\ClinicReadinessService::forget($model->clinic_id ?? null);
+        };
+
+        \App\Models\Clinic::saved(function ($model) {
+            \App\Services\ClinicReadinessService::forget($model->id);
+        });
+
+        foreach ([
+            \App\Models\ClinicPaymentAccount::class,
+            \App\Models\ClinicMerchantConfig::class,
+            \App\Models\Doctor::class,
+            \App\Models\Service::class,
+            \App\Models\ClinicProduct::class,
+            \App\Models\ProfessionalCredential::class,
+            \App\Models\PrivacyRequest::class,
+        ] as $modelClass) {
+            $modelClass::saved($flushReadiness);
+            $modelClass::deleted($flushReadiness);
+        }
+
+        // Notifikasi internal staf. Dipasang sebagai model event, bukan
+        // duplikasi di setiap controller, supaya SEMUA jalur pembuatan data
+        // (aplikasi Android, walk-in, panel admin, webhook Midtrans) memberi
+        // kabar yang sama. Service menulis satu insert massal per event.
+        \App\Models\Booking::created(function (\App\Models\Booking $booking) {
+            app(\App\Services\AdminNotificationService::class)->bookingCreated($booking);
+        });
+
+        \App\Models\Booking::updated(function (\App\Models\Booking $booking) {
+            if ($booking->wasChanged('payment_status')
+                && in_array($booking->payment_status, ['paid', 'dp_paid', 'partial'], true)) {
+                app(\App\Services\AdminNotificationService::class)->bookingPaid($booking, $booking->payment_status);
+            }
+        });
+
+        \App\Models\ServiceRequest::created(function (\App\Models\ServiceRequest $serviceRequest) {
+            app(\App\Services\AdminNotificationService::class)->serviceRequested($serviceRequest);
+        });
+
+        \App\Models\PrivacyRequest::created(function (\App\Models\PrivacyRequest $privacyRequest) {
+            app(\App\Services\AdminNotificationService::class)->privacyRequested($privacyRequest);
+        });
+
+        \App\Models\ProductOrder::created(function (\App\Models\ProductOrder $order) {
+            app(\App\Services\AdminNotificationService::class)->petShopOrdered($order);
+        });
+
+        // Badge peringatan stok obat di menu. Dihitung sekali per menit per
+        // klinik dan dibagikan ke seluruh halaman admin lewat satu composer,
+        // sehingga tidak menambah query di setiap request (audit P3-7).
+        View::composer('layouts.admin', function ($view) {
+            $alerts = ['low_stock' => 0, 'expired' => 0];
+            $clinicId = auth()->check() ? currentClinicId() : null;
+
+            if ($clinicId) {
+                try {
+                    $alerts = \Illuminate\Support\Facades\Cache::remember(
+                        'menu_medicine_alerts_' . $clinicId,
+                        60,
+                        fn () => [
+                            'low_stock' => \App\Models\Medicine::where('clinic_id', $clinicId)
+                                ->lowStock()->where('is_active', true)->count(),
+                            'expired' => \App\Models\Medicine::where('clinic_id', $clinicId)
+                                ->expired()->notDisposed()->count(),
+                        ]
+                    );
+                } catch (\Throwable $e) {
+                    $alerts = ['low_stock' => 0, 'expired' => 0];
+                }
+            }
+
+            $view->with('menuAlerts', $alerts);
+        });
     }
 }

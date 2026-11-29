@@ -735,11 +735,23 @@ class MedicalRecordController extends Controller
                 ->with('warning', 'Rekam medis ini sudah dibatalkan sebelumnya.');
         }
 
+        // Legal hold berarti rekaman sedang dipakai untuk sengketa/pemeriksaan.
+        // Membatalkannya akan merusak bukti, jadi harus ditolak dengan pesan yang
+        // bisa dipahami, bukan diam-diam berhasil (audit P1-11).
+        if ($record->legal_hold) {
+            return redirect()->route('admin.medical-records.show', $record->id)
+                ->with('error', 'Rekam medis ini dalam status legal hold sehingga tidak bisa dibatalkan. Alasan hold: '
+                    . ($record->legal_hold_reason ?: 'tidak dicatat') . '. Lepaskan legal hold terlebih dahulu melalui jalur yang berwenang.');
+        }
+
         $request->validate([
-            'void_reason' => 'nullable|string|max:255',
+            'void_reason' => 'required|string|min:10|max:255',
+        ], [
+            'void_reason.required' => 'Alasan pembatalan wajib diisi (minimal 10 karakter).',
+            'void_reason.min' => 'Alasan pembatalan minimal 10 karakter agar bisa ditelusuri.',
         ]);
 
-        $reason = $request->input('void_reason') ?: 'Dibatalkan oleh admin klinik';
+        $reason = trim((string) $request->input('void_reason'));
         $before = $this->revisions->snapshot($record);
 
         try {

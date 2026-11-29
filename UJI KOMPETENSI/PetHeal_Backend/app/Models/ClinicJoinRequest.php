@@ -23,6 +23,9 @@ class ClinicJoinRequest extends Model
         'reviewed_by',
         'reviewed_at',
         'review_note',
+        'owner_approved_at',
+        'owner_approved_by',
+        'owner_note',
         'requested_clinic_name',
         'requested_clinic_slug',
         'requested_clinic_address',
@@ -30,11 +33,25 @@ class ClinicJoinRequest extends Model
         'requested_clinic_email',
         'requested_primary_color',
         'requested_description',
+        'requested_license_number',
+        'requested_license_expiry',
     ];
 
     protected $casts = [
         'reviewed_at' => 'datetime',
+        'owner_approved_at' => 'datetime',
     ];
+
+    /** Pemilik klinik yang menyetujui permintaan gabung. */
+    public function ownerApprover()
+    {
+        return $this->belongsTo(User::class, 'owner_approved_by');
+    }
+
+    public function hasOwnerConsent(): bool
+    {
+        return $this->owner_approved_at !== null;
+    }
 
     public function clinic()
     {

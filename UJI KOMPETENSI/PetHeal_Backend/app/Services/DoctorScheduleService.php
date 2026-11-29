@@ -23,6 +23,20 @@ class DoctorScheduleService
     public const SLOT_INTERVAL_MINUTES = 30;
 
     /**
+     * Panjang slot untuk klinik dokter ini.
+     *
+     * Default tetap 30 menit (perilaku lama). Nilai klinik dibatasi 10–60
+     * menit agar input yang salah tidak membuat slot tak terbatas/terlalu rapat
+     * (audit P2-7).
+     */
+    public function intervalMinutes(Doctor $doctor): int
+    {
+        $configured = (int) ($doctor->clinic->slot_interval_minutes ?? self::SLOT_INTERVAL_MINUTES);
+
+        return $configured >= 10 && $configured <= 60 ? $configured : self::SLOT_INTERVAL_MINUTES;
+    }
+
+    /**
      * Toleransi beberapa menit untuk slot yang baru saja lewat.
      *
      * Pasien yang membuka form pukul 09.59 lalu menekan "Booking" pukul 10.01
@@ -108,6 +122,33 @@ class DoctorScheduleService
     public function clinicWindow(Doctor $doctor, string $date): ?array
     {
         $clinic = $doctor->clinic;
+
+        // Libur/tutup sementara berlaku untuk SEMUA dokter. Dicek sebelum jam
+        // operasional agar klinik tanpa jam buka tetap bisa menutup diri.
+        // Hasil per klinik+tanggal di-memo per request: papan jadwal memanggil
+        // ini untuk setiap dokter, dan tanpa memo satu tanggal = N query.
+        if ($clinic) {
+            static $closureMemo = [];
+            $memoKey = $clinic->id . '|' . $date;
+
+            if (!array_key_exists($memoKey, $closureMemo)) {
+                $closureMemo[$memoKey] = $clinic->closures()
+                    ->where('start_date', '<=', $date)
+                    ->where('end_date', '>=', $date)
+                    ->first();
+            }
+
+            $closure = $closureMemo[$memoKey];
+
+            if ($closure) {
+                return [
+                    'is_open' => false,
+                    'start_time' => null,
+                    'end_time' => null,
+                    'reason' => 'Klinik tutup pada tanggal tersebut (' . $closure->reason . ').',
+                ];
+            }
+        }
 
         if (!$clinic || !$clinic->opening_time || !$clinic->closing_time) {
             return null;
@@ -258,7 +299,7 @@ class DoctorScheduleService
         $now = Carbon::now();
         $isToday = Carbon::parse($date)->isSameDay($now);
 
-        for ($minute = $start; $minute < $end; $minute += self::SLOT_INTERVAL_MINUTES) {
+        for ($minute = $start; $minute < $end; $minute += $this->intervalMinutes($doctor)) {
             $time = sprintf('%02d:%02d', intdiv($minute, 60), $minute % 60);
             $taken = in_array($time, $booked, true);
 
@@ -322,7 +363,7 @@ class DoctorScheduleService
             );
         }
 
-        if (($slot - $start) % self::SLOT_INTERVAL_MINUTES !== 0) {
+        if (($slot - $start) % $this->intervalMinutes($doctor) !== 0) {
             return sprintf(
                 'Jam %s bukan slot yang tersedia. Pilih salah satu jam pada jadwal.',
                 substr($time, 0, 5)

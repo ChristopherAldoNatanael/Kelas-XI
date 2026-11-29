@@ -8,7 +8,7 @@
 @endphp
 
 @section('content')
-<div class="space-y-6">
+<div class="space-y-6" data-auto-refresh="30" data-auto-refresh-key="admin-queue">
     <x-admin.page-header
         :title="__('admin.queue_title')"
         :eyebrow="__('admin.eyebrow_operations')"
@@ -45,6 +45,14 @@
                     {{ __('admin.queue_call_next') }}
                 </button>
             </form>
+            <button type="button" id="auto-refresh-toggle"
+                    class="admin-filter-chip"
+                    data-label-on="Auto 30 detik"
+                    data-label-off="Auto dijeda"
+                    aria-pressed="true"
+                    title="Halaman memperbarui data setiap 30 detik saat tab aktif">
+                Auto 30 detik
+            </button>
         </x-slot:actions>
     </x-admin.page-header>
 
