@@ -102,6 +102,28 @@ class ClinicPaymentRoutingTest extends TestCase
         $this->doctorB = $this->makeDoctor($this->clinicB, 'B', $suffix);
     }
 
+    public function test_selected_payment_method_is_forwarded_to_snap(): void
+    {
+        $this->configureClinic($this->clinicA, 'MERCHANT-A', self::KEY_A);
+
+        $booking = $this->makeBooking($this->clinicA, ['total_amount' => 50000]);
+        $orderId = 'BOOKING-' . $booking->id . '-' . (int) (microtime(true) * 1000);
+
+        $this->apiAs($this->patient)->postJson('/api/payment/snap-token', [
+            'transaction_details' => [
+                'order_id' => $orderId,
+                'gross_amount' => 50000,
+            ],
+            'enabled_payments' => ['bca_va'],
+        ])->assertOk();
+
+        Http::assertSent(function ($request) {
+            $payload = json_decode($request->body(), true);
+
+            return ($payload['enabled_payments'] ?? null) === ['bca_va'];
+        });
+    }
+
     // ---------------------------------------------------------------- A / E / F
 
     public function test_booking_dp_uses_clinic_merchant_and_server_side_amount(): void

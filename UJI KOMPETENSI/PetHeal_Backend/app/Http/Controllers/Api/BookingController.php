@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\Doctor;
 use App\Models\MedicalRecord;
+use App\Models\Payment;
 use App\Models\PaymentMethod;
 use App\Models\Service;
 use App\Services\DoctorScheduleService;
@@ -575,6 +576,72 @@ class BookingController extends Controller
     /**
      * Reschedule booking
      */
+    /**
+     * Pemilik memilih melunasi sisa tagihan secara tunai di klinik.
+     *
+     * Uang belum diterima, jadi status pembayaran TIDAK diubah menjadi paid.
+     * Yang dicatat adalah niat/metode pembayaran; kasir tetap mengonfirmasi
+     * lewat halaman pembayaran admin, dan barulah paid_amount bertambah.
+     */
+    public function payAtClinic(Request $request, $id)
+    {
+        $result = DB::transaction(function () use ($request, $id) {
+            $booking = $request->user()->bookings()->lockForUpdate()->find($id);
+
+            if (!$booking) {
+                return ['status' => 404, 'message' => 'Booking tidak ditemukan.'];
+            }
+
+            if ($booking->status === 'cancelled') {
+                return ['status' => 422, 'message' => 'Booking yang dibatalkan tidak dapat dilunasi.'];
+            }
+
+            if ($booking->payment_status === 'paid') {
+                return ['status' => 422, 'message' => 'Booking ini sudah lunas.'];
+            }
+
+            $remaining = max(0, (float) ($booking->remaining_amount ?? 0));
+            if ($remaining <= 0.01) {
+                return ['status' => 422, 'message' => 'Tidak ada sisa tagihan yang perlu dibayar.'];
+            }
+
+            $booking->forceFill(['payment_method' => 'cash'])->save();
+
+            // Niat tunai membatalkan transaksi online yang masih menunggu,
+            // supaya pasien tidak membayar dua kali dari tautan lama.
+            Payment::where('payable_type', Booking::class)
+                ->where('payable_id', $booking->id)
+                ->whereIn('status', [Payment::STATUS_UNPAID, Payment::STATUS_PENDING])
+                ->update([
+                    'status' => Payment::STATUS_CANCELLED,
+                    'provider_status' => 'cancelled_pay_at_clinic',
+                ]);
+
+            AuditLog::log(
+                'booking.pay_at_clinic',
+                'Pemilik memilih melunasi sisa tagihan tunai di klinik.',
+                $booking
+            );
+
+            return ['status' => 200, 'booking' => $booking];
+        });
+
+        if ($result['status'] !== 200) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['message'],
+            ], $result['status']);
+        }
+
+        $booking = $result['booking']->fresh()->load(['pet', 'doctor', 'service', 'clinic']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Permintaan bayar di tempat dicatat. Kasir akan mengonfirmasi setelah pembayaran diterima.',
+            'data' => $booking,
+        ]);
+    }
+
     public function reschedule(Request $request, $id)
     {
         $booking = $request->user()->bookings()

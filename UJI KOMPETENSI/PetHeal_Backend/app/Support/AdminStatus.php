@@ -80,6 +80,24 @@ final class AdminStatus
         return $type === 'dp' ? 'blue' : ($type === 'full' ? 'primary' : 'slate');
     }
 
+    /**
+     * Label metode pembayaran yang tersimpan di booking.
+     *
+     * Nilai di database adalah nilai internal (`cash`, `online`). Menampilkannya
+     * apa adanya membuat admin melihat istilah teknis, jadi diterjemahkan di
+     * satu tempat agar halaman daftar, detail, dan kuitansi selalu sama.
+     */
+    public static function paymentMethodLabel(?string $method): string
+    {
+        return match ($method) {
+            'cash' => __('admin.method_cash'),
+            'online', 'midtrans' => __('admin.method_midtrans'),
+            'bank_transfer', 'transfer' => __('admin.method_bank_transfer'),
+            null, '' => __('admin.not_selected'),
+            default => self::humanize($method),
+        };
+    }
+
     public static function extraPaymentLabel(?string $status): string
     {
         return match ($status) {

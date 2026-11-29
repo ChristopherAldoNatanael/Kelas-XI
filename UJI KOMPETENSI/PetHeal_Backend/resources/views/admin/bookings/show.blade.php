@@ -212,7 +212,7 @@
                         <div>
                             <dt class="text-slate-500">{{ __('admin.col_method') }}</dt>
                             <dd class="mt-0.5 font-semibold capitalize text-slate-700 dark:text-slate-300">
-                                {{ $booking->payment_method ?: __('admin.service_not_selected') }}
+                                {{ \App\Support\AdminStatus::paymentMethodLabel($booking->payment_method) }}
                             </dd>
                         </div>
                         <div>

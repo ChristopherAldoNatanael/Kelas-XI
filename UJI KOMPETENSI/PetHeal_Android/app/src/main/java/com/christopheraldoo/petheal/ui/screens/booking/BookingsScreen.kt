@@ -180,7 +180,7 @@ fun BookingsScreen(
     onNavigateBack: () -> Unit,
     onNavigateToDoctors: () -> Unit,
     onNavigateToBookingDetail: (Int) -> Unit,
-    onNavigateToPayment: (Int, Boolean, Double, Boolean) -> Unit, // NEW: (bookingId, isDp, totalAmount, isRemaining)
+    onNavigateToPayment: (Int, Boolean, Double, Boolean, String) -> Unit, // (bookingId, isDp, amount, isRemaining, methodsCsv)
     onNavigateToBookingStart: (() -> Unit)? = null,
     onTabSelected: (com.christopheraldoo.petheal.ui.components.PetHealTab) -> Unit = {},
     viewModel: BookingViewModel = hiltViewModel()
@@ -196,8 +196,23 @@ fun BookingsScreen(
     // State for filter/sort bottom sheet
     var showFilterSheet by remember { mutableStateOf(false) }
     var receiptBooking by remember { mutableStateOf<Booking?>(null) }
+    var invoicePaymentBooking by remember { mutableStateOf<Booking?>(null) }
+    var showCashConfirmation by remember { mutableStateOf(false) }
     var selectedTab by rememberSaveable { mutableStateOf(BookingTab.SCHEDULE) }
     val view = LocalView.current
+
+    fun openInvoicePayment(booking: Booking) {
+        HapticFeedback.performClick(view)
+        invoicePaymentBooking = booking
+        viewModel.loadPaymentMethodsForInvoice()
+    }
+
+    LaunchedEffect(state.payAtClinicMessage) {
+        if (state.payAtClinicMessage != null) {
+            showCashConfirmation = false
+            invoicePaymentBooking = null
+        }
+    }
     // Ringkasan dihitung dari SEMUA booking (bukan hasil filter) agar angka
     // tidak melompat dan section tidak hilang saat filter menghasilkan kosong.
     val activeBookingsCount = remember(state.allBookings) {
@@ -366,20 +381,7 @@ fun BookingsScreen(
                                     HapticFeedback.performClick(view)
                                     booking.id?.let { onNavigateToBookingDetail(it) } 
                                 },
-                                onPayRemaining = { bookingId ->
-                                    val remainingAmount = booking.remainingAmount
-                                        ?: ((booking.totalAmount ?: 0.0) - (booking.paidAmount ?: 0.0))
-                                    val totalAmount = booking.totalAmount ?: 0.0
-                                    val paidAmount = booking.paidAmount ?: 0.0
-                                    val isRemaining = booking.paymentStatus in setOf("dp_paid", "partial") ||
-                                        (paidAmount > 0.0 && remainingAmount < totalAmount - 0.01)
-                                    onNavigateToPayment(
-                                        bookingId,
-                                        booking.paymentType == "dp",
-                                        remainingAmount,
-                                        isRemaining
-                                    )
-                                },
+                                onPayRemaining = { openInvoicePayment(booking) },
                                 onCheckIn = { bookingId ->
                                     // Check-in memakai endpoint booking, bukan
                                     // detail layar; hasilnya langsung terlihat
@@ -423,19 +425,7 @@ fun BookingsScreen(
                         HapticFeedback.performClick(view)
                         onNavigateToBookingDetail(bookingId)
                     },
-                    onPay = { booking ->
-                        booking.id?.let { bookingId ->
-                            val remainingAmount = booking.remainingAmount
-                                ?: ((booking.totalAmount ?: 0.0) - (booking.paidAmount ?: 0.0))
-                            val isRemaining = booking.paymentStatus in setOf("dp_paid", "partial")
-                            onNavigateToPayment(
-                                bookingId,
-                                booking.paymentType == "dp",
-                                remainingAmount,
-                                isRemaining
-                            )
-                        }
-                    },
+                    onPay = { booking -> openInvoicePayment(booking) },
                     onOpenReceipt = { booking ->
                         HapticFeedback.performClick(view)
                         receiptBooking = booking
@@ -500,6 +490,112 @@ fun BookingsScreen(
                 clinicColor = booking.clinic?.primaryColor,
                 onDismiss = { receiptBooking = null }
             )
+        }
+
+        // Hasil permintaan bayar tunai di klinik. Pesan tidak menutup
+        // tagihan: status lunas tetap menunggu konfirmasi kasir.
+        val payAtClinicNotice = state.payAtClinicMessage ?: state.payAtClinicError
+        PayAtClinicNoticeCard(
+            message = payAtClinicNotice,
+            isError = state.payAtClinicError != null,
+            onDismiss = viewModel::clearPayAtClinicNotice,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 92.dp)
+        )
+
+        invoicePaymentBooking?.let { booking ->
+            InvoicePaymentMethodSheet(
+                booking = booking,
+                methods = state.paymentMethods,
+                isLoading = state.isLoadingPaymentMethods,
+                error = state.paymentMethodsError,
+                onRetry = { viewModel.loadPaymentMethodsForInvoice(force = true) },
+                onDismiss = { invoicePaymentBooking = null },
+                onOnline = { method ->
+                    booking.id?.let { bookingId ->
+                        val remaining = booking.remainingAmount
+                            ?: ((booking.totalAmount ?: 0.0) - (booking.paidAmount ?: 0.0))
+                        val total = booking.totalAmount ?: 0.0
+                        val paid = booking.paidAmount ?: 0.0
+                        val isRemaining = booking.paymentStatus in setOf("dp_paid", "partial") ||
+                            (paid > 0.0 && remaining < total - 0.01)
+                        val methodsCsv = method.toMidtransCodes()?.joinToString(",").orEmpty()
+                        invoicePaymentBooking = null
+                        onNavigateToPayment(
+                            bookingId,
+                            booking.paymentType == "dp",
+                            remaining,
+                            isRemaining,
+                            methodsCsv
+                        )
+                    }
+                },
+                onCash = { showCashConfirmation = true }
+            )
+        }
+
+        if (showCashConfirmation) {
+            val booking = invoicePaymentBooking
+            if (booking != null) {
+                val remaining = booking.remainingAmount
+                    ?: ((booking.totalAmount ?: 0.0) - (booking.paidAmount ?: 0.0))
+                val isSubmitting = state.payAtClinicLoadingId == booking.id
+
+                AlertDialog(
+                    onDismissRequest = { if (!isSubmitting) showCashConfirmation = false },
+                    icon = {
+                        Icon(
+                            Icons.Filled.Payments,
+                            contentDescription = null,
+                            tint = Brand.primaryDeep
+                        )
+                    },
+                    title = { Text("Bayar di tempat?", fontWeight = FontWeight.Bold) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                "Sisa tagihan ${formatRupiah(remaining)} akan dibayar tunai ke kasir klinik.",
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp
+                            )
+                            Text(
+                                "Status baru menjadi lunas setelah kasir mengonfirmasi uang diterima. Tunjukkan halaman ini saat tiba.",
+                                fontSize = 12.sp,
+                                lineHeight = 18.sp,
+                                color = TextSecondary
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = { booking.id?.let(viewModel::requestPayAtClinic) },
+                            enabled = !isSubmitting,
+                            colors = ButtonDefaults.buttonColors(containerColor = Brand.primary)
+                        ) {
+                            if (isSubmitting) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    color = Color.White,
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Text("Catat Bayar di Tempat")
+                            }
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            onClick = { showCashConfirmation = false },
+                            enabled = !isSubmitting
+                        ) {
+                            Text("Batal", color = Brand.primaryDeep, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                )
+            }
         }
 
         // ── Unified floating bottom nav (PHASE 9) ──────────────────────
@@ -3163,7 +3259,7 @@ fun ErrorBanner(message: String, onRetry: (() -> Unit)? = null) {
 
 // ── Payment method group ────────────────────────────────────────────────────────────
 @Composable
-private fun PaymentMethodGroup(
+internal fun PaymentMethodGroup(
     title: String,
     methods: List<PaymentMethod>,
     selectedMethod: PaymentMethod?,

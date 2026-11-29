@@ -181,7 +181,7 @@
                                     :label="\App\Support\AdminStatus::paymentTypeLabel($payment->payment_type)"
                                     :tone="\App\Support\AdminStatus::paymentTypeTone($payment->payment_type)" />
                                 <p class="mt-1 text-[10px] text-slate-500">
-                                    {{ $payment->payment_method ?: __('admin.not_selected') }}
+                                    {{ \App\Support\AdminStatus::paymentMethodLabel($payment->payment_method) }}
                                 </p>
                             </td>
                             <td class="px-5 py-3">

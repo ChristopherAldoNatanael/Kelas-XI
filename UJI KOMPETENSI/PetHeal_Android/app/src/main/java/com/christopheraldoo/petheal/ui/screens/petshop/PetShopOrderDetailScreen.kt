@@ -46,11 +46,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -109,6 +113,35 @@ fun PetShopOrderDetailScreen(
         BackHandler {
             viewModel.verifyPayment()
         }
+
+        // Kembali dari aplikasi bank/e-wallet: periksa status sekali tanpa
+        // menutup halaman bila pembayaran belum lunas.
+        val lifecycleOwner = LocalLifecycleOwner.current
+        var wasBackgrounded by remember { mutableStateOf(false) }
+        DisposableEffect(lifecycleOwner) {
+            val observer = LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_STOP -> wasBackgrounded = true
+                    Lifecycle.Event.ON_RESUME -> if (wasBackgrounded) {
+                        wasBackgrounded = false
+                        viewModel.pollPaymentSilently()
+                    }
+                    else -> Unit
+                }
+            }
+            lifecycleOwner.lifecycle.addObserver(observer)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        }
+
+        // VA/QRIS tidak selalu redirect ke /finish. Polling memastikan semua
+        // metode menutup halaman pembayaran setelah server mencatat lunas.
+        LaunchedEffect(paymentUrl) {
+            while (viewModel.uiState.value.paymentUrl != null) {
+                kotlinx.coroutines.delay(8_000)
+                viewModel.pollPaymentSilently()
+            }
+        }
+
         Box(modifier = Modifier.fillMaxSize()) {
             PetShopPaymentWebView(
                 url = paymentUrl,

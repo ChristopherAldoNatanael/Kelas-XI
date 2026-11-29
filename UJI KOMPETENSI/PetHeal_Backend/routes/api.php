@@ -160,6 +160,11 @@ Route::middleware(['throttle:api', \App\Http\Middleware\ApiAuthenticate::class])
         ->name('bookings.check-in');
     Route::post('/bookings/{id}/cancel', [BookingController::class, 'cancel']);
     Route::post('/bookings/{id}/reschedule', [BookingController::class, 'reschedule']);
+    // Pemilik memilih melunasi sisa tagihan tunai di klinik. Ini hanya
+    // mencatat niat; uang baru diakui setelah kasir mengonfirmasi.
+    Route::post('/bookings/{id}/pay-at-clinic', [BookingController::class, 'payAtClinic'])
+        ->middleware('throttle:api')
+        ->name('bookings.pay-at-clinic');
     Route::get('/bookings/{id}/medical-record', [MedicalRecordController::class, 'getByBooking']);
     Route::apiResource('bookings', BookingController::class)->only(['index', 'store', 'show', 'destroy']);
 

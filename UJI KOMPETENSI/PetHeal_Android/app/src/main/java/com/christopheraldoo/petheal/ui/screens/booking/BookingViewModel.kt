@@ -144,7 +144,15 @@ data class BookingsUiState(
     // di kartu daftar, jadi pesan sukses/gagal harus terlihat di layar itu.
     val checkInLoadingId: Int? = null,
     val checkInMessage: String? = null,
-    val checkInError: String? = null
+    val checkInError: String? = null,
+
+    // Metode pembayaran untuk sheet pelunasan di tab Tagihan.
+    val paymentMethods: List<PaymentMethod> = emptyList(),
+    val isLoadingPaymentMethods: Boolean = false,
+    val paymentMethodsError: String? = null,
+    val payAtClinicLoadingId: Int? = null,
+    val payAtClinicMessage: String? = null,
+    val payAtClinicError: String? = null
 )
 
 data class BookingDetailUiState(
@@ -957,6 +965,75 @@ class BookingViewModel @Inject constructor(
 
     fun selectPaymentMethod(paymentMethod: PaymentMethod) {
         _createState.value = _createState.value.copy(selectedPaymentMethod = paymentMethod)
+    }
+
+    /** Muat metode pembayaran sekali untuk sheet pelunasan di tab Tagihan. */
+    fun loadPaymentMethodsForInvoice(force: Boolean = false) {
+        val state = _listState.value
+        if (state.isLoadingPaymentMethods) return
+        if (!force && state.paymentMethods.isNotEmpty()) return
+
+        viewModelScope.launch {
+            _listState.value = _listState.value.copy(
+                isLoadingPaymentMethods = true,
+                paymentMethodsError = null
+            )
+
+            when (val result = paymentMethodRepository.getPaymentMethods()) {
+                is Result.Success -> _listState.value = _listState.value.copy(
+                    isLoadingPaymentMethods = false,
+                    paymentMethods = result.data
+                )
+                is Result.Error -> _listState.value = _listState.value.copy(
+                    isLoadingPaymentMethods = false,
+                    paymentMethodsError = result.message
+                )
+                else -> _listState.value = _listState.value.copy(isLoadingPaymentMethods = false)
+            }
+        }
+    }
+
+    /**
+     * Catat niat pelunasan tunai di klinik. Status pembayaran TIDAK diubah
+     * menjadi lunas di sini; kasir admin yang mengonfirmasi uang diterima.
+     */
+    fun requestPayAtClinic(bookingId: Int) {
+        if (_listState.value.payAtClinicLoadingId != null) return
+
+        viewModelScope.launch {
+            _listState.value = _listState.value.copy(
+                payAtClinicLoadingId = bookingId,
+                payAtClinicMessage = null,
+                payAtClinicError = null
+            )
+
+            when (val result = bookingRepository.payAtClinic(bookingId)) {
+                is Result.Success -> {
+                    val updated = result.data
+                    val replace: (List<Booking>) -> List<Booking> = { list ->
+                        list.map { if (it.id == bookingId) updated else it }
+                    }
+                    _listState.value = _listState.value.copy(
+                        payAtClinicLoadingId = null,
+                        payAtClinicMessage = "Tunjukkan halaman ini ke kasir saat tiba. Status lunas setelah kasir mengonfirmasi.",
+                        bookings = replace(_listState.value.bookings),
+                        allBookings = replace(_listState.value.allBookings)
+                    )
+                }
+                is Result.Error -> _listState.value = _listState.value.copy(
+                    payAtClinicLoadingId = null,
+                    payAtClinicError = result.message
+                )
+                else -> _listState.value = _listState.value.copy(payAtClinicLoadingId = null)
+            }
+        }
+    }
+
+    fun clearPayAtClinicNotice() {
+        _listState.value = _listState.value.copy(
+            payAtClinicMessage = null,
+            payAtClinicError = null
+        )
     }
 
     fun selectPaymentType(paymentType: String) {

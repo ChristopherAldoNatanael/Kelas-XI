@@ -174,7 +174,8 @@ class PaymentController extends Controller
                 'transaction_details.gross_amount' => 'required|numeric|min:1',
                 'customer_details' => 'nullable|array',
                 'item_details' => 'nullable|array',
-                'enabled_payments' => 'nullable|array',
+                'enabled_payments' => 'nullable|array|max:12',
+                'enabled_payments.*' => 'string|max:40',
                 'credit_card' => 'nullable|array',
             ]);
 
@@ -233,7 +234,8 @@ class PaymentController extends Controller
             $payment = $this->payments->createBookingPayment(
                 $booking,
                 $kind,
-                (string) $validated['transaction_details']['order_id']
+                (string) $validated['transaction_details']['order_id'],
+                $validated['enabled_payments'] ?? null
             );
 
             Log::info('Booking payment created with routed account', [

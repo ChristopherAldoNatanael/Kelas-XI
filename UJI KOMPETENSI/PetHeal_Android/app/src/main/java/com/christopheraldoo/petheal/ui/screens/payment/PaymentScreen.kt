@@ -28,6 +28,9 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -160,6 +163,47 @@ fun PaymentScreen(
         }
     }
 
+    // Semua metode pembayaran harus kembali ke aplikasi, bukan hanya
+    // ShopeePay. Saat user keluar ke aplikasi bank/e-wallet lalu kembali,
+    // aplikasi memeriksa status sekali secara diam-diam.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var wasBackgrounded by remember { mutableStateOf(false) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> {
+                    val s = viewModel.uiState.value
+                    if (!s.isPaymentCompleted && (s.snapToken != null || s.snapRedirectUrl != null)) {
+                        wasBackgrounded = true
+                    }
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    if (wasBackgrounded) {
+                        wasBackgrounded = false
+                        viewModel.uiState.value.orderId?.let { viewModel.pollPaymentStatusSilently(it) }
+                    }
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // VA, QRIS, dan transfer bank tidak selalu memicu redirect /finish.
+    // Polling ini membuat status sukses terdeteksi tanpa user harus menekan
+    // tombol cek status secara manual.
+    LaunchedEffect(state.snapToken, state.snapRedirectUrl, state.isPaymentCompleted) {
+        if (state.isPaymentCompleted || (state.snapToken == null && state.snapRedirectUrl == null)) {
+            return@LaunchedEffect
+        }
+        while (!viewModel.uiState.value.isPaymentCompleted) {
+            kotlinx.coroutines.delay(8_000)
+            val current = viewModel.uiState.value
+            current.orderId?.let { viewModel.pollPaymentStatusSilently(it) }
+        }
+    }
+
     // Handle payment completion with delay for better UX.
     // Guard paymentNavigated: tanpa ini, rotasi selama jeda delay
     // memicu navigasi sukses/pending dua kali (backstack ganda).
@@ -185,7 +229,7 @@ fun PaymentScreen(
                 }
                 else -> {
                     kotlinx.coroutines.delay(3000)
-                    onPaymentFailed(result.message ?: "Payment failed")
+                    onPaymentFailed(result.message ?: "Pembayaran gagal")
                 }
             }
         }

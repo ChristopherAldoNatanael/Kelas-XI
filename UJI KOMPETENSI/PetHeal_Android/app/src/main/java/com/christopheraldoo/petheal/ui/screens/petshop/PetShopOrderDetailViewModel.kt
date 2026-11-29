@@ -49,6 +49,8 @@ class PetShopOrderDetailViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(PetShopOrderDetailUiState())
     val uiState: StateFlow<PetShopOrderDetailUiState> = _uiState.asStateFlow()
 
+    private var isSilentPolling = false
+
     init {
         load()
     }
@@ -209,6 +211,35 @@ class PetShopOrderDetailViewModel @Inject constructor(
             (repository.loadOrder(orderId) as? Result.Success)?.let { loaded ->
                 _uiState.update { it.copy(order = loaded.data) }
                 if (loaded.data.pickupPassAvailable) loadPickupPass()
+            }
+        }
+    }
+
+    /**
+     * Poll diam-diam selama halaman pembayaran Pet Shop terbuka.
+     *
+     * Transfer bank, VA, dan QRIS tidak selalu memicu redirect /finish.
+     * Begitu server mencatat pembayaran lunas, halaman pembayaran ditutup
+     * dan pesanan dimuat ulang tanpa user harus menekan tombol.
+     */
+    fun pollPaymentSilently() {
+        if (orderId <= 0 || isSilentPolling || _uiState.value.paymentUrl == null) return
+        isSilentPolling = true
+
+        viewModelScope.launch {
+            try {
+                val status = (repository.syncPayment(orderId) as? Result.Success)?.data
+                if (status?.paymentStatus == PetShopOrder.PAYMENT_PAID) {
+                    _uiState.update {
+                        it.copy(
+                            paymentUrl = null,
+                            notice = "Pembayaran berhasil. Status pesanan sudah diperbarui."
+                        )
+                    }
+                    load()
+                }
+            } finally {
+                isSilentPolling = false
             }
         }
     }

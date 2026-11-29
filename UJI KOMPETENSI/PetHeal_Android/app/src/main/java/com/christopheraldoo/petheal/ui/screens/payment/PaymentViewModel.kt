@@ -41,6 +41,7 @@ class PaymentViewModel @Inject constructor(
     
     private var currentOrderId: String? = null
     private var retryCount: Int = 0
+    private var isSilentPolling = false
 
     private suspend fun syncPaymentStatus(orderId: String, maxRetries: Int = 2) {
         repeat(maxRetries + 1) { attempt ->
@@ -275,13 +276,56 @@ class PaymentViewModel @Inject constructor(
                     paymentType = paymentType,
                     grossAmount = 0,
                     message = when (appStatus) {
-                        "success" -> "Payment successful! Your booking is confirmed."
-                        "pending" -> "Payment is pending. Please complete the payment soon."
-                        else -> "Payment failed. Please try again."
+                        "success" -> "Pembayaran berhasil. Booking Anda sudah dikonfirmasi."
+                        "pending" -> "Pembayaran masih menunggu. Segera selesaikan pembayaran."
+                        else -> "Pembayaran gagal. Silakan coba lagi."
                     }
                 ),
                 isPaymentCompleted = true
             )
+        }
+    }
+
+    /**
+     * Poll diam-diam selama halaman pembayaran masih terbuka.
+     *
+     * Dipakai untuk semua metode Midtrans, bukan hanya e-wallet yang
+     * mengembalikan user lewat deeplink. VA/QRIS/transfer bank sering tidak
+     * memicu redirect /finish; status tetap terdeteksi saat server mencatat
+     * settlement, lalu aplikasi menutup halaman pembayaran sendiri.
+     */
+    fun pollPaymentStatusSilently(orderId: String) {
+        if (orderId.isBlank() || isSilentPolling || _uiState.value.isPaymentCompleted) return
+        isSilentPolling = true
+
+        viewModelScope.launch {
+            try {
+                when (val result = paymentRepository.getTransactionStatus(orderId)) {
+                    is Result.Success -> {
+                        if (!paymentRepository.isPaymentSuccessful(result.data.transactionStatus)) {
+                            return@launch
+                        }
+
+                        syncPaymentStatus(orderId)
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            paymentResult = PaymentResult(
+                                orderId = orderId,
+                                transactionId = result.data.transactionId,
+                                status = "success",
+                                paymentType = result.data.paymentType,
+                                grossAmount = result.data.grossAmount?.toLongOrNull() ?: 0,
+                                message = "Pembayaran berhasil. Booking Anda sudah dikonfirmasi."
+                            ),
+                            isPaymentCompleted = true
+                        )
+                    }
+                    is Result.Error -> Log.d(TAG, "Silent payment poll failed: ${result.message}")
+                    else -> Unit
+                }
+            } finally {
+                isSilentPolling = false
+            }
         }
     }
 
@@ -337,9 +381,9 @@ class PaymentViewModel @Inject constructor(
                             paymentType = result.data.paymentType,
                             grossAmount = result.data.grossAmount?.toLongOrNull() ?: 0,
                             message = when (appStatus) {
-                                "success" -> "Payment successful! Your booking is confirmed."
-                                "pending" -> "Payment is pending. Please complete the payment soon."
-                                else -> "Payment failed or expired."
+                                "success" -> "Pembayaran berhasil. Booking Anda sudah dikonfirmasi."
+                                "pending" -> "Pembayaran masih menunggu. Segera selesaikan pembayaran."
+                                else -> "Pembayaran gagal atau sudah kedaluwarsa."
                             }
                         ),
                         isPaymentCompleted = true
@@ -368,7 +412,7 @@ class PaymentViewModel @Inject constructor(
                                 status = "failed",
                                 paymentType = null,
                                 grossAmount = 0,
-                                message = "Unable to verify payment status. Please check your bookings."
+                                message = "Status pembayaran belum dapat dipastikan. Periksa daftar booking Anda."
                             ),
                             isPaymentCompleted = true
                         )
@@ -412,9 +456,9 @@ class PaymentViewModel @Inject constructor(
                             paymentType = result.data.paymentType,
                             grossAmount = result.data.grossAmount?.toLongOrNull() ?: 0,
                             message = when (appStatus) {
-                                "success" -> "Payment successful! Your booking is confirmed."
-                                "pending" -> "Payment is pending. Please complete the payment soon."
-                                else -> "Payment failed or expired."
+                                "success" -> "Pembayaran berhasil. Booking Anda sudah dikonfirmasi."
+                                "pending" -> "Pembayaran masih menunggu. Segera selesaikan pembayaran."
+                                else -> "Pembayaran gagal atau sudah kedaluwarsa."
                             }
                         ),
                         isPaymentCompleted = true
@@ -503,9 +547,9 @@ class PaymentViewModel @Inject constructor(
                             paymentType = result.data.paymentType,
                             grossAmount = result.data.grossAmount?.toLongOrNull() ?: 0,
                             message = when (appStatus) {
-                                "success" -> "Payment successful! Your booking is confirmed."
-                                "pending" -> "Payment is pending. Please complete the payment soon."
-                                else -> "Payment was not completed. You can try again."
+                                "success" -> "Pembayaran berhasil. Booking Anda sudah dikonfirmasi."
+                                "pending" -> "Pembayaran masih menunggu. Segera selesaikan pembayaran."
+                                else -> "Pembayaran belum selesai. Anda bisa mencoba lagi."
                             }
                         ),
                         isPaymentCompleted = true
@@ -522,7 +566,7 @@ class PaymentViewModel @Inject constructor(
                             status = "failed",
                             paymentType = null,
                             grossAmount = 0,
-                            message = "Unable to verify payment status. Please check your bookings."
+                            message = "Status pembayaran belum dapat dipastikan. Periksa daftar booking Anda."
                         ),
                         isPaymentCompleted = true
                     )

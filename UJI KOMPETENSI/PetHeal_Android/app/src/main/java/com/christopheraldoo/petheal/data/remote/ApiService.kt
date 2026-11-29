@@ -285,6 +285,10 @@ interface ApiService {
     @POST("bookings/{id}/cancel")
     suspend fun cancelBooking(@Path("id") id: Int, @Body reason: Map<String, String>): Response<BookingResponse>
 
+    /** Catat niat melunasi sisa tagihan tunai di klinik (belum lunas). */
+    @POST("bookings/{id}/pay-at-clinic")
+    suspend fun payAtClinic(@Path("id") id: Int): Response<BookingResponse>
+
     @POST("bookings/{id}/reschedule")
     suspend fun rescheduleBooking(@Path("id") id: Int, @Body request: RescheduleRequest): Response<BookingResponse>
 

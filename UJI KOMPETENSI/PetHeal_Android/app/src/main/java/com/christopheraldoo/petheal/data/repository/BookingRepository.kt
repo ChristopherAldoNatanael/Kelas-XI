@@ -166,6 +166,28 @@ class BookingRepository @Inject constructor(
         }
     }
 
+    /**
+     * Catat niat membayar sisa tagihan tunai di klinik.
+     *
+     * Ini BUKAN pelunasan: server hanya menandai metode pembayaran dan
+     * membatalkan transaksi online yang masih menunggu. Status lunas tetap
+     * ditentukan kasir lewat konfirmasi pembayaran admin.
+     */
+    suspend fun payAtClinic(id: Int): Result<Booking> {
+        return try {
+            val response = apiService.payAtClinic(id)
+            val body = response.body()
+            if (response.isSuccessful && body?.success == true && body.data != null) {
+                Result.Success(body.data)
+            } else {
+                Result.Error(getErrorMessage(response.code(), body?.message))
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "payAtClinic($id) exception", e)
+            Result.Error(userFriendlyExceptionMessage(e))
+        }
+    }
+
     suspend fun getUpcomingBookings(): Result<List<Booking>> {
         return try {
             val response = apiService.getUpcomingBookings()

@@ -540,8 +540,8 @@ fun PetHealNavHost(
                 onNavigateToBookingDetail = { bookingId ->
                     goTo(Screen.BookingDetail.createRoute(bookingId))
                 },
-                onNavigateToPayment = { bookingId, isDp, totalAmount, isRemaining ->
-                    goTo(Screen.Payment.createRoute(bookingId, isDp, totalAmount, isRemaining))
+                onNavigateToPayment = { bookingId, isDp, totalAmount, isRemaining, methodsCsv ->
+                    goTo(Screen.Payment.createRoute(bookingId, isDp, totalAmount, isRemaining, methodsCsv))
                 },
                 onTabSelected = navigateTab
             )

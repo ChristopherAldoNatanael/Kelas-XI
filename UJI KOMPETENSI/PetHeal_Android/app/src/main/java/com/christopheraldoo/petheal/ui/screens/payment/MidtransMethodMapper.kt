@@ -19,11 +19,10 @@ fun PaymentMethod.toMidtransCodes(): List<String>? {
     val icon = icon?.lowercase().orEmpty()
     fun has(vararg keys: String) = keys.any { name.contains(it) || icon.contains(it) }
 
-    // QRIS di Snap berbasis acquirer (GoPay QRIS / ShopeePay QRIS /
-    // Other QRIS). "qris" saja tidak selalu resolve ke kanal di semua akun,
-    // sedangkan "other_qris" adalah kode resmi QRIS generik. Kirim keduanya:
-    // kode yang tidak dikenal diabaikan Midtrans, yang didukung tampil.
-    if (type == "qris" || has("qris")) return listOf("qris", "other_qris")
+    // "other_qris" adalah kode resmi QRIS generik di Snap. Mengirim "qris"
+    // juga membuat sebagian akun menampilkan dua kanal QRIS atau menolak
+    // daftar kanal, jadi gunakan satu kode yang terdokumentasi.
+    if (type == "qris" || has("qris")) return listOf("other_qris")
     if (has("bca")) return listOf("bca_va")
     if (has("bri")) return listOf("bri_va")
     if (has("mandiri", "mandi")) return listOf("echannel")
@@ -33,9 +32,10 @@ fun PaymentMethod.toMidtransCodes(): List<String>? {
     if (has("gopay", "go-pay")) return listOf("gopay")
     if (has("shopeepay", "shopee")) return listOf("shopeepay")
     if (has("dana")) return listOf("dana")
+    if (has("ovo")) return listOf("ovo")
     // Kartu kredit bila klinik menyediakannya.
     if (has("kartu kredit", "credit_card", "credit card", "kartu")) return listOf("credit_card")
-    // OVO & lainnya: tidak ada kode Snap yang pasti → daftar lengkap.
+    // Metode lain tanpa kode Snap yang pasti → daftar lengkap.
     return null
 }
 
@@ -43,7 +43,7 @@ fun PaymentMethod.toMidtransCodes(): List<String>? {
 fun midtransCodesLabel(codes: List<String>?): String? {
     if (codes.isNullOrEmpty()) return null
     val set = codes.toSet()
-    if (set == setOf("qris", "other_qris")) return "QRIS"
+    if (set == setOf("qris", "other_qris") || set == setOf("other_qris")) return "QRIS"
     if (codes.size > 1) return null
     return when (codes.first()) {
         "qris", "other_qris" -> "QRIS"
@@ -57,6 +57,7 @@ fun midtransCodesLabel(codes: List<String>?): String? {
         "gopay" -> "GoPay"
         "shopeepay" -> "ShopeePay"
         "dana" -> "DANA"
+        "ovo" -> "OVO"
         "credit_card" -> "Kartu Kredit"
         else -> null
     }

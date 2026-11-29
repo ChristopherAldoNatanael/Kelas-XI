@@ -250,7 +250,7 @@
     </table>
 
     <div class="note">
-        <strong>{{ __('admin.invoice_payment_method') }}:</strong> {{ $booking->payment_method ?: __('admin.invoice_not_selected') }}<br>
+        <strong>{{ __('admin.invoice_payment_method') }}:</strong> {{ \App\Support\AdminStatus::paymentMethodLabel($booking->payment_method) }}<br>
         @if($booking->payment_date)
             <strong>{{ __('admin.invoice_payment_date') }}:</strong> {{ $date($booking->payment_date, 'd M Y H:i') }}<br>
         @endif

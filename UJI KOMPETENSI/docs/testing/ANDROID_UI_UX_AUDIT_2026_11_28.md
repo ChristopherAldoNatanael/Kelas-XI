@@ -197,6 +197,13 @@ Pemberitahuan booking, pembayaran, dan perawatan
 | Profil | EditProfile | diaudit kode |
 | Pengaturan | PrivacySecurity, HelpSupport, About | diaudit kode |
 
+### 17. Return pembayaran semua metode
+
+Sebelumnya hanya ShopeePay yang terasa kembali langsung ke aplikasi. Sekarang
+layar pembayaran booking dan Pet Shop melakukan polling status setiap 8 detik
+dan memeriksa status sekali saat aplikasi kembali dari bank/e-wallet. Detail
+ada di `docs/testing/ANDROID_PAYMENT_RETURN.md`.
+
 ## Verifikasi
 
 ```text

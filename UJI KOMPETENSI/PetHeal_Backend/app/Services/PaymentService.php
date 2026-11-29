@@ -112,7 +112,8 @@ class PaymentService
     public function createBookingPayment(
         Booking $booking,
         string $kind,
-        ?string $requestedOrderId = null
+        ?string $requestedOrderId = null,
+        ?array $enabledPayments = null
     ): Payment {
         // Satu intent online per booking pada satu waktu. Tanpa ini dua request
         // yang berdekatan (tap ganda, retry jaringan, atau dua perangkat) sama-sama
@@ -135,7 +136,7 @@ class PaymentService
         }
 
         try {
-            return $this->buildBookingPayment($booking, $kind, $requestedOrderId);
+            return $this->buildBookingPayment($booking, $kind, $requestedOrderId, $enabledPayments);
         } finally {
             $lock->release();
         }
@@ -144,7 +145,8 @@ class PaymentService
     private function buildBookingPayment(
         Booking $booking,
         string $kind,
-        ?string $requestedOrderId = null
+        ?string $requestedOrderId = null,
+        ?array $enabledPayments = null
     ): Payment {
         $booking->loadMissing(['pet', 'user']);
 
@@ -246,7 +248,7 @@ class PaymentService
 
         $result = $this->gateway->createTransaction(
             $account,
-            $this->bookingSnapPayload($booking, $payment, $kind)
+            $this->bookingSnapPayload($booking, $payment, $kind, $enabledPayments)
         );
 
         if (!($result['success'] ?? false)) {
@@ -1110,8 +1112,12 @@ class PaymentService
         return empty($settings) ? [] : ['transaction_split_settings' => $settings];
     }
 
-    private function bookingSnapPayload(Booking $booking, Payment $payment, string $kind): array
-    {
+    private function bookingSnapPayload(
+        Booking $booking,
+        Payment $payment,
+        string $kind,
+        ?array $enabledPayments = null
+    ): array {
         $petName = $booking->pet?->name ?: 'Pet';
         $label = match ($kind) {
             'dp' => 'DP Booking',
@@ -1135,9 +1141,12 @@ class PaymentService
                 'name' => $label . ' - ' . $petName,
             ]],
             'callbacks' => [
-                'finish' => 'https://app.sandbox.midtrans.com/payment/finish',
+                'finish' => $this->snapFinishUrl(),
             ],
-            'enabled_payments' => $this->enabledPayments(),
+            // Pilihan metode dari aplikasi HARUS diteruskan ke Snap. Tanpa
+            // ini Snap menampilkan semua kanal walaupun user sudah memilih
+            // satu metode di aplikasi.
+            'enabled_payments' => $this->resolveSnapPayments($enabledPayments),
             'credit_card' => ['secure' => true],
         ] + $this->splitPayload($payment);
     }
@@ -1170,7 +1179,7 @@ class PaymentService
                 'name' => 'Biaya Tambahan - ' . $petName,
             ]],
             'callbacks' => [
-                'finish' => 'https://app.sandbox.midtrans.com/payment/finish',
+                'finish' => $this->snapFinishUrl(),
             ],
             'enabled_payments' => $this->enabledPayments(),
             'credit_card' => ['secure' => true],
@@ -1195,11 +1204,22 @@ class PaymentService
                 'name' => 'Pesanan ' . $order->order_number,
             ]],
             'callbacks' => [
-                'finish' => 'https://app.sandbox.midtrans.com/payment/finish',
+                'finish' => $this->snapFinishUrl(),
             ],
             'enabled_payments' => $this->enabledPayments(),
             'credit_card' => ['secure' => true],
         ] + $this->splitPayload($payment);
+    }
+
+    /**
+     * Halaman finish mengikuti environment Midtrans. Sebelumnya selalu
+     * sandbox, sehingga transaksi production bisa mengarah ke host yang salah.
+     */
+    private function snapFinishUrl(): string
+    {
+        return config('services.midtrans.is_production')
+            ? 'https://app.midtrans.com/payment/finish'
+            : 'https://app.sandbox.midtrans.com/payment/finish';
     }
 
     private function enabledPayments(): array
@@ -1215,7 +1235,26 @@ class PaymentService
             'permata_va',
             'cimb_va',
             'qris',
+            'dana',
+            'ovo',
         ];
+    }
+
+    /**
+     * Batasi kanal Snap ke metode yang dipilih user. Nilai di luar daftar
+     * yang dikenal diabaikan; bila tidak ada yang valid, kembali ke daftar
+     * lengkap supaya pembayaran tidak gagal karena satu kode salah.
+     */
+    private function resolveSnapPayments(?array $requested): array
+    {
+        $allowed = array_merge($this->enabledPayments(), ['echannel', 'other_qris']);
+        $requested = array_values(array_unique(array_filter(
+            array_map(fn ($code) => is_string($code) ? strtolower(trim($code)) : '', $requested ?? [])
+        )));
+
+        $filtered = array_values(array_intersect($allowed, $requested));
+
+        return $filtered !== [] ? $filtered : $this->enabledPayments();
     }
 
     private function applyToPayable(Payment $payment, string $internalStatus, array $payload): void
