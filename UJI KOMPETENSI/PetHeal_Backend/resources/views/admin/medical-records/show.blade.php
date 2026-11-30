@@ -34,6 +34,31 @@
         </x-slot:actions>
     </x-admin.page-header>
 
+    @if($record->hasVoidRequest())
+        <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-900/20 dark:text-amber-200">
+            <p class="font-semibold">Dokter mengajukan pembatalan rekam medis ini</p>
+            <p class="mt-1 text-xs leading-5">
+                Dikirim {{ optional($record->void_requested_at)->translatedFormat('d M Y, H:i') }}.
+                Alasan: {{ $record->void_request_reason ?: '—' }}.
+                Tinjau isi rekam medis sebelum memutuskan.
+            </p>
+            @unless($record->legal_hold)
+                <form method="POST" action="{{ route('admin.medical-records.destroy', $record->id) }}"
+                      class="mt-3"
+                      onsubmit="return confirm('Batalkan rekam medis ini? Tindakan tercatat di audit.')">
+                    @csrf
+                    @method('DELETE')
+                    <input type="hidden" name="void_reason" value="{{ $record->void_request_reason }}">
+                    <button type="submit" class="admin-btn-primary !py-2 text-xs">
+                        Setujui pembatalan
+                    </button>
+                </form>
+            @else
+                <p class="mt-2 text-xs font-semibold">Rekam medis dalam legal hold. Lepaskan hold sebelum membatalkan.</p>
+            @endunless
+        </div>
+    @endif
+
     @if($record->isVoided())
         <div class="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900/60 dark:bg-rose-900/20 dark:text-rose-300">
             <strong>Rekam medis dibatalkan</strong>

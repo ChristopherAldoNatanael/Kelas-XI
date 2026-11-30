@@ -47,6 +47,42 @@
         </div>
     @endif
 
+    @if($record->hasVoidRequest())
+        <div class="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900/60 dark:bg-amber-900/20 dark:text-amber-200">
+            <p class="font-semibold">Permintaan pembatalan sedang ditinjau admin</p>
+            <p class="mt-1 text-xs leading-5">
+                Dikirim {{ optional($record->void_requested_at)->translatedFormat('d M Y, H:i') }}.
+                Alasan: {{ $record->void_request_reason ?: '—' }}.
+                Rekam medis tetap berlaku sampai admin menyetujui.
+            </p>
+        </div>
+    @elseif(! $record->isVoided())
+        <details class="group rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5">
+                <span class="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                    <span class="material-symbols-outlined text-[18px] text-rose-500" aria-hidden="true">report</span>
+                    Ajukan pembatalan rekam medis
+                </span>
+                <span class="material-symbols-outlined text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true">expand_more</span>
+            </summary>
+            <form method="POST" action="{{ route('doctor.medical-records.void-request', $record->id) }}"
+                  class="space-y-3 border-t border-slate-100 px-5 py-4 dark:border-slate-800"
+                  onsubmit="return confirm('Kirim permintaan pembatalan? Admin klinik akan meninjau.')">
+                @csrf
+                <label for="void-request-reason" class="admin-label">Alasan pembatalan</label>
+                <textarea id="void-request-reason" name="reason" rows="3" required minlength="10" maxlength="500"
+                          class="admin-input"
+                          placeholder="Contoh: salah memilih pasien saat mengisi rekam medis."></textarea>
+                <p class="text-[11px] leading-5 text-slate-500 dark:text-slate-400">
+                    Rekam medis tidak langsung hilang. Admin memutuskan, dan seluruh riwayat tetap tercatat.
+                </p>
+                <button type="submit" class="admin-btn-secondary !py-2 text-xs">
+                    Kirim permintaan
+                </button>
+            </form>
+        </details>
+    @endif
+
     @include('medical-records.partials.emergency-panel', ['routeBase' => 'doctor.medical-records'])
 
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-[1.6fr_0.95fr]">

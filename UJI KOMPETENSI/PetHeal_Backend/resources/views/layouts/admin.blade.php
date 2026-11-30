@@ -582,18 +582,17 @@
                     <h1 class="text-base font-semibold text-slate-900 dark:text-white tracking-tight truncate">@yield('header', __('dashboard.executive_dashboard'))</h1>
                 </div>
                 <div class="flex items-center gap-2 sm:gap-4 flex-shrink-0">
-                    @unless($isDoctorPortal)
-                    {{-- Lonceng notifikasi staf. Panel memakai posisi fixed agar
-                         tidak terpotong overflow header. Data diambil oleh
-                         resources/js/admin/notifications.js. --}}
+                    {{-- Lonceng notifikasi. Staf dan dokter memakai komponen yang
+                         sama; hanya URL feed yang berbeda (scope dokter).
+                         Data diambil resources/js/admin/notifications.js. --}}
                     <div class="relative">
                         <button id="notification-bell" type="button"
                                 class="relative flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
                                 aria-label="Notifikasi" aria-haspopup="true" aria-expanded="false" aria-controls="notification-panel"
-                                data-feed-url="{{ route('admin.notifications.feed') }}"
-                                data-read-url="{{ route('admin.notifications.read', ['id' => '__ID__']) }}"
-                                data-mark-all-url="{{ route('admin.notifications.read-all') }}"
-                                data-all-url="{{ route('admin.notifications.index') }}">
+                                data-feed-url="{{ $isDoctorPortal ? route('doctor.notifications.feed') : route('admin.notifications.feed') }}"
+                                data-read-url="{{ $isDoctorPortal ? route('doctor.notifications.read', ['id' => '__ID__']) : route('admin.notifications.read', ['id' => '__ID__']) }}"
+                                data-mark-all-url="{{ $isDoctorPortal ? route('doctor.notifications.read-all') : route('admin.notifications.read-all') }}"
+                                data-all-url="{{ $isDoctorPortal ? route('doctor.notifications.index') : route('admin.notifications.index') }}">
                             <span class="material-symbols-outlined text-lg" aria-hidden="true">notifications</span>
                             <span id="notification-badge"
                                   class="absolute -right-0.5 -top-0.5 hidden min-w-[16px] rounded-full bg-rose-500 px-1 text-center text-[9px] font-bold leading-4 text-white">0</span>
@@ -610,13 +609,12 @@
                                 </button>
                             </div>
                             <div id="notification-list" class="max-h-[60vh] overflow-y-auto custom-scrollbar p-2"></div>
-                            <a id="notification-view-all" href="{{ route('admin.notifications.index') }}"
+                            <a id="notification-view-all" href="{{ $isDoctorPortal ? route('doctor.notifications.index') : route('admin.notifications.index') }}"
                                class="block border-t border-slate-100 px-4 py-2.5 text-center text-[11px] font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800/60">
                                 Lihat semua notifikasi
                             </a>
                         </div>
                     </div>
-                    @endunless
                     @unless($isDoctorPortal)
                     <button id="commandPaletteTrigger" type="button"
                             class="flex items-center gap-2 h-9 px-2.5 sm:px-3 rounded-lg text-slate-500 dark:text-slate-300 bg-slate-50 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700 hover:text-slate-700 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500 transition-colors"
@@ -674,7 +672,10 @@
         </main>
     </div>
 
-    {{-- Global command palette: booking, pet, owner search scoped by clinic. --}}
+    {{-- Global command palette: booking, pet, owner search scoped by clinic.
+         Tidak dirender di portal dokter: semua URL-nya /admin/* sehingga
+         hanya menghasilkan 403 bila dipanggil dari sesi dokter. --}}
+    @unless($isDoctorPortal)
     <div id="commandPalette" class="fixed inset-0 z-[80] hidden bg-slate-950/50 backdrop-blur-sm p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="commandPaletteLabel" aria-hidden="true">
         <div class="mx-auto mt-[8vh] w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200/70 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-2xl">
             <div class="flex items-center gap-3 px-4 sm:px-5 py-3.5 border-b border-slate-100 dark:border-slate-800">
@@ -698,6 +699,7 @@
             </div>
         </div>
     </div>
+    @endunless
 
     @stack('scripts')
 </body>

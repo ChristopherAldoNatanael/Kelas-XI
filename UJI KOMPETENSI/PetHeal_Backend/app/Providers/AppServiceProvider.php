@@ -229,6 +229,8 @@ class AppServiceProvider extends ServiceProvider
         // kabar yang sama. Service menulis satu insert massal per event.
         \App\Models\Booking::created(function (\App\Models\Booking $booking) {
             app(\App\Services\AdminNotificationService::class)->bookingCreated($booking);
+            // Dokter yang ditugaskan juga perlu tahu tanpa membuka menu.
+            app(\App\Services\AdminNotificationService::class)->bookingAssignedToDoctor($booking);
         });
 
         \App\Models\Booking::updated(function (\App\Models\Booking $booking) {
@@ -240,6 +242,16 @@ class AppServiceProvider extends ServiceProvider
 
         \App\Models\ServiceRequest::created(function (\App\Models\ServiceRequest $serviceRequest) {
             app(\App\Services\AdminNotificationService::class)->serviceRequested($serviceRequest);
+            app(\App\Services\AdminNotificationService::class)->serviceRequestForDoctor($serviceRequest);
+        });
+
+        // Pesan chat dari pemilik → notifikasi ke dokter yang menangani.
+        \App\Models\ChatMessage::created(function (\App\Models\ChatMessage $message) {
+            $conversation = $message->conversation;
+
+            if ($conversation) {
+                app(\App\Services\AdminNotificationService::class)->chatMessageForDoctor($conversation, $message);
+            }
         });
 
         \App\Models\PrivacyRequest::created(function (\App\Models\PrivacyRequest $privacyRequest) {

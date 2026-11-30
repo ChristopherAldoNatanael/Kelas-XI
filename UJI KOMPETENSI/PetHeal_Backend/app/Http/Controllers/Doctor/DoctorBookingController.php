@@ -90,6 +90,37 @@ class DoctorBookingController extends DoctorPortalController
         return view('doctor.bookings.show', compact('doctor', 'booking'));
     }
 
+    /**
+     * Buka (atau buat) percakapan dengan pemilik untuk booking ini.
+     *
+     * Sebelumnya dokter hanya bisa membalas percakapan yang dimulai pemilik,
+     * sehingga tindak lanjut proaktif (mis. hasil lab sudah keluar) tidak
+     * punya pintu masuk dari halaman booking.
+     */
+    public function chat($id, \App\Services\ChatService $chat)
+    {
+        $doctor = $this->doctor();
+
+        $booking = Booking::with(['pet', 'user'])
+            ->where('doctor_id', $doctor->id)
+            ->where('clinic_id', $doctor->clinic_id)
+            ->findOrFail($id);
+
+        if (! $booking->pet || ! $booking->user) {
+            return back()->with('error', 'Data pemilik atau hewan tidak lengkap untuk memulai percakapan.');
+        }
+
+        $conversation = $chat->startForOwner($booking->user, $doctor, $booking->pet, $booking);
+
+        AuditLog::log(
+            'doctor.chat.open',
+            "Dokter membuka percakapan untuk booking #{$booking->id}.",
+            $booking
+        );
+
+        return redirect()->route('doctor.chats.show', $conversation->id);
+    }
+
     public function confirm($id)
     {
         $booking = $this->transition($id, ['pending'], [
@@ -108,15 +139,49 @@ class DoctorBookingController extends DoctorPortalController
         );
     }
 
-    public function complete($id)
+    public function complete(Request $request, $id)
     {
+        $doctor = $this->doctor();
+
+        $booking = Booking::with(['pet', 'medicalRecord'])
+            ->where('doctor_id', $doctor->id)
+            ->where('clinic_id', $doctor->clinic_id)
+            ->findOrFail($id);
+
+        // Sama seperti panel admin (audit P1-9): kunjungan tidak boleh ditutup
+        // tanpa rekam medis kecuali dokter menyatakannya secara sadar. Portal
+        // dokter sebelumnya membolehkan, sehingga data klinis bisa hilang.
+        if (! $booking->medicalRecord()->exists() && ! $request->boolean('confirm_no_record')) {
+            return back()->with(
+                'error',
+                'Booking ini belum memiliki rekam medis. Isi rekam medis terlebih dahulu, atau buka detail booking dan centang "Selesaikan tanpa rekam medis".'
+            );
+        }
+
+        // Tagihan yang belum lunas juga tidak boleh ditutup diam-diam; admin
+        // memakai aturan yang sama.
+        $settled = $booking->payment_status === 'paid' || (float) $booking->remaining_amount <= 0.0;
+
+        if (! $settled && ! $request->boolean('confirm_unpaid')) {
+            return back()->with(
+                'error',
+                'Pembayaran booking ini belum lunas. Buka detail booking dan centang "Selesaikan meski belum lunas" bila pasien memang membayar tunai di kasir.'
+            );
+        }
+
         $booking = $this->transition($id, ['pending', 'confirmed'], [
             'status' => 'completed',
             'completed_at' => now(),
         ]);
 
         $sent = $this->notify($booking, 'completed');
-        AuditLog::log('doctor.booking.complete', "Dokter menyelesaikan booking #{$booking->id} untuk {$booking->pet->name}.", $booking);
+        AuditLog::log(
+            'doctor.booking.complete',
+            "Dokter menyelesaikan booking #{$booking->id} untuk {$booking->pet->name}"
+                . ($booking->medicalRecord()->exists() ? '' : ' (tanpa rekam medis, disetujui dokter)')
+                . ($settled ? '' : ' (belum lunas, disetujui dokter)') . '.',
+            $booking
+        );
 
         return redirect()->back()->with(
             $sent ? 'success' : 'warning',

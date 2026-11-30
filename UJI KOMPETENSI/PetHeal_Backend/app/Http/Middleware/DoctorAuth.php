@@ -39,6 +39,15 @@ class DoctorAuth
         $clinic = $user->clinic;
         $doctor = $user->doctor;
 
+        // Sesi yang masih hidup saat admin menonaktifkan akun harus langsung
+        // berakhir, bukan menunggu logout manual.
+        if ($user->disabled_at) {
+            Auth::logout();
+
+            return redirect()->route('doctor.login')
+                ->withErrors(['email' => 'Akun ini dinonaktifkan oleh admin klinik.']);
+        }
+
         if (!$user->clinic_id || !$clinic || !$clinic->is_active || !$doctor) {
             Auth::logout();
 

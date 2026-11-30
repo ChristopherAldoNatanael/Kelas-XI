@@ -42,6 +42,9 @@ class MedicalRecord extends Model
         'voided_at',
         'voided_by',
         'void_reason',
+        'void_requested_at',
+        'void_requested_by',
+        'void_request_reason',
         'content_hash',
         'current_version_id',
         'version',
@@ -95,6 +98,7 @@ class MedicalRecord extends Model
         'reminder_sent'   => 'boolean',
         'finalized_at'    => 'datetime',
         'voided_at'       => 'datetime',
+        'void_requested_at' => 'datetime',
         'archived_at'     => 'datetime',
         'in_review_at'    => 'datetime',
         'last_amended_at' => 'datetime',
@@ -231,6 +235,12 @@ class MedicalRecord extends Model
     public function isVoided(): bool
     {
         return $this->status === self::STATUS_VOID;
+    }
+
+    /** Dokter sudah mengajukan pembatalan dan menunggu tinjauan admin. */
+    public function hasVoidRequest(): bool
+    {
+        return ! $this->isVoided() && $this->void_requested_at !== null;
     }
 
     public function isArchived(): bool

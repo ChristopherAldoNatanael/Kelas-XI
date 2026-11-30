@@ -30,12 +30,20 @@
         </x-slot:actions>
     </x-admin.page-header>
 
-    @foreach(['success' => 'emerald', 'error' => 'rose', 'warning' => 'amber'] as $flash => $tone)
+    @php
+        // Kelas ditulis eksplisit (bukan "border-{{ $tone }}-200") agar tidak
+        // hilang saat Tailwind memangkas kelas yang tidak terdeteksi.
+        $flashStyles = [
+            'success' => ['box' => 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-900/20 dark:text-emerald-200', 'icon' => 'check_circle'],
+            'error' => ['box' => 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-900/20 dark:text-rose-200', 'icon' => 'error'],
+            'warning' => ['box' => 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/60 dark:bg-amber-900/20 dark:text-amber-200', 'icon' => 'warning'],
+        ];
+    @endphp
+
+    @foreach($flashStyles as $flash => $style)
         @if(session($flash))
-            <div class="flex items-center gap-3 rounded-2xl border border-{{ $tone }}-200 bg-{{ $tone }}-50 px-5 py-3.5 text-sm font-medium text-{{ $tone }}-700 dark:border-{{ $tone }}-900/60 dark:bg-{{ $tone }}-900/20">
-                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">
-                    {{ $flash === 'success' ? 'check_circle' : ($flash === 'error' ? 'error' : 'warning') }}
-                </span>
+            <div class="flex items-center gap-3 rounded-2xl border px-5 py-3.5 text-sm font-medium {{ $style['box'] }}">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">{{ $style['icon'] }}</span>
                 <span>{{ session($flash) }}</span>
             </div>
         @endif
@@ -151,6 +159,13 @@
                         <p class="truncate text-xs text-slate-500 dark:text-slate-400">{{ $booking->user->name ?? '—' }}</p>
                     </div>
                     <span class="text-[11px] uppercase tracking-wider text-slate-500">{{ $booking->status }}</span>
+                    @if($booking->status === 'confirmed')
+                        <form method="POST" action="{{ route('doctor.queue.check-in', $booking->id) }}">
+                            @csrf
+                            <input type="hidden" name="date" value="{{ $date }}">
+                            <button class="admin-btn-secondary !px-2.5 !py-1.5 text-[11px]">{{ __('doctor.check_in_now') }}</button>
+                        </form>
+                    @endif
                 </div>
             @empty
                 <div class="px-5 py-6">
@@ -172,6 +187,14 @@
                     </div>
                     <x-admin.badge :label="QueueService::statusLabel($booking->queue_status)"
                                    :tone="$booking->queue_status === QueueService::STATUS_DONE ? 'primary' : 'rose'" dot />
+                    @if($booking->queue_status === QueueService::STATUS_NO_SHOW)
+                        <form method="POST" action="{{ route('doctor.queue.restore', $booking->id) }}">
+                            @csrf
+                            <button class="admin-btn-ghost !px-2 !py-1 text-[11px]" title="{{ __('doctor.restore_queue') }}">
+                                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">undo</span>
+                            </button>
+                        </form>
+                    @endif
                 </div>
             @empty
                 <div class="px-5 py-6">

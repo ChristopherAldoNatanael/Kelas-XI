@@ -82,6 +82,8 @@ return [
     'not_checked_in' => 'Belum Check-in',
     'not_checked_in_hint' => 'Booking Anda hari ini yang belum tiba',
     'all_checked_in' => 'Semua pasien hari ini sudah check-in.',
+    'check_in_now' => 'Daftarkan ke antrian',
+    'restore_queue' => 'Kembalikan ke daftar tunggu',
     'finished_and_skipped' => 'Selesai & Dilewati',
     'no_finished' => 'Belum ada pemeriksaan yang selesai.',
 

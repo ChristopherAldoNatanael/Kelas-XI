@@ -169,6 +169,9 @@ $currency = static fn ($amount) => format_rupiah($amount);
                                 @if($record->isVoided())
                                     <x-admin.badge class="mt-2" label="Dibatalkan" tone="rose" dot />
                                 @endif
+                                @if($record->hasVoidRequest())
+                                    <x-admin.badge class="mt-2" label="Menunggu persetujuan void" tone="amber" dot />
+                                @endif
                                 @if($record->next_visit_date)
                                     <x-admin.badge
                                         class="mt-2"

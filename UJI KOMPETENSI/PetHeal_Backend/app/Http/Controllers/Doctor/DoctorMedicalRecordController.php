@@ -513,6 +513,60 @@ class DoctorMedicalRecordController extends DoctorPortalController
     }
 
     /**
+     * Dokter mengajukan pembatalan rekam medis. Admin tetap pemutus akhir.
+     *
+     * Sebelumnya satu-satunya jalan adalah menimpa isi rekam medis, padahal
+     * kesalahan input seharusnya bisa dibatalkan dengan jejak alasan yang
+     * utuh.
+     */
+    public function requestVoid(Request $request, $id)
+    {
+        $doctor = $this->doctor();
+
+        $record = MedicalRecord::where('doctor_id', $doctor->id)
+            ->where('clinic_id', $doctor->clinic_id)
+            ->findOrFail($id);
+
+        if ($record->isVoided()) {
+            return back()->with('error', 'Rekam medis ini sudah dibatalkan.');
+        }
+
+        if ($record->hasVoidRequest()) {
+            return back()->with('warning', 'Permintaan pembatalan sudah dikirim dan sedang ditinjau admin klinik.');
+        }
+
+        $validated = $request->validate([
+            'reason' => 'required|string|min:10|max:500',
+        ], [
+            'reason.required' => 'Tuliskan alasan pembatalan agar admin bisa menilai.',
+            'reason.min' => 'Alasan minimal 10 karakter supaya dapat ditelusuri.',
+        ]);
+
+        $record->forceFill([
+            'void_requested_at' => now(),
+            'void_requested_by' => auth()->id(),
+            'void_request_reason' => trim((string) $validated['reason']),
+        ])->save();
+
+        AuditLog::log(
+            'doctor.medical_record.void_request',
+            "Dokter mengajukan pembatalan rekam medis #{$record->id}.",
+            $record
+        );
+
+        app(\App\Services\AdminNotificationService::class)->notifyClinicStaff(
+            $record->clinic_id,
+            'Permintaan pembatalan rekam medis',
+            $doctor->name . ' mengajukan pembatalan rekam medis #' . $record->id
+                . ' untuk ' . ($record->pet?->name ?? 'pasien') . '.',
+            \App\Services\AdminNotificationService::TYPE_SYSTEM,
+            ['url' => route('admin.medical-records.show', $record->id)]
+        );
+
+        return back()->with('success', 'Permintaan pembatalan terkirim. Admin klinik akan meninjau.');
+    }
+
+    /**
      * Resume medis resmi yang bisa diserahkan ke pemilik.
      */
     public function resumePdf($id)

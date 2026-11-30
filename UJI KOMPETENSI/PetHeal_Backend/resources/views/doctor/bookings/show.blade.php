@@ -12,6 +12,13 @@
         icon="event_note"
         :description="'Booking untuk layanan ' . ($booking->service->name ?? '—') . ' pada ' . \Carbon\Carbon::parse($booking->booking_date)->locale(app()->getLocale())->translatedFormat('l, d F Y') . '.'">
         <x-slot:actions>
+            <form method="POST" action="{{ route('doctor.bookings.chat', $booking->id) }}">
+                @csrf
+                <button type="submit" class="admin-btn-secondary">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">forum</span>
+                    Pesan pemilik
+                </button>
+            </form>
             <a href="{{ route('doctor.bookings.index') }}" class="admin-btn-ghost">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
                 Kembali
@@ -131,6 +138,44 @@
                 </dl>
             </x-admin.panel>
 
+            {{-- Ringkasan pembayaran: dokter perlu tahu apakah pasien sudah
+                 membayar sebelum membatalkan atau menutup kunjungan. --}}
+            <x-admin.panel title="Pembayaran">
+                <dl class="space-y-4 text-sm">
+                    <div class="flex items-center justify-between gap-3">
+                        <dt class="text-slate-500 dark:text-slate-400">Status</dt>
+                        <dd>
+                            <x-admin.badge
+                                :label="\App\Support\AdminStatus::paymentLabel($booking->payment_status)"
+                                :tone="\App\Support\AdminStatus::paymentTone($booking->payment_status)" />
+                        </dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <dt class="text-slate-500 dark:text-slate-400">Total tagihan</dt>
+                        <dd class="font-semibold tabular-nums text-slate-800 dark:text-slate-200">
+                            Rp{{ number_format((float) $booking->total_amount, 0, ',', '.') }}
+                        </dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <dt class="text-slate-500 dark:text-slate-400">Sudah dibayar</dt>
+                        <dd class="font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
+                            Rp{{ number_format((float) $booking->paid_amount, 0, ',', '.') }}
+                        </dd>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <dt class="text-slate-500 dark:text-slate-400">Sisa</dt>
+                        <dd class="font-semibold tabular-nums {{ (float) $booking->remaining_amount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-slate-200' }}">
+                            Rp{{ number_format((float) $booking->remaining_amount, 0, ',', '.') }}
+                        </dd>
+                    </div>
+                </dl>
+                @if((float) $booking->remaining_amount > 0)
+                    <p class="mt-3 text-[11px] leading-5 text-slate-500 dark:text-slate-400">
+                        Pelunasan dan refund dicatat admin melalui menu Pembayaran.
+                    </p>
+                @endif
+            </x-admin.panel>
+
             @if(in_array($booking->status, ['pending', 'confirmed'], true))
                 <x-admin.panel title="Tindakan">
                     <div class="space-y-2">
@@ -143,9 +188,27 @@
                             </form>
                         @endif
 
-                        <form method="POST" action="{{ route('doctor.bookings.complete', $booking->id) }}"
+                        <form method="POST" action="{{ route('doctor.bookings.complete', $booking->id) }}" class="space-y-2"
                               onsubmit="return confirm('Tandai booking ini selesai? Tindakan ini tidak bisa dibatalkan.')">
                             @csrf
+
+                            @if(!$booking->medicalRecord)
+                                <label class="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] leading-5 text-amber-800 dark:border-amber-900/60 dark:bg-amber-900/20 dark:text-amber-200">
+                                    <input type="checkbox" name="confirm_no_record" value="1" required class="mt-0.5">
+                                    <span>Belum ada rekam medis. Saya tetap menyelesaikan kunjungan ini tanpa rekam medis.</span>
+                                </label>
+                            @endif
+
+                            @php
+                                $settled = $booking->payment_status === 'paid' || (float) $booking->remaining_amount <= 0;
+                            @endphp
+                            @if(!$settled)
+                                <label class="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] leading-5 text-amber-800 dark:border-amber-900/60 dark:bg-amber-900/20 dark:text-amber-200">
+                                    <input type="checkbox" name="confirm_unpaid" value="1" required class="mt-0.5">
+                                    <span>Tagihan belum lunas. Saya tetap menandai kunjungan selesai (pembayaran di kasir).</span>
+                                </label>
+                            @endif
+
                             <button type="submit" class="w-full rounded-xl bg-emerald-600 px-3 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700">
                                 Tandai Selesai
                             </button>

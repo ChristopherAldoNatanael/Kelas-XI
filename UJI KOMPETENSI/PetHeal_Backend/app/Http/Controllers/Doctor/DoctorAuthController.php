@@ -62,6 +62,14 @@ class DoctorAuthController extends Controller
             ])->onlyInput('email');
         }
 
+        // Akun yang dinonaktifkan admin tidak boleh masuk lagi, meski kata
+        // sandinya benar (perilaku sama dengan staf di AdminAuthController).
+        if ($user->disabled_at) {
+            return back()->withErrors([
+                'email' => 'Akun ini dinonaktifkan oleh admin klinik. Hubungi admin untuk mengaktifkan kembali.',
+            ])->onlyInput('email');
+        }
+
         $clinic = $user->clinic;
 
         if (!$user->clinic_id || !$clinic || !$clinic->is_active) {
@@ -83,6 +91,7 @@ class DoctorAuthController extends Controller
         }
 
         Auth::login($user, (bool) $request->boolean('remember'));
+        $user->forceFill(['last_login_at' => now()])->save();
         $request->session()->regenerate();
 
         return redirect()->intended(route('doctor.dashboard'));

@@ -138,6 +138,13 @@
                             <p class="text-xs leading-5 text-slate-500 dark:text-slate-400">{{ $request->doctor_notes }}</p>
                         @endif
                         <p class="text-xs text-slate-500">Status: {{ ServiceRequest::statusLabel($request->status) }}</p>
+                        @if($request->booking)
+                            <a href="{{ route('doctor.bookings.show', $request->booking->id) }}"
+                               class="inline-flex items-center gap-1 pt-1 text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-300">
+                                Lihat booking hasil persetujuan
+                                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">arrow_forward</span>
+                            </a>
+                        @endif
                     </div>
                 </x-admin.panel>
             @endif

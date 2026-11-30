@@ -100,6 +100,60 @@ class DoctorQueueController extends DoctorPortalController
         );
     }
 
+    /**
+     * Kembalikan pasien yang terlanjur dilewati ke daftar tunggu.
+     *
+     * Sebelumnya status `no_show` tidak punya jalan kembali dari portal
+     * dokter, sehingga salah klik membuat pasien “hilang” dari papan hari itu.
+     * QueueService sudah mengizinkan `no_show → waiting`; tinggal dipakai.
+     */
+    public function restore($id)
+    {
+        return $this->act(
+            $id,
+            QueueService::STATUS_WAITING,
+            'Pasien dikembalikan ke daftar tunggu.'
+        );
+    }
+
+    /**
+     * Daftarkan pasien yang belum check-in ke antrian tanggal yang dipilih.
+     *
+     * Dokter sering membuka praktik sebelum admin datang; tanpa aksi ini
+     * pasien yang sudah hadir tidak bisa dipanggil sama sekali.
+     */
+    public function checkIn(Request $request, $id)
+    {
+        $doctor = $this->doctor();
+
+        $date = (string) $request->input('date', '');
+        $date = \Illuminate\Support\Carbon::hasFormat($date, 'Y-m-d') ? $date : today()->toDateString();
+
+        $booking = Booking::where('doctor_id', $doctor->id)
+            ->where('clinic_id', $doctor->clinic_id)
+            ->findOrFail($id);
+
+        // Nomor hanya untuk tanggal booking itu sendiri; mencegah pasien
+        // besok masuk papan hari ini karena salah pilih tanggal.
+        if (\Carbon\Carbon::parse($booking->booking_date)->toDateString() !== $date) {
+            return back()->with('error', 'Tanggal check-in harus sama dengan tanggal booking.');
+        }
+
+        try {
+            $updated = $this->queue->checkIn($booking, $date, $doctor->user_id);
+        } catch (RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        AuditLog::log(
+            'doctor.queue.check_in',
+            "Dokter mendaftarkan booking #{$updated->id} ke antrian — nomor {$updated->queue_number} ({$date}).",
+            $updated
+        );
+
+        return back()->with('success', "Nomor antrian {$updated->queue_number} diberikan untuk pasien.");
+    }
+
     private function act($id, string $status, string $success, ?string $note = null)
     {
         $doctor = $this->doctor();

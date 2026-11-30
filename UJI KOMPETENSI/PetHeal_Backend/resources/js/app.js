@@ -5,6 +5,8 @@ import { initAdminLayout } from './admin/layout';
 import { initCommandPalette } from './admin/command-palette';
 import { initAdminNotifications } from './admin/notifications';
 import { initAutoRefresh } from './admin/auto-refresh';
+import { initDoctorSchedule } from './admin/doctor-schedule';
+import { initDoctorProfile } from './admin/doctor-profile';
 
 // Halaman pengambilan Pet Shop memakai pemindai QR berbasis kamera. Modulnya
 // hanya melakukan apa-apa kalau elemen pemindai benar-benar ada di halaman.
@@ -24,3 +26,7 @@ initAdminNotifications();
 
 // Papan antrian bisa memperbarui dirinya tanpa WebSocket.
 initAutoRefresh();
+
+// Portal dokter: modul khusus halaman yang menggantikan <script> inline.
+initDoctorSchedule();
+initDoctorProfile();

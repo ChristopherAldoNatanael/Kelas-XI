@@ -81,6 +81,8 @@ return [
     'not_checked_in' => 'Not checked in',
     'not_checked_in_hint' => 'Your bookings today that have not arrived',
     'all_checked_in' => "Every patient today has checked in.",
+    'check_in_now' => 'Add to queue',
+    'restore_queue' => 'Return to waiting list',
     'finished_and_skipped' => 'Finished & skipped',
     'no_finished' => 'No consultation has finished yet.',
 

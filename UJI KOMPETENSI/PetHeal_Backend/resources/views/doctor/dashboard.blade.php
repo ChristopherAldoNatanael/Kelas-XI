@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', __('doctor.title_practice_summary') . ($doctor->clinic?->name ?? 'PetHeal'))
+@section('title', __('doctor.title_practice_summary') . ' — ' . ($doctor->clinic?->name ?? 'PetHeal'))
 @section('header', __('doctor.header_today'))
 
 @section('content')
@@ -14,7 +14,7 @@
         <x-slot:actions>
             <a href="{{ route('doctor.bookings.index') }}" class="admin-btn-secondary">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">calendar_month</span>
-                Semua Booking="{{ __('doctor.all_bookings') }}"
+                {{ __('doctor.all_bookings') }}
             </a>
             <a href="{{ route('doctor.medical-records.index') }}" class="admin-btn-primary">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">clinical_notes</span>

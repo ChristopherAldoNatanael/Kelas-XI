@@ -760,6 +760,14 @@ class MedicalRecordController extends Controller
                 // tidak jadi diserahkan.
                 $this->prescriptions->restoreOnDelete($record);
 
+                // Permintaan pembatalan dari dokter sudah dieksekusi; tandai
+                // selesai agar tidak muncul lagi sebagai menunggu tinjauan.
+                $record->forceFill([
+                    'void_requested_at' => null,
+                    'void_requested_by' => null,
+                    'void_request_reason' => null,
+                ]);
+
                 // Lampiran tetap disimpan sebagai bagian dari dokumen; yang
                 // berubah hanya status rekam medis.
                 $record->void($reason, auth()->id());

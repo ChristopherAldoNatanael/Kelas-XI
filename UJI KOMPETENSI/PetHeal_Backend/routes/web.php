@@ -493,12 +493,20 @@ Route::prefix('doctor')->name('doctor.')->group(function () {
         Route::get('/', [DoctorDashboardController::class, 'index'])->name('dashboard');
         Route::get('/welcome', [DoctorAuthController::class, 'welcome'])->name('welcome');
 
+        // Lonceng notifikasi dokter (booking baru, chat pemilik, permintaan layanan).
+        Route::get('/notifications', [\App\Http\Controllers\Doctor\DoctorNotificationController::class, 'index'])->name('notifications.index');
+        Route::get('/notifications/feed', [\App\Http\Controllers\Doctor\DoctorNotificationController::class, 'feed'])->name('notifications.feed');
+        Route::post('/notifications/{id}/read', [\App\Http\Controllers\Doctor\DoctorNotificationController::class, 'markRead'])->whereNumber('id')->name('notifications.read');
+        Route::post('/notifications/read-all', [\App\Http\Controllers\Doctor\DoctorNotificationController::class, 'markAll'])->name('notifications.read-all');
+
         // Antrian praktik: hanya pasien milik dokter ini hari ini.
         Route::get('/queue', [\App\Http\Controllers\Doctor\DoctorQueueController::class, 'index'])->name('queue.index');
         Route::post('/queue/{id}/call', [\App\Http\Controllers\Doctor\DoctorQueueController::class, 'call'])->name('queue.call');
         Route::post('/queue/{id}/recall', [\App\Http\Controllers\Doctor\DoctorQueueController::class, 'recall'])->name('queue.recall');
         Route::post('/queue/{id}/start', [\App\Http\Controllers\Doctor\DoctorQueueController::class, 'start'])->name('queue.start');
         Route::post('/queue/{id}/skip', [\App\Http\Controllers\Doctor\DoctorQueueController::class, 'skip'])->name('queue.skip');
+        Route::post('/queue/{id}/restore', [\App\Http\Controllers\Doctor\DoctorQueueController::class, 'restore'])->name('queue.restore');
+        Route::post('/queue/{id}/check-in', [\App\Http\Controllers\Doctor\DoctorQueueController::class, 'checkIn'])->name('queue.check-in');
 
         // Percakapan pemilik. Stream SSE memakai sesi dokter yang sama.
         Route::get('/chats', [\App\Http\Controllers\Doctor\DoctorChatController::class, 'index'])->name('chats.index');
@@ -518,6 +526,7 @@ Route::prefix('doctor')->name('doctor.')->group(function () {
         Route::post('/bookings/{id}/confirm', [DoctorBookingController::class, 'confirm'])->name('bookings.confirm');
         Route::post('/bookings/{id}/complete', [DoctorBookingController::class, 'complete'])->name('bookings.complete');
         Route::post('/bookings/{id}/cancel', [DoctorBookingController::class, 'cancel'])->name('bookings.cancel');
+        Route::post('/bookings/{id}/chat', [DoctorBookingController::class, 'chat'])->name('bookings.chat');
 
         Route::get('/medical-records', [DoctorMedicalRecordController::class, 'index'])->name('medical-records.index');
         Route::get('/medical-records/create/{bookingId}', [DoctorMedicalRecordController::class, 'create'])->name('medical-records.create');
@@ -529,6 +538,7 @@ Route::prefix('doctor')->name('doctor.')->group(function () {
         Route::get('/medical-records/{id}/edit', [DoctorMedicalRecordController::class, 'edit'])->name('medical-records.edit');
         Route::put('/medical-records/{id}', [DoctorMedicalRecordController::class, 'update'])->name('medical-records.update');
         Route::get('/medical-records/{id}/resume', [DoctorMedicalRecordController::class, 'resumePdf'])->name('medical-records.resume');
+        Route::post('/medical-records/{id}/void-request', [DoctorMedicalRecordController::class, 'requestVoid'])->name('medical-records.void-request');
 
         Route::get('/schedule', [DoctorScheduleController::class, 'index'])->name('schedule.index');
         Route::post('/schedule', [DoctorScheduleController::class, 'store'])->name('schedule.store');

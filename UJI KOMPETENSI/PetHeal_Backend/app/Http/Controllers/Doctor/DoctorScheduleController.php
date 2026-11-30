@@ -43,9 +43,7 @@ class DoctorScheduleController extends DoctorPortalController
             ->limit(30)
             ->get();
 
-        $conflictsByDate = $exceptions->mapWithKeys(fn (DoctorScheduleException $exception) => [
-            $exception->date => $this->schedule->bookingsOutsideSchedule($doctor, $exception->date)->count(),
-        ]);
+        $conflictsByDate = $this->conflictCounts($doctor, $exceptions);
 
         $upcomingBookings = Booking::query()
             ->where('doctor_id', $doctor->id)
@@ -166,5 +164,45 @@ class DoctorScheduleController extends DoctorPortalController
 
         return redirect()->route('doctor.schedule.index', ['date' => $date])
             ->with('success', __('doctor.exception_deleted'));
+    }
+
+    /**
+     * Hitung bentrok jadwal untuk semua tanggal pengecualian sekaligus.
+     *
+     * Sebelumnya satu query booking per tanggal (hingga 30 query saat cuti
+     * sebulan penuh). Sekarang satu query untuk semua tanggal, lalu difilter
+     * di memori memakai jadwal efektif masing-masing tanggal.
+     *
+     * @param  \Illuminate\Support\Collection<int, DoctorScheduleException>  $exceptions
+     * @return \Illuminate\Support\Collection<string, int>
+     */
+    private function conflictCounts(\App\Models\Doctor $doctor, $exceptions)
+    {
+        if ($exceptions->isEmpty()) {
+            return collect();
+        }
+
+        $dates = $exceptions
+            ->map(fn (DoctorScheduleException $exception) => Carbon::parse($exception->date)->toDateString())
+            ->unique()
+            ->values();
+
+        $bookingsByDate = Booking::query()
+            ->where('doctor_id', $doctor->id)
+            ->where('clinic_id', $doctor->clinic_id)
+            ->whereIn('status', ['pending', 'confirmed'])
+            ->whereIn(\Illuminate\Support\Facades\DB::raw('DATE(booking_date)'), $dates->all())
+            ->get(['booking_date', 'booking_time'])
+            ->groupBy(fn (Booking $booking) => Carbon::parse($booking->booking_date)->toDateString());
+
+        return $dates->mapWithKeys(function (string $date) use ($doctor, $bookingsByDate) {
+            $schedule = $this->schedule->effectiveSchedule($doctor, $date);
+
+            $count = ($bookingsByDate[$date] ?? collect())
+                ->filter(fn (Booking $booking) => ! $this->schedule->isTimeWithinSchedule($schedule, (string) $booking->booking_time))
+                ->count();
+
+            return [$date => $count];
+        });
     }
 }

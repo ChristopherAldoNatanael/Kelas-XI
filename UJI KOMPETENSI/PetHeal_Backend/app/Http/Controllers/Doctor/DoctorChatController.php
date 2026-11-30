@@ -62,6 +62,7 @@ class DoctorChatController extends Controller
         return view('doctor.chats.index', [
             'conversations' => $conversations,
             'search' => $search,
+            'clinicName' => $doctor->clinic?->name,
         ]);
     }
 

@@ -88,8 +88,7 @@ class AdminNotificationService
 
     /** Booking baru dibuat (dari aplikasi, walk-in, atau panel admin). */
     public function bookingCreated(Booking $booking): void
-    {
-        // Load penuh, bukan kolom terpilih: relasi yang sudah dimuat parsial
+    {        // Load penuh, bukan kolom terpilih: relasi yang sudah dimuat parsial
         // oleh pemanggil (mis. `pet:id,name`) tidak boleh ditimpa model tanpa
         // `user_id`, karena pemanggil berikutnya bisa membaca null.
         $booking->loadMissing(['pet', 'user', 'doctor']);
@@ -133,6 +132,118 @@ class AdminNotificationService
                 'booking_id' => $booking->getKey(),
             ],
             auth()->id()
+        );
+    }
+
+    /** Notifikasi untuk satu akun dokter (portal dokter). */
+    public function notifyDoctor(
+        ?int $clinicId,
+        ?int $doctorUserId,
+        string $title,
+        string $body,
+        string $type = self::TYPE_SYSTEM,
+        array $data = []
+    ): int {
+        if (!$clinicId || !$doctorUserId) {
+            return 0;
+        }
+
+        Notification::create([
+            'user_id' => $doctorUserId,
+            'clinic_id' => $clinicId,
+            'title' => mb_substr($title, 0, 160),
+            'body' => mb_substr($body, 0, 500),
+            'type' => $type,
+            // Model punya cast `data => array`; kirim array, jangan string JSON
+            // (string akan di-encode dua kali sehingga `data['url']` hilang).
+            'data' => $data === [] ? null : $data,
+            'read_at' => null,
+        ]);
+
+        return 1;
+    }
+
+    /**
+     * Booking baru untuk dokter yang ditugaskan.
+     *
+     * Dipisah dari `bookingCreated` karena tautan tujuannya berbeda
+     * (/doctor/bookings/{id}) dan hanya satu dokter yang perlu tahu.
+     */
+    public function bookingAssignedToDoctor(Booking $booking): void
+    {
+        $booking->loadMissing(['pet', 'user', 'doctor.user']);
+
+        $doctorUserId = $booking->doctor?->user_id;
+
+        if (!$doctorUserId) {
+            return;
+        }
+
+        $pet = $booking->pet?->name ?? 'Hewan';
+        $owner = $booking->user?->name ?? 'Pemilik';
+        $when = $booking->booking_date
+            ? \Carbon\Carbon::parse($booking->booking_date)->translatedFormat('d M') . ' ' . substr((string) $booking->booking_time, 0, 5)
+            : '';
+
+        $this->notifyDoctor(
+            $booking->clinic_id,
+            $doctorUserId,
+            'Booking baru · ' . $pet,
+            trim("{$owner} memesan {$pet} ({$when}). Konfirmasi atau pindahkan jadwal bila perlu."),
+            self::TYPE_BOOKING,
+            [
+                'url' => $booking->getKey() ? route('doctor.bookings.show', $booking->getKey()) : null,
+                'booking_id' => $booking->getKey(),
+            ]
+        );
+    }
+
+    /** Pesan baru dari pemilik hewan untuk dokter. */
+    public function chatMessageForDoctor(\App\Models\ChatConversation $conversation, \App\Models\ChatMessage $message): void
+    {
+        if ($message->sender_role !== \App\Models\ChatMessage::ROLE_OWNER) {
+            return;
+        }
+
+        $conversation->loadMissing(['owner', 'pet', 'doctor.user']);
+
+        $doctorUserId = $conversation->doctor?->user_id;
+
+        if (!$doctorUserId) {
+            return;
+        }
+
+        $owner = $conversation->owner?->name ?? 'Pemilik';
+        $pet = $conversation->pet?->name ?? 'hewan';
+
+        $this->notifyDoctor(
+            $conversation->clinic_id,
+            $doctorUserId,
+            'Pesan baru · ' . $owner,
+            mb_substr(trim($pet . ': ' . (string) $message->body), 0, 180),
+            self::TYPE_SYSTEM,
+            ['url' => route('doctor.chats.show', $conversation->getKey())]
+        );
+    }
+
+    /** Permintaan layanan yang ditugaskan ke dokter. */
+    public function serviceRequestForDoctor(ServiceRequest $serviceRequest): void
+    {
+        $serviceRequest->loadMissing(['pet', 'user', 'doctor.user']);
+
+        $doctorUserId = $serviceRequest->doctor?->user_id;
+
+        if (!$doctorUserId) {
+            return;
+        }
+
+        $this->notifyDoctor(
+            $serviceRequest->clinic_id,
+            $doctorUserId,
+            'Permintaan layanan · ' . ($serviceRequest->pet?->name ?? 'Hewan'),
+            'Pemilik meminta evaluasi medis. Buka untuk melihat keluhan dan lampiran.',
+            self::TYPE_SERVICE_REQUEST,
+            ['url' => route('doctor.service-requests.show', $serviceRequest->getKey())]
         );
     }
 

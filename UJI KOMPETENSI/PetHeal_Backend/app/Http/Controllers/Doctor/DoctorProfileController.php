@@ -49,6 +49,7 @@ class DoctorProfileController extends DoctorPortalController
             'name' => 'required|string|max:255',
             'phone' => 'nullable|string|max:20',
             'photo' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'remove_photo' => 'nullable|boolean',
         ]);
 
         $photoPath = null;
@@ -58,7 +59,7 @@ class DoctorProfileController extends DoctorPortalController
             $photoPath = ImageService::process($request->file('photo'), 'doctors/' . $fileName, 800, 80);
         }
 
-        DB::transaction(function () use ($data, $photoPath, $doctor, $user) {
+        DB::transaction(function () use ($data, $photoPath, $doctor, $user, $request) {
             $user->update(['name' => $data['name']]);
 
             $payload = [
@@ -72,6 +73,10 @@ class DoctorProfileController extends DoctorPortalController
                 }
 
                 $payload['photo'] = $photoPath;
+            } elseif ($request->boolean('remove_photo') && $doctor->photo) {
+                // Kembali ke inisial tanpa mengunggah foto baru.
+                Storage::disk('public')->delete($doctor->photo);
+                $payload['photo'] = null;
             }
 
             $doctor->update($payload);

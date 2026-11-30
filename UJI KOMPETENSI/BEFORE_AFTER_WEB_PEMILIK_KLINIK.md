@@ -123,6 +123,8 @@ php artisan test --filter=OwnerExperienceUpgradeTest
 php artisan test
 ```
 
+> Audit terpisah untuk portal dokter: **`AUDIT_WEB_DOKTER.md`** (13 halaman, 17 temuan).
+
 > Catatan: database uji memakai `pet_heal_test` (lihat `phpunit.xml`). Jalankan
 > `DB_DATABASE=pet_heal_test php artisan migrate` sekali setelah menarik perubahan migrasi.
 
