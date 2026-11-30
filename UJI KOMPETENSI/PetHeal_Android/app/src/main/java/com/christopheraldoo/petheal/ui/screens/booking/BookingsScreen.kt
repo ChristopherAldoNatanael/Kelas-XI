@@ -2941,14 +2941,27 @@ fun CreateBookingScreen(
         }
     }
 
-    // Progress step
-    val step = when {
-        state.selectedPetId == null                          -> 1
-        state.selectedServiceId == null                      -> 2
-        state.selectedTime  == null                          -> 3
-        state.selectedPaymentMethod == null                  -> 4
-        else                                                 -> 5
+    // Layar ini adalah lanjutan langsung dari pemilihan dokter. Nomor langkah
+    // memakai 3 sub-langkah milik halaman ini (layanan → jadwal → pembayaran),
+    // bukan mengulang langkah hewan/klinik/dokter yang sudah selesai.
+    val subStep = when {
+        state.selectedServiceId == null -> 1
+        state.selectedTime == null -> 2
+        else -> 3
     }
+
+    val canProceed = !state.isLoading && state.selectedPetId != null &&
+        state.selectedServiceId != null && state.selectedTime != null &&
+        state.selectedPaymentMethod != null && state.totalAmount > 0.0
+
+    // Alasan CTA mati ditulis apa adanya; tombol abu-abu tanpa penjelasan
+    // membuat user mengira aplikasi rusak.
+    val missingSteps = buildList {
+        if (state.selectedPetId == null) add("hewan")
+        if (state.selectedServiceId == null) add("layanan")
+        if (state.selectedTime == null) add("jam")
+        if (state.selectedPaymentMethod == null) add("metode bayar")
+    }.joinToString(", ")
 
     Box(Modifier.fillMaxSize().background(bg)) {
         Column(Modifier.fillMaxSize()) {
@@ -2961,36 +2974,39 @@ fun CreateBookingScreen(
             ) {
                 Column(Modifier.fillMaxWidth()) {
                     Row(
-                        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp).padding(top = 8.dp, bottom = 4.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 8.dp).padding(top = 6.dp, bottom = 2.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(Modifier.size(40.dp).clip(CircleShape).clickable { onNavigateBack() }, contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(48.dp).clip(CircleShape).clickable { onNavigateBack() }, contentAlignment = Alignment.Center) {
                             Icon(Icons.Filled.ArrowBack, "Kembali", tint = textPrimary, modifier = Modifier.size(24.dp))
                         }
-                        Text("Buat Booking", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = textPrimary, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+                        Column(Modifier.weight(1f).padding(start = 2.dp)) {
+                            Text("Detail kunjungan", fontSize = 17.sp, fontWeight = FontWeight.Bold, color = textPrimary)
+                            Text(
+                                "Langkah $subStep dari 3 · ${bookingStepLabel(subStep)}",
+                                fontSize = 11.sp, color = textSecondary, fontWeight = FontWeight.Medium
+                            )
+                        }
                         TextButton(onClick = {
                             showHelpSheet = true
                             viewModel.loadSupportContact()
                         }) {
-                            Text("Bantuan", color = Brand.primary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Icon(Icons.Filled.SupportAgent, null, tint = Brand.primary, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Bantuan", color = Brand.primary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                         }
                     }
-                    // Progress dots
+                    // Langkah memakai pola yang sama dengan halaman sebelumnya
+                    // (lingkaran bernomor + label), bukan garis progres yang
+                    // berbeda gaya.
                     Row(
-                        Modifier.fillMaxWidth().padding(vertical = 12.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        repeat(5) { i ->
-                            val active = (i + 1) <= step
-                            val current = (i + 1) == step
+                        repeat(3) { i ->
                             Box(
-                                modifier = Modifier
-                                    .padding(horizontal = 6.dp)
-                                    .size(if (current) 10.dp else 8.dp)
-                                    .clip(CircleShape)
-                                    .background(if (active) Brand.primary else OutlineStrong)
+                                Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(2.dp))
+                                    .background(if ((i + 1) <= subStep) Brand.primary else OutlineStrong)
                             )
                         }
                     }
@@ -3004,110 +3020,149 @@ fun CreateBookingScreen(
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp)
-                    .padding(top = 16.dp, bottom = 140.dp),
+                    .padding(top = 16.dp, bottom = 210.dp),
                 verticalArrangement = Arrangement.spacedBy(28.dp)
             ) {                // ── Doctor Info Card ───────────────────────────────────
                 state.doctor?.let { doc ->
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(18.dp),
                         color = surface,
                         border = androidx.compose.foundation.BorderStroke(1.dp, dividerColor),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(
-                            Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(56.dp)
-                                    .clip(CircleShape)
-                                    .background(SuccessSoft),
-                                contentAlignment = Alignment.Center
+                        Column {
+                            Row(
+                                Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.Top,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                val createBookingPhoto = buildPhotoUrl(doc.photo)
-                                if (!createBookingPhoto.isNullOrBlank()) {
-                                    val context = LocalContext.current
-                                    var hasError by remember { mutableStateOf(false) }
+                                Box(
+                                    modifier = Modifier
+                                        .size(48.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(SuccessSoft),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    val createBookingPhoto = buildPhotoUrl(doc.photo)
+                                    if (!createBookingPhoto.isNullOrBlank()) {
+                                        val context = LocalContext.current
+                                        var hasError by remember { mutableStateOf(false) }
 
-                                    LaunchedEffect(createBookingPhoto) {
-                                        Log.d(TAG, "Loading create booking doctor photo from URL: $createBookingPhoto")
-                                    }
-                                    if (!hasError) {
-                                        AsyncImage(
-                                            model = ImageRequest.Builder(context)
-                                                .data(createBookingPhoto)
-                                                .memoryCachePolicy(CachePolicy.ENABLED)
-                                                .diskCachePolicy(CachePolicy.ENABLED)
-                                                .memoryCacheKey(createBookingPhoto)
-                                                .diskCacheKey(createBookingPhoto)
-                                                .crossfade(200)
-                                                .build(),
-                                            contentDescription = "Doctor",
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier.fillMaxSize().clip(CircleShape),
-                                            onError = { state ->
-                                                Log.e(TAG, "Failed to load create booking doctor photo from: $createBookingPhoto, error: ${state.result.throwable.message}")
-                                                hasError = true
-                                            },
-                                            onSuccess = {
-                                                Log.d(TAG, "Successfully loaded create booking doctor photo from: $createBookingPhoto")
-                                            }
-                                        )
+                                        LaunchedEffect(createBookingPhoto) {
+                                            Log.d(TAG, "Loading create booking doctor photo from URL: $createBookingPhoto")
+                                        }
+                                        if (!hasError) {
+                                            AsyncImage(
+                                                model = ImageRequest.Builder(context)
+                                                    .data(createBookingPhoto)
+                                                    .memoryCachePolicy(CachePolicy.ENABLED)
+                                                    .diskCachePolicy(CachePolicy.ENABLED)
+                                                    .memoryCacheKey(createBookingPhoto)
+                                                    .diskCacheKey(createBookingPhoto)
+                                                    .crossfade(200)
+                                                    .build(),
+                                                contentDescription = "Foto ${doc.name ?: "dokter"}",
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)),
+                                                onError = { state ->
+                                                    Log.e(TAG, "Failed to load create booking doctor photo from: $createBookingPhoto, error: ${state.result.throwable.message}")
+                                                    hasError = true
+                                                },
+                                                onSuccess = {
+                                                    Log.d(TAG, "Successfully loaded create booking doctor photo from: $createBookingPhoto")
+                                                }
+                                            )
+                                        } else {
+                                            Icon(Icons.Filled.Person, null, tint = Brand.primary, modifier = Modifier.size(28.dp))
+                                        }
                                     } else {
                                         Icon(Icons.Filled.Person, null, tint = Brand.primary, modifier = Modifier.size(28.dp))
                                     }
-                                } else {
-                                    Icon(Icons.Filled.Person, null, tint = Brand.primary, modifier = Modifier.size(28.dp))
                                 }
-                            }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(doc.name ?: "–", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = textPrimary)
-                                Text(doc.specialization ?: "Veterinarian", fontSize = 13.sp, color = Brand.primary, fontWeight = FontWeight.Medium)
-                                // Ringkas saja: rating + jam praktik. Profil lengkap
-                                // (ulasan, tentang) ada di alur Cari Dokter.
-                                val createAvg = doc.averageRating
-                                val createReviewTotal = doc.reviewsCount ?: 0
-                                if (createAvg != null && createAvg > 0) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(Icons.Filled.Star, null, tint = Star, modifier = Modifier.size(12.dp))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text(
-                                            "%.1f".format(createAvg) +
-                                                if (createReviewTotal > 0) " · " + if (createReviewTotal == 1) "1 ulasan" else "$createReviewTotal ulasan" else "",
-                                            fontSize = 11.sp, color = textSecondary, fontWeight = FontWeight.Medium
-                                        )
+
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        doc.name ?: "–",
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = textPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Surface(
+                                            shape = RoundedCornerShape(6.dp),
+                                            color = Brand.primary.copy(alpha = 0.10f)
+                                        ) {
+                                            Text(
+                                                doc.specialization ?: "Dokter hewan",
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Brand.primary,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                            )
+                                        }
+                                        val createAvg = doc.averageRating
+                                        val createReviewTotal = doc.reviewsCount ?: 0
+                                        if (createAvg != null && createAvg > 0) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Icon(Icons.Filled.Star, null, tint = Star, modifier = Modifier.size(13.dp))
+                                                Spacer(Modifier.width(3.dp))
+                                                Text(
+                                                    "%.1f".format(createAvg) +
+                                                        if (createReviewTotal > 0) " · " + if (createReviewTotal == 1) "1 ulasan" else "$createReviewTotal ulasan" else "",
+                                                    fontSize = 11.sp, color = textSecondary, fontWeight = FontWeight.Medium
+                                                )
+                                            }
+                                        }
+                                    }
+                                    doc.availableTime?.let { rawHours ->
+                                        Spacer(Modifier.height(8.dp))
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(
+                                                Icons.Filled.CalendarMonth, null,
+                                                tint = textSecondary, modifier = Modifier.size(14.dp)
+                                            )
+                                            Spacer(Modifier.width(5.dp))
+                                            Text(
+                                                formatScheduleHours(rawHours),
+                                                fontSize = 11.sp, color = textSecondary, fontWeight = FontWeight.Medium
+                                            )
+                                        }
                                     }
                                 }
-                                doc.availableTime?.let {
-                                    Text(it, fontSize = 11.sp, color = textSecondary)
-                                }
-                                // MULTI-CLINIC: tujuan transaksi harus
-                                // terbaca di sini — halaman ini yang
-                                // menghasilkan booking & pembayaran.
-                                if (!state.clinicName.isNullOrBlank()) {
-                                    Spacer(Modifier.height(4.dp))
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Icon(
-                                            Icons.Filled.LocalHospital, null,
-                                            tint = Brand.primary, modifier = Modifier.size(13.dp)
-                                        )
-                                        Spacer(Modifier.width(4.dp))
+                            }
+
+                            // Tujuan transaksi dibaca sebagai satu baris kaki kartu,
+                            // bukan ikon silang yang mengambang di antara alamat.
+                            if (!state.clinicName.isNullOrBlank()) {
+                                Divider(color = dividerColor, thickness = 0.7.dp)
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        Icons.Filled.LocationOn, null,
+                                        tint = Brand.primary, modifier = Modifier.size(15.dp)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Column(Modifier.weight(1f)) {
                                         Text(
-                                            buildString {
-                                                append(state.clinicName)
-                                                if (!state.clinicAddress.isNullOrBlank()) {
-                                                    append(" · ")
-                                                    append(state.clinicAddress)
-                                                }
-                                            },
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = textPrimary,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
+                                            state.clinicName ?: "",
+                                            fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                            color = textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis
                                         )
+                                        if (!state.clinicAddress.isNullOrBlank()) {
+                                            Text(
+                                                state.clinicAddress ?: "",
+                                                fontSize = 11.sp, color = textSecondary,
+                                                maxLines = 1, overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -3169,58 +3224,50 @@ fun CreateBookingScreen(
                     }
                 }
 
-                // ── Section 1: Select Pet ──────────────────────────────
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Untuk hewan siapa janji temu ini?", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = textPrimary)
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(horizontal = 2.dp)) {
-                        items(state.pets) { pet ->
-                            val selected = pet.id == state.selectedPetId
-                            val chipBg by animateColorAsState(if (selected) Brand.primary else surface, tween(200))
-                            val chipText by animateColorAsState(if (selected) Color.White else textPrimary, tween(200))
-                            Surface(
-                                shape = CircleShape,
-                                color = chipBg,
-                                border = if (selected) null else androidx.compose.foundation.BorderStroke(1.dp, dividerColor),
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable { pet.id?.let { viewModel.selectPet(it) } }
-                                    .then(if (selected) Modifier.shadow(6.dp, CircleShape, spotColor = Brand.primary.copy(0.4f)) else Modifier)
-                            ) {
-                                Row(
-                                    Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(Icons.Filled.Pets, null, tint = chipText, modifier = Modifier.size(18.dp))
-                                    Text("${pet.name} (${speciesLabelOf(pet.species)})", fontSize = 13.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, color = chipText)
-                                }
+                // ── Ringkasan hewan (bukan pilihan ulang) ────────────────
+                // Hewan sudah dipilih di halaman sebelumnya. Menampilkan
+                // deretan chip pilihan lagi membuat alur terasa berulang.
+                val currentPet = state.pets.firstOrNull { it.id == state.selectedPetId }
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = surface),
+                    border = BorderStroke(1.dp, dividerColor)
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Filled.Pets, null,
+                            tint = Brand.primary, modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "Untuk ${currentPet?.name ?: "hewan ini"}",
+                                fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = textPrimary,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis
+                            )
+                            currentPet?.species?.takeIf { it.isNotBlank() }?.let {
+                                Text(
+                                    speciesLabelOf(it), fontSize = 11.sp, color = textSecondary,
+                                    fontWeight = FontWeight.Medium
+                                )
                             }
                         }
-                        // Back chip — exits the create flow (adding a pet
-                        // mid-booking is handled from the doctor detail CTA).
-                        item {
-                            Surface(
-                                shape = CircleShape,
-                                color = Color.Transparent,
-                                border = androidx.compose.foundation.BorderStroke(1.5.dp, OutlineStrong),
-                                modifier = Modifier.clip(CircleShape).clickable { onNavigateBack() }
-                            ) {
-                                Row(
-                                    Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(Icons.Filled.ArrowBack, null, tint = textSecondary, modifier = Modifier.size(18.dp))
-                                    Text("Batal", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = textSecondary)
-                                }
-                            }
+                        TextButton(onClick = onNavigateBack) {
+                            Text("Ubah", color = Brand.primary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
                         }
                     }
                 }
 
                 // ── Section 2: Category Grid ───────────────────────────
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Pilih Layanan", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = textPrimary)
+                    CreateBookingSectionHeader(
+                        title = "Pilih layanan",
+                        subtitle = "Harga di bawah adalah tarif resmi klinik, bukan perkiraan."
+                    )
                     if (state.services.isEmpty()) {
                         // Bedakan loading / gagal muat / memang kosong — dulu
                         // SEMUA kondisi tampil "Loading services..." sehingga
@@ -3270,35 +3317,66 @@ fun CreateBookingScreen(
                                         elevation = CardDefaults.cardElevation(if (selected) 0.dp else 2.dp)
                                     ) {
                                         Box {
-                                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                Box(
-                                                    Modifier.size(44.dp).clip(RoundedCornerShape(10.dp))
-                                                        .background(bgLight),
-                                                    contentAlignment = Alignment.Center
+                                            Column(
+                                                Modifier.padding(14.dp),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Row(
+                                                    Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
                                                 ) {
-                                                    Icon(Icons.Filled.MedicalServices, null, tint = Brand.primary, modifier = Modifier.size(24.dp))
+                                                    Box(
+                                                        Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(bgLight),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Icon(
+                                                            Icons.Filled.MedicalServices, null,
+                                                            tint = Brand.primary, modifier = Modifier.size(21.dp)
+                                                        )
+                                                    }
+                                                    if (selected) {
+                                                        Surface(
+                                                            shape = RoundedCornerShape(6.dp),
+                                                            color = Brand.primary
+                                                        ) {
+                                                            Text(
+                                                                "DIPILIH",
+                                                                fontSize = 8.sp,
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = Color.White,
+                                                                letterSpacing = 0.6.sp,
+                                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                                                            )
+                                                        }
+                                                    }
                                                 }
-                                                Text(service.name ?: "Layanan", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = textPrimary)
                                                 Text(
-                                                    service.description ?: (service.category?.takeIf { it.isNotBlank() } ?: "Layanan perawatan hewan"),
-                                                    fontSize = 11.sp,
-                                                    color = textSecondary,
+                                                    service.name ?: "Layanan",
+                                                    fontSize = 14.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = textPrimary,
+                                                    lineHeight = 19.sp,
+                                                    minLines = 2,
                                                     maxLines = 2,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
                                                 Text(
-                                                    formatRupiah(service.price ?: 0.0),
-                                                    fontSize = 12.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = if (selected) Brand.primary else textPrimary
+                                                    service.description
+                                                        ?: (service.category?.takeIf { it.isNotBlank() }
+                                                            ?: "Layanan perawatan hewan"),
+                                                    fontSize = 11.sp,
+                                                    color = textSecondary,
+                                                    lineHeight = 15.sp,
+                                                    maxLines = 3,
+                                                    overflow = TextOverflow.Ellipsis
                                                 )
-                                            }
-                                            if (selected) {
-                                                Icon(
-                                                    Icons.Filled.CheckCircle,
-                                                    null,
-                                                    tint = Brand.primary,
-                                                    modifier = Modifier.align(Alignment.TopEnd).padding(10.dp).size(20.dp)
+                                                Divider(color = dividerColor, thickness = 0.6.dp)
+                                                Text(
+                                                    formatRupiah(service.price ?: 0.0),
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = if (selected) Brand.primary else textPrimary
                                                 )
                                             }
                                         }
@@ -3342,7 +3420,10 @@ fun CreateBookingScreen(
                 // ── Section 3: Date picker ─────────────────────────────
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Pilih Tanggal", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = textPrimary)
+                        CreateBookingSectionHeader(
+                            title = "Pilih tanggal",
+                            subtitle = "Hari libur dokter otomatis tidak bisa dipilih."
+                        )
                         Text(
                             state.selectedDate.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale("id", "ID"))),
                             fontSize = 13.sp,
@@ -3361,7 +3442,10 @@ fun CreateBookingScreen(
 
                 // ── Section 4: Time slots ──────────────────────────────
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text("Waktu Tersedia", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = textPrimary)
+                    CreateBookingSectionHeader(
+                        title = "Waktu tersedia",
+                        subtitle = null
+                    )
 
                     BookingTimeSlots(
                         slots = state.slots,
@@ -3381,7 +3465,10 @@ fun CreateBookingScreen(
 
                 // ── Section 5: Payment Method ──────────────────────────────
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Metode Pembayaran", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = textPrimary)
+                    CreateBookingSectionHeader(
+                        title = "Metode pembayaran",
+                        subtitle = "Pilih satu. Midtrans akan membuka metode ini saat membayar."
+                    )
 
                     if (state.paymentMethods.isEmpty()) {
                         // Sama seperti layanan: gagal muat ≠ memuat selamanya.
@@ -3456,7 +3543,10 @@ fun CreateBookingScreen(
 
                 // ── Section 6: Payment Type (DP/Full) ──────────────────────────────
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Tipe Pembayaran", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = textPrimary)
+                    CreateBookingSectionHeader(
+                        title = "Tipe pembayaran",
+                        subtitle = "Bayar penuh sekarang, atau DP 50% untuk mengunci jadwal."
+                    )
                     
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         // Full Payment Option
@@ -3485,7 +3575,7 @@ fun CreateBookingScreen(
                                     modifier = Modifier.size(32.dp)
                                 )
                                 Text(
-                                    "Full Payment",
+                                    "Bayar penuh",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = textPrimary
@@ -3495,6 +3585,11 @@ fun CreateBookingScreen(
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = if (isFullSelected) Brand.primary else textPrimary
+                                )
+                                Text(
+                                    "Sekali bayar",
+                                    fontSize = 10.sp,
+                                    color = textSecondary
                                 )
                                 if (isFullSelected) {
                                     Icon(
@@ -3533,7 +3628,7 @@ fun CreateBookingScreen(
                                     modifier = Modifier.size(32.dp)
                                 )
                                 Text(
-                                    "Down Payment",
+                                    "DP 50%",
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = textPrimary
@@ -3545,8 +3640,8 @@ fun CreateBookingScreen(
                                     color = if (isDpSelected) Tertiary else textPrimary
                                 )
                                 Text(
-                                    "(50% DP)",
-                                    fontSize = 11.sp,
+                                    "Sisa dibayar di klinik",
+                                    fontSize = 10.sp,
                                     color = textSecondary
                                 )
                                 if (isDpSelected) {
@@ -3595,75 +3690,105 @@ fun CreateBookingScreen(
         }
 
         // ── Sticky bottom bar ─────────────────────────────────────────
+        // Opaque (bukan transparan): sebelumnya kartu layanan di belakangnya
+        // menembus panel sehingga nominal terlihat dobel dan berantakan.
         Surface(
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding(),
-            color = bg.copy(alpha = 0.97f),
-            shadowElevation = 0.dp
+            color = surface,
+            shadowElevation = 12.dp
         ) {
             Column(Modifier.fillMaxWidth()) {
                 Divider(color = dividerColor, thickness = 1.dp)
-                Column(Modifier.padding(horizontal = 16.dp, vertical = 16.dp).padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    // MULTI-CLINIC: tujuan booking terbaca tepat di atas CTA,
-                    // saat user memutuskan membayar.
+                Column(
+                    Modifier.padding(horizontal = 16.dp, vertical = 12.dp).padding(bottom = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     if (!state.clinicName.isNullOrBlank()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
-                                Icons.Filled.LocalHospital, null,
+                                Icons.Filled.LocationOn, null,
                                 tint = textSecondary, modifier = Modifier.size(13.dp)
                             )
                             Spacer(Modifier.width(5.dp))
                             Text(
-                                "Booking di ${state.clinicName}",
+                                "Tujuan: ${state.clinicName}",
                                 fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = textPrimary,
+                                fontWeight = FontWeight.Medium,
+                                color = textSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Column {
-                            Text("Estimasi Total", fontSize = 13.sp, color = textSecondary)
-                            if (state.selectedPaymentType == "dp") {
-                                Text(
-                                    "DP 50%",
-                                    fontSize = 11.sp,
-                                    color = Tertiary,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+
+                    state.services.firstOrNull { it.id == state.selectedServiceId }?.let { chosen ->
+                        Text(
+                            "Layanan: ${chosen.name ?: "—"}",
+                            fontSize = 11.sp,
+                            color = textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                "Dibayar sekarang",
+                                fontSize = 12.sp,
+                                color = textSecondary
+                            )
+                            Text(
+                                if (state.selectedPaymentType == "dp") "DP 50% · sisa di klinik" else "Pelunasan penuh",
+                                fontSize = 10.sp,
+                                color = if (state.selectedPaymentType == "dp") Tertiary else textSecondary,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                         Text(
-                            // Nominal 0 = belum tervalidasi; jangan pernah
-                            // tampil sebagai angka rupiah.
+                            // Nominal 0 = belum tervalidasi backend.
                             if (state.totalAmount <= 0.0) "—"
-                            else if (state.selectedPaymentType == "dp")
-                                formatRupiah(state.dpAmount)
-                            else
-                                formatRupiah(state.totalAmount),
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
+                            else if (state.selectedPaymentType == "dp") formatRupiah(state.dpAmount)
+                            else formatRupiah(state.totalAmount),
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.ExtraBold,
                             color = if (state.selectedPaymentType == "dp") Tertiary else textPrimary
                         )
                     }
+
+                    if (!canProceed && missingSteps.isNotEmpty()) {
+                        Text(
+                            "Lengkapi dulu: $missingSteps",
+                            fontSize = 11.sp,
+                            color = textSecondary
+                        )
+                    }
+
                     Button(
                         onClick = { viewModel.createBooking(doctorId) },
-                        modifier = Modifier.fillMaxWidth().height(56.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        enabled = !state.isLoading && state.selectedPetId != null && state.selectedServiceId != null &&
-                            state.selectedTime != null && state.selectedPaymentMethod != null &&
-                            // Bayar hanya dengan nominal tervalidasi dari backend.
-                            state.totalAmount > 0.0,
-                        colors = ButtonDefaults.buttonColors(containerColor = Brand.primary, contentColor = Color.White),
-                        elevation = ButtonDefaults.buttonElevation(6.dp)
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        enabled = canProceed,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Brand.primary,
+                            contentColor = Color.White,
+                            disabledContainerColor = OutlineStrong.copy(alpha = 0.40f),
+                            disabledContentColor = textSecondary
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp, pressedElevation = 1.dp)
                     ) {
                         if (state.isLoading) {
-                            CircularProgressIndicator(modifier = Modifier.size(22.dp), color = Color.White, strokeWidth = 2.5.dp)
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(22.dp), color = Color.White, strokeWidth = 2.5.dp
+                            )
                         } else {
                             Text(
-                                if (state.selectedPaymentType == "dp") "Book with DP" else "Confirm Booking",
-                                fontSize = 16.sp,
+                                if (state.selectedPaymentType == "dp") "Lanjut & bayar DP" else "Lanjut ke pembayaran",
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(Modifier.width(8.dp))
@@ -3686,6 +3811,42 @@ fun CreateBookingScreen(
         }
     }
 }
+
+// ── Bagian header & util layar booking ───────────────────────────────────────
+
+/** Label sub-langkah halaman Detail kunjungan. */
+private fun bookingStepLabel(step: Int): String = when (step) {
+    1 -> "Layanan"
+    2 -> "Jadwal"
+    else -> "Pembayaran"
+}
+
+/** "09:00:00 - 17:00:00" → "09.00 – 17.00" agar tidak terlihat seperti data mentah. */
+private fun formatScheduleHours(raw: String): String =
+    raw.trim()
+        .replace(Regex("(\\d{2}:\\d{2}):\\d{2}"), "$1")
+        .replace(" - ", " – ")
+        .replace(":", ".")
+
+/**
+ * Header bagian seragam dengan halaman pemilihan dokter: lingkaran nomor,
+ * judul, dan penjelasan satu baris. Step `null` untuk sub-bagian.
+ */
+@Composable
+private fun CreateBookingSectionHeader(title: String, subtitle: String?) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            title,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Bold,
+            color = OnBackground
+        )
+        subtitle?.let {
+            Text(it, fontSize = 11.5.sp, color = TextSecondary, lineHeight = 16.sp)
+        }
+    }
+}
+
 
 // ── Error banner ───────────────────────────────────────────────────────────────
 @Composable

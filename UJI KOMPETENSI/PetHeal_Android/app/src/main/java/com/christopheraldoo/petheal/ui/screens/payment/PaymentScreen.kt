@@ -739,6 +739,10 @@ fun PaymentResultScreen(
     medicalRecord: MedicalRecord? = null,
     // payment_type dari callback Midtrans (nullable; '-' bila tak diketahui).
     paymentMethodLabel: String? = null,
+    // Dipakai layar "pending": muat ulang booking dari server sampai
+    // pembayaran tercatat, lalu tampilan berubah menjadi sukses.
+    bookingId: Int? = null,
+    onRefreshBooking: (() -> Unit)? = null,
     onNavigateToBookings: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
@@ -756,9 +760,27 @@ fun PaymentResultScreen(
     val effectiveClinicAddress = medicalRecord?.clinic?.address ?: booking?.clinic?.address ?: clinicAddress
     val effectiveClinicColor = medicalRecord?.clinic?.primaryColor ?: booking?.clinic?.primaryColor ?: clinicColor
 
+    // Sumber kebenaran status adalah server. Callback Midtrans dapat memicu
+    // halaman ini dengan "pending" padahal settlement sudah tercatat; begitu
+    // booking yang dimuat ulang sudah lunas, tampilan ikut berubah.
+    val bookingPaid = (booking?.paidAmount ?: 0.0) > 0.01 ||
+        booking?.paymentStatus?.lowercase() in setOf("paid", "dp_paid", "partial")
+    val effectiveStatus = if (status == "pending" && bookingPaid) "success" else status
+
+    LaunchedEffect(status, bookingId, bookingPaid) {
+        if (status != "pending" || bookingId == null || bookingPaid) return@LaunchedEffect
+
+        // ~1 menit, berhenti otomatis saat layar ditutup. Cukup untuk
+        // menangkap webhook settlement yang datang beberapa detik kemudian.
+        repeat(12) {
+            kotlinx.coroutines.delay(5000)
+            onRefreshBooking?.invoke()
+        }
+    }
+
     // Bukti biaya tambahan HANYA dari data record nyata yang terbayar.
-    val extraReceipt = remember(medicalRecord, status, orderId, paymentMethodLabel) {
-        if (status == "success" && medicalRecord != null &&
+    val extraReceipt = remember(medicalRecord, effectiveStatus, orderId, paymentMethodLabel) {
+        if (effectiveStatus == "success" && medicalRecord != null &&
             (medicalRecord.extraPaymentPaidAmount ?: 0.0) > 0.01
         ) {
             medicalRecord.toExtraPaymentReceipt(
@@ -769,7 +791,7 @@ fun PaymentResultScreen(
             )
         } else null
     }
-    val bookingProof = status == "success" && booking != null &&
+    val bookingProof = effectiveStatus == "success" && booking != null &&
         ((booking.paidAmount ?: 0.0) > 0.01 ||
             booking.paymentStatus?.lowercase() in setOf("paid", "dp_paid", "partial"))
     val hasPaymentProof = bookingProof || extraReceipt != null
@@ -785,7 +807,7 @@ fun PaymentResultScreen(
     val titleColor: Color
     val subtitle: String
     val eyebrow: String
-    when (status) {
+    when (effectiveStatus) {
         "success" -> {
             icon = Icons.Filled.CheckCircle
             titleColor = Brand.primary
@@ -847,7 +869,7 @@ fun PaymentResultScreen(
                 )
             }
             Spacer(Modifier.height(16.dp))
-            Text(text = when (status) { "success" -> "Pembayaran Berhasil"; "pending" -> "Pembayaran Tertunda"; else -> "Pembayaran Gagal" }, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = textPrimary, textAlign = TextAlign.Center)
+            Text(text = when (effectiveStatus) { "success" -> "Pembayaran Berhasil"; "pending" -> "Pembayaran Tertunda"; else -> "Pembayaran Gagal" }, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = textPrimary, textAlign = TextAlign.Center)
             Spacer(Modifier.height(10.dp))
             Text(text = subtitle, fontSize = 14.sp, color = textSecondary, textAlign = TextAlign.Center, lineHeight = 22.sp)
             Spacer(Modifier.height(24.dp))
@@ -873,7 +895,7 @@ fun PaymentResultScreen(
                     message?.let {
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = when (status) {
+                            color = when (effectiveStatus) {
                                 "success" -> Brand.primary.copy(alpha = 0.08f)
                                 "pending" -> Tertiary.copy(alpha = 0.08f)
                                 else -> ErrorStrong.copy(alpha = 0.08f)
@@ -882,7 +904,7 @@ fun PaymentResultScreen(
                             Text(
                                 it,
                                 fontSize = 13.sp,
-                                color = when (status) {
+                                color = when (effectiveStatus) {
                                     "success" -> Brand.primary
                                     "pending" -> Tertiary
                                     else -> ErrorStrong
@@ -917,6 +939,28 @@ fun PaymentResultScreen(
             }
 
             Spacer(Modifier.height(32.dp))
+
+            // Status "pending" tidak boleh menjadi jalan buntu: beri aksi
+            // manual untuk memeriksa ulang ke server.
+            if (status == "pending") {
+                OutlinedButton(
+                    onClick = { onRefreshBooking?.invoke() },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, Tertiary.copy(alpha = 0.45f))
+                ) {
+                    Icon(Icons.Filled.Refresh, null, tint = Tertiary, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "Cek status pembayaran",
+                        color = Tertiary,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+
             Button(onClick = onNavigateToBookings, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = Brand.primary, contentColor = Color.White)) {
                 Icon(Icons.Filled.List, null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))

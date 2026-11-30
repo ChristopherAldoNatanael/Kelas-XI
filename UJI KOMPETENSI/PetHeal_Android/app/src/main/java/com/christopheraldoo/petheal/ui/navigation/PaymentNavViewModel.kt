@@ -104,6 +104,33 @@ class PaymentNavViewModel @Inject constructor(
     }
 
     /**
+     * Segarkan booking pada layar hasil pembayaran yang masih "pending".
+     *
+     * Status dari callback Midtrans bisa tertinggal beberapa detik (QRIS /
+     * e-wallet baru settlement setelah halaman selesai). Server adalah sumber
+     * kebenaran; layar hasil memanggil ini berkala sampai status berubah.
+     */
+    fun refreshBookingStatus(bookingId: Int) {
+        if (bookingId <= 0) return
+
+        viewModelScope.launch {
+            when (val result = bookingRepository.getBooking(bookingId)) {
+                is Result.Success -> {
+                    _state.value = _state.value.copy(booking = result.data)
+
+                    // Begitu server menyatakan lunas, daftar booking juga
+                    // harus ikut menyegarkan diri (bukan hanya layar hasil).
+                    if ((result.data.paidAmount ?: 0.0) > 0.01 ||
+                        result.data.paymentStatus?.lowercase() in setOf("paid", "dp_paid", "partial")) {
+                        bookingRefreshManager.requestRefresh()
+                    }
+                }
+                else -> Unit
+            }
+        }
+    }
+
+    /**
      * Dipanggil setelah additional (extra) payment rekam medis sukses:
      * menginvalidasi sinyal medical agar list + detail melakukan
      * force re-fetch dan status terkunci → tersedia tanpa restart.

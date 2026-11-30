@@ -190,7 +190,11 @@ fun BookingStartScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Buat Booking", color = Brand.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         Text(
-                            "Langkah $currentStep dari 3 · hewan, klinik & dokter",
+                            "Langkah $currentStep dari 3 · " + when (currentStep) {
+                                1 -> "hewan"
+                                2 -> "klinik"
+                                else -> "dokter"
+                            },
                             color = Brand.textSecondary, fontSize = 12.sp
                         )
                     }
@@ -216,7 +220,7 @@ fun BookingStartScreen(
                 // ── Langkah 1: hewan ──
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BookingStartSectionTitle(step = "1", title = "Hewan siapa yang diperiksa?")
+                        BookingStartSectionTitle(title = "Hewan siapa yang diperiksa?")
                         if (state.pets.isEmpty()) {
                             CardSurface {
                                 Column(
@@ -263,7 +267,7 @@ fun BookingStartScreen(
                 // ── Langkah 2: klinik ──
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BookingStartSectionTitle(step = "2", title = "Di klinik mana?")
+                        BookingStartSectionTitle(title = "Di klinik mana?")
                         Text(
                             text = when {
                                 selectedClinic != null ->
@@ -325,7 +329,7 @@ fun BookingStartScreen(
                 if (selectedClinic != null) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            BookingStartSectionTitle(step = "3", title = "Dokter mana yang menangani?")
+                            BookingStartSectionTitle(title = "Dokter mana yang menangani?")
                             OutlinedTextField(
                                 value = state.searchQuery,
                                 onValueChange = viewModel::onStartSearch,
@@ -505,16 +509,10 @@ private fun BookingStartStepPill(number: String, label: String, active: Boolean,
 }
 
 @Composable
-private fun BookingStartSectionTitle(step: String, title: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(
-            modifier = Modifier.size(24.dp).clip(CircleShape).background(Brand.primary.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(step, color = Brand.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        }
-        Text(title, color = Brand.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-    }
+private fun BookingStartSectionTitle(title: String) {
+    // Nomor langkah hanya tampil sekali di header; badge angka di tiap judul
+    // membuat halaman terasa mengulang langkah yang sama (audit UI).
+    Text(title, color = Brand.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
 }
 
 /** Satu baris klinik yang bisa dipilih, lengkap dengan jumlah dokter aktif. */

@@ -576,3 +576,115 @@ menghubungi Anda lewat email yang sering terlewat."*
   nomor `0812…` (tombol aktif setelah nomor valid), masuk dengan akun Google yang
   belum punya nomor (layar nomor muncul), "Nanti saja" masuk Beranda, lalu
   Profil → Lengkapi nomor WhatsApp.
+
+---
+
+## 2026-11-30 — UI/UX layar Buat Booking (`CreateBookingScreen`)
+
+Perbaikan berdasarkan tangkapan layar perangkat: panel bawah transparan sehingga
+kartu layanan menembus dan nominal terlihat dobel, jam praktik menampilkan detik
+("09:00:00"), chip "← Batal" membingungkan, deskripsi layanan terpotong, serta
+label Inggris di tengah UI Indonesia. Semua perubahan ada di
+`ui/screens/booking/BookingsScreen.kt` (fungsi `CreateBookingScreen`) dan tetap
+memakai token `Brand.*` — tidak ada warna baru, tanpa gradien.
+
+| Bagian | Sebelum | Sesudah |
+|---|---|---|
+| Header | 5 titik tanpa label, judul di tengah | Judul kiri + "Langkah n dari 5 · <nama langkah>" + **progress bar** 5 segmen; tombol bantuan berikon |
+| Kartu dokter | Foto bulat, jam berdetik, ikon palang mengambang | Foto 60dp sudut 18dp, chip spesialisasi, rating, jam `09.00 – 17.00`, dan baris kaki berisi klinik + alamat dengan ikon lokasi |
+| Pilih hewan | Chip pil + "← Batal" | Kartu hewan (nama + spesies + centang) tinggi ≥48dp; chip "Batal" dihapus karena back arrow sudah jelas |
+| Layanan | Kartu 2 kolom, deskripsi 2 baris, harga kecil | Badge **DIPILIH**, nama minimal 2 baris, deskripsi 3 baris, garis pemisah, harga lebih tegas |
+| Judul bagian | Semua 20sp bold (hierarki datar) | `CreateBookingSectionHeader`: label "LANGKAH n" 10sp, judul 18sp, subjudul penjelas |
+| Tipe pembayaran | "Full Payment" / "Down Payment" | "Bayar penuh" / "DP 50%" + "Sisa dibayar di klinik" |
+| Panel bawah | `bg.copy(alpha = 0.97f)` (tembus pandang) | **Opaque** `Brand.card` + elevasi 12dp: tidak ada lagi konten menembus |
+| Ringkasan harga | "Estimasi Total" tanpa konteks | "Dibayar sekarang" + nama layanan + tujuan klinik; saat syarat belum lengkap muncul "Lengkapi dulu: …" |
+| CTA | "Confirm Booking", abu-abu tanpa alasan | "Lanjut ke pembayaran" / "Lanjut & bayar DP", warna disabled eksplisit, tinggi ≥54dp |
+
+Util baru (private, file yang sama): `bookingStepLabel()`, `formatScheduleHours()`
+(mengubah `09:00:00 - 17:00:00` → `09.00 – 17.00`), `CreateBookingSectionHeader()`.
+
+**Verifikasi.** `./gradlew.bat assembleDebug` → BUILD SUCCESSFUL.
+**Belum dijalankan:** uji visual di perangkat/emulator (tidak ada adb di mesin
+ini). Yang perlu dicek: buka Buat Booking → pilih hewan → gulir ke bawah →
+pastikan tidak ada kartu menembus panel bawah, jam tampil tanpa detik, dan CTA
+menjelaskan bagian yang belum lengkap.
+
+---
+
+## 2026-11-30 — Status pembayaran tertinggal di "Tertunda" setelah lunas
+
+**Gejala.** Setelah membayar di Midtrans, daftar booking sudah berstatus lunas
+(server/webhook benar), tetapi layar hasil pembayaran tetap "Pembayaran
+Tertunda" dan tidak pernah berubah sampai aplikasi ditutup.
+
+**Akar masalah.** Status layar hasil diambil dari **callback Midtrans**, bukan
+dari server. Untuk QRIS/e-wallet/VA callback sering mengirim `pending` (atau
+`null`) beberapa detik sebelum settlement; `PaymentViewModel.handlePaymentResult()`
+langsung mengunci `paymentResult.status = "pending"` + `isPaymentCompleted = true`,
+mematikan seluruh polling. Layar `PaymentResultScreen` juga statis — tidak
+pernah memuat ulang booking.
+
+**Perbaikan.**
+
+| Berkas | Perubahan |
+|---|---|
+| `ui/screens/payment/PaymentViewModel.kt` | `resolveFinalStatus()` baru: menyinkronkan ke server (`payment/sync`) lalu mengecek `payment/status/{order}`, sampai 4 percobaan × 2,5 dtk. Dipakai oleh `handlePaymentResult()` dan `checkPaymentStatusOnExit()` sebelum menyimpulkan `pending`. |
+| `ui/navigation/PaymentNavViewModel.kt` | `refreshBookingStatus(bookingId)` memuat ulang booking; bila sudah lunas, `bookingRefreshManager.requestRefresh()` agar daftar booking ikut segar. |
+| `ui/screens/payment/PaymentScreen.kt` | `PaymentResultScreen` menerima `bookingId` + `onRefreshBooking`. Saat status `pending`, layar memuat ulang booking tiap 5 dtk (maks 1 menit); begitu `payment_status` menjadi `paid/dp_paid/partial`, tampilan otomatis berubah menjadi **Pembayaran Berhasil** dan bukti pembayaran muncul. Ditambah tombol **Cek status pembayaran** agar user tidak menunggu pasif. |
+| `ui/navigation/PetHealNavHost.kt` | Mengirim `bookingId` dan lambda refresh ke layar hasil. |
+
+**Verifikasi.** `./gradlew.bat assembleDebug` → BUILD SUCCESSFUL (APK debug
+terbaru di `app/build/outputs/apk/debug/app-debug.apk`).
+**Belum dijalankan:** uji di perangkat. Skenario yang perlu dicek: bayar QRIS →
+kembali ke aplikasi → layar hasil sempat "Tertunda" lalu berubah sendiri menjadi
+"Berhasil" dalam ≤1 menit (atau lewat tombol Cek status), lalu Buka Booking Saya
+menampilkan status lunas tanpa restart.
+
+---
+
+## 2026-11-30 — Menghapus kesan "double" antara Buat Booking dan Detail kunjungan
+
+Dua tangkapan layar menunjukkan alur terasa berulang: halaman **Buat Booking**
+(langkah Hewan → Klinik → Dokter) lalu halaman berikutnya meminta **hewan lagi**,
+memakai indikator 5 titik yang berbeda gaya dengan 3 langkah sebelumnya, dan
+menampilkan nomor langkah dua kali (di header dan di setiap judul bagian).
+
+**Perubahan (UI/UX, tanpa mengubah API):**
+
+| Berkas | Perubahan |
+|---|---|
+| `ui/screens/booking/BookingStartScreen.kt` | Header menampilkan label langkah sesuai posisi ("… · hewan/klinik/dokter"). Nomor langkah di judul bagian dihapus — indikator langkah hanya ada di header. |
+| `ui/screens/booking/BookingsScreen.kt` | Layar lanjutan berganti nama menjadi **Detail kunjungan** dengan **3 langkah sendiri** (Layanan → Jadwal → Pembayaran) memakai komponen pil langkah yang sama persis dengan halaman sebelumnya. Pemilihan hewan **dihapus** dan diganti kartu ringkas "Untuk <nama> · <spesies>" dengan tautan **Ubah** (kembali ke halaman dokter). Kartu dokter dikecilkan (foto 48dp, padding 12dp) agar terbaca sebagai konteks, bukan pengulangan profil. |
+
+Judul bagian kini polos (16sp bold + subjudul), tanpa badge angka, sehingga
+tidak ada penomoran ganda. Alur yang dirasakan: **3 langkah memilih → 3 langkah
+mengisi detail**, bukan 3 langkah lalu mengulang dari awal.
+
+**Verifikasi.** `./gradlew.bat assembleDebug` → BUILD SUCCESSFUL.
+**Belum dijalankan:** uji visual di perangkat. Yang perlu dicek: pilih dokter →
+halaman Detail kunjungan menyebut nama hewan tanpa meminta memilih ulang,
+indikator langkah identik bentuknya dengan halaman sebelumnya, dan tidak ada
+angka langkah di judul bagian.
+
+---
+
+## 2026-11-30 — Perbaikan crash saat membuka halaman booking
+
+Setelah perubahan tata letak "Detail kunjungan", aplikasi dilaporkan menutup
+sendiri saat halaman booking dibuka. Dua langkah diambil:
+
+1. **Menyederhanakan header langkah.** Komponen kustom `CreateBookingSteps` /
+   `CreateBookingStepPill` (pill bernomor + garis penghubung) dihapus dan
+   diganti bar progres 3 segmen yang sederhana — sama seperti versi yang sudah
+   terbukti stabil sebelum perubahan tata letak. Pengurangan duplikasi tetap
+   dipertahankan: pemilihan hewan tidak diulang, judul bagian tanpa angka.
+2. **Clean build.** `./gradlew clean assembleDebug` dijalankan karena build
+   inkremental sebelumnya sempat menghasilkan APK dengan kelas lama
+   (`PaymentResultScreen` berubah tanda tangan di perubahan sebelumnya);
+   campuran kelas lama/baru dapat menyebabkan aplikasi berhenti saat runtime.
+
+**Verifikasi.** `clean assembleDebug` → BUILD SUCCESSFUL, APK baru di
+`app/build/outputs/apk/debug/app-debug.apk`.
+**Bila masih crash:** perlu `adb logcat` berisi `FATAL EXCEPTION` untuk
+mengetahui layar dan baris penyebabnya; tanpa log, perbaikan hanya bisa
+berdasarkan perubahan terakhir.

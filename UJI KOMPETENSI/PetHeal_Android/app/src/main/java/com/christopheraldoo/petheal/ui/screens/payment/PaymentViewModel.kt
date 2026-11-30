@@ -228,6 +228,50 @@ class PaymentViewModel @Inject constructor(
     }
 
     /**
+     * Tentukan status akhir dari SERVER, bukan dari callback Midtrans.
+     *
+     * Callback sering mengirim "pending" padahal transaksi sudah settlement
+     * (QRIS, e-wallet, VA). Tanpa penantian ini layar hasil langsung
+     * menampilkan "Pembayaran Tertunda" dan tidak pernah berubah, meski daftar
+     * booking sudah lunas.
+     *
+     * @return "success", "failed", atau null bila masih pending/unknown
+     *         setelah semua percobaan.
+     */
+    private suspend fun resolveFinalStatus(
+        orderId: String,
+        attempts: Int = 4,
+        delayMs: Long = 2500
+    ): String? {
+        repeat(attempts) { attempt ->
+            // 1) Minta server menyinkronkan status langsung ke Midtrans.
+            when (val sync = paymentRepository.syncBookingPaymentStatus(orderId)) {
+                is Result.Success -> {
+                    when (sync.data.data?.paymentStatus?.lowercase()) {
+                        "paid", "dp_paid", "partial" -> return "success"
+                    }
+                }
+                else -> Unit
+            }
+
+            // 2) Cek transaksi mentah sebagai pembanding.
+            when (val tx = paymentRepository.getTransactionStatus(orderId)) {
+                is Result.Success -> {
+                    if (paymentRepository.isPaymentSuccessful(tx.data.transactionStatus)) return "success"
+                    if (!paymentRepository.isPaymentPending(tx.data.transactionStatus)) return "failed"
+                }
+                else -> Unit
+            }
+
+            if (attempt < attempts - 1) {
+                kotlinx.coroutines.delay(delayMs)
+            }
+        }
+
+        return null
+    }
+
+    /**
      * Handle the payment result from Midtrans.
      * @param orderId The order ID of the transaction
      * @param transactionStatus The status returned by Midtrans
@@ -253,11 +297,13 @@ class PaymentViewModel @Inject constructor(
 
             val appStatus = when {
                 isSuccess -> "success"
-                isPending -> "pending"
+                isPending -> resolveFinalStatus(orderId) ?: "pending"
                 else -> "failed"
             }
 
-            if (isSuccess || isPending) {
+            // Callback "settlement" kadang datang tanpa webhook; pastikan
+            // server juga mencatat status yang sama.
+            if (appStatus == "success") {
                 syncPaymentStatus(orderId)
             }
 
@@ -529,11 +575,13 @@ class PaymentViewModel @Inject constructor(
                     
                     val appStatus = when {
                         isSuccess -> "success"
-                        isPending -> "pending"
+                        // Jangan langsung percaya "pending" dari callback:
+                        // tunggu server mencatat settlement.
+                        isPending -> resolveFinalStatus(orderId) ?: "pending"
                         else -> "failed"
                     }
 
-                    if (isSuccess) {
+                    if (appStatus == "success") {
                         syncPaymentStatus(orderId)
                     }
 

@@ -1134,6 +1134,12 @@ fun PetHealNavHost(
                 clinicColor = paymentNavState.receiptClinicColor,
                 medicalRecord = paymentNavState.medicalRecord,
                 paymentMethodLabel = resultMethod,
+                // Status "pending" di layar hasil akan memuat ulang booking
+                // dari server berkala sampai pembayaran tercatat.
+                bookingId = bookingId.takeIf { it > 0 },
+                onRefreshBooking = {
+                    if (bookingId > 0) paymentNavViewModel.refreshBookingStatus(bookingId)
+                },
                 // navigateTab mem-pop PaymentResult (dan sub-layar di atas
                 // Home) sekaligus mencegah entri Home/Bookings ganda —
                 // sebelumnya kedua tombol ini mendorong tab baru di atas
