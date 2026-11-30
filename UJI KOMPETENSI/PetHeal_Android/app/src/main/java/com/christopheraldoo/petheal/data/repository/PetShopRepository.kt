@@ -435,7 +435,7 @@ class PetShopRepository @Inject constructor(
 
     private suspend fun <T> call(block: suspend () -> Result<T>): Result<T> = try {
         block()
-    } catch (e: Exception) {
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
         Log.e(TAG, "request failed", e)
         Result.Error(userFriendlyExceptionMessage(e))
     }

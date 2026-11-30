@@ -575,6 +575,17 @@ class PaymentController extends Controller
     public function createRemainingPaymentSnapToken(Request $request, int $bookingId)
     {
         try {
+            // Metode yang dipilih pengguna di aplikasi (mis. QRIS, BCA VA)
+            // harus ikut menentukan kanal Snap untuk PELUNASAN juga. Tanpa
+            // ini Snap selalu menampilkan semua metode meski user sudah
+            // memilih satu, sehingga pembayarannya tidak sesuai pilihan UI.
+            $validated = $request->validate([
+                'enabled_payments' => 'nullable|array|max:12',
+                'enabled_payments.*' => 'string|max:40',
+            ]);
+
+            $enabledPayments = $validated['enabled_payments'] ?? null;
+
             $user = Auth::user();
 
             if (!$user) {
@@ -594,14 +605,11 @@ class PaymentController extends Controller
                 ], 404);
             }
 
-            // Verify this is a DP booking with remaining amount
-            if ($booking->payment_type !== 'dp') {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'This booking is not a DP payment'
-                ], 400);
-            }
-
+            // Pelunasan berlaku untuk SEMUA booking yang sudah punya uang
+            // masuk namun belum lunas — termasuk booking lunas bertahap
+            // (bukan DP) yang dibayar sebagian di kasir. Sebelumnya hanya
+            // booking bertipe DP yang diterima, sehingga sisa tagihan booking
+            // biasa tidak bisa dilunasi dari aplikasi.
             if ($booking->payment_status === 'paid') {
                 return response()->json([
                     'success' => false,
@@ -648,7 +656,7 @@ class PaymentController extends Controller
             ]);
 
             // Pelunasan mengikuti route pembayaran pertama booking ini.
-            $payment = $this->payments->createBookingPayment($booking, 'remaining');
+            $payment = $this->payments->createBookingPayment($booking, 'remaining', null, $enabledPayments);
             $fresh = $booking->fresh();
 
             Log::info('Remaining payment created with routed account', [

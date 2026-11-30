@@ -253,6 +253,10 @@ class BookingViewModel @Inject constructor(
     private var hasLoadedBookings = false
     private var lastLoadedDetailBookingId: Int? = null
     private var rescheduleSlotsRequestDate: LocalDate? = null
+    // Guard throttle untuk daftar metode pembayaran (lihat
+    // loadPaymentMethodsForInvoice).
+    private var lastPaymentMethodsFetchAt = 0L
+    private var paymentMethodsBlockedUntil = 0L
 
     private val _listState = MutableStateFlow(BookingsUiState())
     val listState: StateFlow<BookingsUiState> = _listState.asStateFlow()
@@ -581,10 +585,17 @@ class BookingViewModel @Inject constructor(
                     val label = booking.queueLabel
                         ?: booking.queueNumber?.let { String.format("A-%02d", it) }
                     val position = booking.queuePosition
+                    // Sertakan nama klinik: pemilik bisa punya booking di lebih
+                    // dari satu klinik, dan nomor antrian hanya berlaku di
+                    // klinik tempat ia check-in.
+                    val clinicName = booking.clinic?.name?.takeIf { it.isNotBlank() }
                     val message = buildString {
                         append(
-                            label?.let { "Check-in berhasil. Nomor antrian Anda $it." }
-                                ?: "Check-in berhasil."
+                            label?.let {
+                                "Check-in berhasil" +
+                                    (clinicName?.let { name -> " di $name" } ?: "") +
+                                    ". Nomor antrian Anda $it."
+                            } ?: "Check-in berhasil."
                         )
                         if (position != null && position > 0) {
                             append(" $position antrian lagi.")
@@ -1002,11 +1013,17 @@ class BookingViewModel @Inject constructor(
         _createState.value = _createState.value.copy(selectedPaymentMethod = paymentMethod)
     }
 
-    /** Muat metode pembayaran sekali untuk sheet pelunasan di tab Tagihan. */
+    /** Muat metode pembayaran sekali untuk sheet pembayaran di tab Tagihan. */
     fun loadPaymentMethodsForInvoice(force: Boolean = false) {
         val state = _listState.value
         if (state.isLoadingPaymentMethods) return
+        val now = System.currentTimeMillis()
+        // Jangan menembak ulang <2 detik atau selama cooldown 429. Sheet bisa
+        // dibuka/tutup cepat; tanpa guard ini endpoint publik memicu throttle.
+        if (now < paymentMethodsBlockedUntil) return
+        if (now - lastPaymentMethodsFetchAt < 2_000L) return
         if (!force && state.paymentMethods.isNotEmpty()) return
+        lastPaymentMethodsFetchAt = now
 
         viewModelScope.launch {
             _listState.value = _listState.value.copy(
@@ -1015,14 +1032,25 @@ class BookingViewModel @Inject constructor(
             )
 
             when (val result = paymentMethodRepository.getPaymentMethods()) {
-                is Result.Success -> _listState.value = _listState.value.copy(
-                    isLoadingPaymentMethods = false,
-                    paymentMethods = result.data
-                )
-                is Result.Error -> _listState.value = _listState.value.copy(
-                    isLoadingPaymentMethods = false,
-                    paymentMethodsError = result.message
-                )
+                is Result.Success -> {
+                    _listState.value = _listState.value.copy(
+                        isLoadingPaymentMethods = false,
+                        paymentMethods = result.data
+                    )
+                }
+                is Result.Error -> {
+                    // 429 = throttle katalog publik. Beri jeda sebelum tombol
+                    // coba lagi boleh menembak lagi.
+                    if (result.message.contains("Terlalu banyak", ignoreCase = true) ||
+                        result.message.contains("429")
+                    ) {
+                        paymentMethodsBlockedUntil = System.currentTimeMillis() + 15_000L
+                    }
+                    _listState.value = _listState.value.copy(
+                        isLoadingPaymentMethods = false,
+                        paymentMethodsError = result.message
+                    )
+                }
                 else -> _listState.value = _listState.value.copy(isLoadingPaymentMethods = false)
             }
         }

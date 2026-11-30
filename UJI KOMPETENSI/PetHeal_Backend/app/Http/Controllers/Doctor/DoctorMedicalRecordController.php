@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Doctor;
 
 use App\Models\AuditLog;
 use App\Models\Booking;
+use App\Models\Doctor;
 use App\Models\MedicalRecord;
 use App\Models\Medicine;
 use App\Services\FCMService;
@@ -117,7 +118,54 @@ class DoctorMedicalRecordController extends DoctorPortalController
                 ->fefo()
                 ->get(),
             'allergies' => $booking->pet?->allergies()->where('is_active', true)->get() ?? collect(),
-        ]);
+        ] + $this->petHistoryFor($doctor, $booking));
+    }
+
+    /**
+     * Riwayat rekam medis hewan yang sedang ditangani.
+     *
+     * Ditampilkan di form rekam medis (baru maupun perbaikan) supaya dokter
+     * dapat menganalisa diagnosis/tindakan sebelumnya — bukan menebak dari
+     * ingatan. Rincian dibatasi pada klinik dokter ini (sesuai izin akses
+     * rekam medis); jumlah rekam medis di klinik lain hanya diinformasikan
+     * sebagai angka, tanpa membocorkan isinya.
+     *
+     * @return array{history: \Illuminate\Support\Collection, historyTotal: int, historyOtherClinicCount: int}
+     */
+    private function petHistoryFor(Doctor $doctor, Booking $booking, ?int $excludeRecordId = null): array
+    {
+        if (! $booking->pet_id) {
+            return ['history' => collect(), 'historyTotal' => 0, 'historyOtherClinicCount' => 0];
+        }
+
+        $base = fn () => MedicalRecord::query()
+            ->where('pet_id', $booking->pet_id)
+            ->where('booking_id', '!=', $booking->id)
+            ->when($excludeRecordId, fn ($q) => $q->where('id', '!=', $excludeRecordId))
+            ->active();
+
+        $history = $base()
+            ->with([
+                'doctor:id,name',
+                'booking:id,booking_date,service_id',
+                'booking.service:id,name',
+                // Detail lengkap supaya dokter bisa menganalisa persis seperti
+                // saat rekam medis itu diinput: SOAP, tanda vital, resep
+                // terstruktur, dan lampiran pemeriksaan.
+                'vitals',
+                'prescriptionItems',
+                'attachments',
+            ])
+            ->where('clinic_id', $doctor->clinic_id)
+            ->latest('created_at')
+            ->limit(8)
+            ->get();
+
+        return [
+            'history' => $history,
+            'historyTotal' => $base()->where('clinic_id', $doctor->clinic_id)->count(),
+            'historyOtherClinicCount' => $base()->where('clinic_id', '!=', $doctor->clinic_id)->count(),
+        ];
     }
 
     public function store(Request $request)
@@ -353,7 +401,7 @@ class DoctorMedicalRecordController extends DoctorPortalController
                 ->fefo()
                 ->get(),
             'allergies' => $record->pet?->allergies()->where('is_active', true)->get() ?? collect(),
-        ]);
+        ] + $this->petHistoryFor($doctor, $record->booking, $record->id));
     }
 
     public function update(Request $request, $id)
@@ -584,7 +632,7 @@ class DoctorMedicalRecordController extends DoctorPortalController
         $verifyUrl = URL::temporarySignedRoute(
             'medical-records.verify',
             now()->addDays(365),
-            ['record' => $record->id]
+            ['id' => $record->id]
         );
 
         $html = view('medical-records.resume', [

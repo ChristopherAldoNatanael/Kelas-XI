@@ -30,7 +30,7 @@ class ChatRepository @Inject constructor(
         } else {
             Result.Error("Percakapan belum dapat dimuat.")
         }
-    } catch (e: Exception) {
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
         Result.Error(e.message ?: "Tidak dapat terhubung ke server.")
     }
 
@@ -48,7 +48,7 @@ class ChatRepository @Inject constructor(
         } else {
             Result.Error(body?.message ?: "Percakapan belum dapat dimulai.")
         }
-    } catch (e: Exception) {
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
         Result.Error(e.message ?: "Tidak dapat terhubung ke server.")
     }
 
@@ -60,7 +60,7 @@ class ChatRepository @Inject constructor(
         } else {
             Result.Error("Pesan belum dapat dimuat.")
         }
-    } catch (e: Exception) {
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
         Result.Error(e.message ?: "Tidak dapat terhubung ke server.")
     }
 
@@ -72,7 +72,7 @@ class ChatRepository @Inject constructor(
         } else {
             Result.Error(payload?.message ?: "Pesan gagal dikirim.")
         }
-    } catch (e: Exception) {
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
         Result.Error(e.message ?: "Pesan gagal dikirim. Periksa koneksi.")
     }
 
@@ -89,7 +89,7 @@ class ChatRepository @Inject constructor(
         } else {
             Result.Error("Pesan belum dapat dimuat.")
         }
-    } catch (e: Exception) {
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
         Result.Error(e.message ?: "Tidak dapat terhubung ke server.")
     }
 

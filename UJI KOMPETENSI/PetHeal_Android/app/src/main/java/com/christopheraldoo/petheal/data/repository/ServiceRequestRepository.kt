@@ -51,7 +51,7 @@ class ServiceRequestRepository @Inject constructor(
             } else {
                 Result.Error(errorMessage(response))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getServiceRequests exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -66,7 +66,7 @@ class ServiceRequestRepository @Inject constructor(
             } else {
                 Result.Error(errorMessage(response))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getServiceRequest($id) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -81,7 +81,7 @@ class ServiceRequestRepository @Inject constructor(
             } else {
                 Result.Error(errorMessage(response))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "createServiceRequest exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -96,7 +96,7 @@ class ServiceRequestRepository @Inject constructor(
             } else {
                 Result.Error(errorMessage(response))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "uploadAttachment($id) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -128,7 +128,7 @@ class ServiceRequestRepository @Inject constructor(
             } else {
                 Result.Error(errorMessage(response))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "respond($id) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }

@@ -81,7 +81,7 @@ class AuthRepository @Inject constructor(
         if (current != null) {
             try {
                 current.delete().await()
-            } catch (e: Exception) {
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
                 android.util.Log.w(
                     "AuthRepository",
                     "Firebase user delete gagal (mungkin perlu login ulang): ${e.message}"
@@ -235,7 +235,7 @@ class AuthRepository @Inject constructor(
         val user = firebaseAuth.currentUser ?: return null
         return try {
             user.getIdToken(true).await()?.token
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             android.util.Log.w("AuthRepository", "Gagal refresh ID token: ${e.message}")
             null
         }
@@ -284,7 +284,7 @@ class AuthRepository @Inject constructor(
             } else {
                 errorResultFrom(response, "Login gagal")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             networkError(e)
         }
     }
@@ -322,7 +322,7 @@ class AuthRepository @Inject constructor(
             } else {
                 errorResultFrom(response, "Gagal mengirim kode OTP")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             networkError(e)
         }
     }
@@ -337,7 +337,7 @@ class AuthRepository @Inject constructor(
             } else {
                 errorResultFrom(response, "Gagal mengirim ulang kode")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             networkError(e)
         }
     }
@@ -370,7 +370,7 @@ class AuthRepository @Inject constructor(
             } else {
                 errorResultFrom(response, "Kode OTP tidak valid")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             networkError(e)
         }
     }
@@ -402,7 +402,7 @@ class AuthRepository @Inject constructor(
             } else {
                 errorResultFrom(response, "Login gagal")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             networkError(e)
         }
     }
@@ -435,7 +435,7 @@ class AuthRepository @Inject constructor(
             } else {
                 errorResultFrom(response, "Pendaftaran gagal")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             networkError(e)
         }
     }
@@ -471,7 +471,7 @@ class AuthRepository @Inject constructor(
             } else {
                 Result.Error(errorMessageFrom(response, "Gagal menghapus akun"))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             android.util.Log.e("AuthRepository", "Delete account failed: ${e.message}", e)
             Result.Error("Gagal menghapus akun: ${e.message ?: "Unknown error"}")
         }
@@ -490,7 +490,7 @@ class AuthRepository @Inject constructor(
             } else {
                 errorResultFrom(response, "Gagal mengirim kode konfirmasi")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             networkError(e)
         }
     }
@@ -508,7 +508,7 @@ class AuthRepository @Inject constructor(
             } else {
                 errorResultFrom(response, "Kode konfirmasi tidak valid")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             networkError(e)
         }
     }
@@ -526,7 +526,7 @@ class AuthRepository @Inject constructor(
             } else {
                 errorResultFrom(response, "Gagal mengirim kode konfirmasi")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             networkError(e)
         }
     }
@@ -544,7 +544,7 @@ class AuthRepository @Inject constructor(
             } else {
                 errorResultFrom(response, "Kode konfirmasi tidak valid")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             networkError(e)
         }
     }
@@ -573,7 +573,7 @@ class AuthRepository @Inject constructor(
             preferencesManager.clearSession()
 
             Result.Success(Unit)
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             android.util.Log.e("AuthRepository", "Logout API call failed: ${e.message}", e)
             val deviceToken = runCatching { preferencesManager.fcmToken.first() }.getOrNull()
             if (!deviceToken.isNullOrBlank()) {
@@ -604,7 +604,7 @@ class AuthRepository @Inject constructor(
             } else {
                 Result.Error(response.body()?.message ?: "Failed to get profile")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Result.Error(userFriendlyExceptionMessage(e))
         }
     }
@@ -636,7 +636,7 @@ class AuthRepository @Inject constructor(
                         ?: "Rekening pengembalian dana gagal disimpan."
                 )
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Result.Error(userFriendlyExceptionMessage(e))
         }
     }
@@ -657,7 +657,7 @@ class AuthRepository @Inject constructor(
             } else {
                 Result.Error(response.body()?.message ?: "Failed to update profile")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Result.Error(userFriendlyExceptionMessage(e))
         }
     }
@@ -693,7 +693,7 @@ class AuthRepository @Inject constructor(
             } else {
                 Result.Error(errorMessageFrom(response, "Gagal mengunggah foto profil"))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Result.Error(userFriendlyExceptionMessage(e))
         }
     }
@@ -715,7 +715,7 @@ class AuthRepository @Inject constructor(
             } else {
                 Result.Error(errorMessageFrom(response, "Failed to remove account"))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Result.Error(userFriendlyExceptionMessage(e))
         }
     }
@@ -732,7 +732,7 @@ class AuthRepository @Inject constructor(
             } else {
                 Result.Error(errorMessageFrom(response, "Failed to send reset code"))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Result.Error(userFriendlyExceptionMessage(e))
         }
     }
@@ -746,7 +746,7 @@ class AuthRepository @Inject constructor(
             } else {
                 Result.Error(errorMessageFrom(response, "Invalid reset code"))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Result.Error(userFriendlyExceptionMessage(e))
         }
     }
@@ -761,7 +761,7 @@ class AuthRepository @Inject constructor(
             } else {
                 Result.Error(errorMessageFrom(response, "Failed to reset password"))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Result.Error(userFriendlyExceptionMessage(e))
         }
     }

@@ -34,7 +34,7 @@ class CaregiverRepository @Inject constructor(
             val json = raw?.let { JSONObject(it) }
             json?.optString("message")?.takeIf { it.isNotBlank() }
                 ?: fallback
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             fallback
         }
     }
@@ -48,7 +48,7 @@ class CaregiverRepository @Inject constructor(
             } else {
                 Result.Error(response.errorMessage("Gagal memuat akses keluarga."))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getPetCaregivers($petId)", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -66,7 +66,7 @@ class CaregiverRepository @Inject constructor(
             } else {
                 Result.Error(response.errorMessage("Undangan gagal dikirim."))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "invite($petId)", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -84,7 +84,7 @@ class CaregiverRepository @Inject constructor(
             } else {
                 Result.Error(response.errorMessage("Izin gagal diperbarui."))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "updatePermission($petId,$id)", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -98,7 +98,7 @@ class CaregiverRepository @Inject constructor(
             } else {
                 Result.Error(response.errorMessage("Undangan gagal dikirim ulang."))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "resend($petId,$id)", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -112,7 +112,7 @@ class CaregiverRepository @Inject constructor(
             } else {
                 Result.Error(response.errorMessage("Akses gagal dicabut."))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "revoke($petId,$id)", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -127,7 +127,7 @@ class CaregiverRepository @Inject constructor(
             } else {
                 Result.Error(response.errorMessage("Gagal memuat undangan pengasuh."))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getInvitations", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -157,7 +157,7 @@ class CaregiverRepository @Inject constructor(
             } else {
                 Result.Error(response.errorMessage("Panduan perawatan belum tersedia."))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getCareSummary($petId)", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -166,7 +166,7 @@ class CaregiverRepository @Inject constructor(
     private suspend fun action(call: suspend () -> Boolean): Result<Unit> {
         return try {
             if (call()) Result.Success(Unit) else Result.Error("Tindakan gagal diproses.")
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "caregiver action", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }

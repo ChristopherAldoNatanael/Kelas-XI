@@ -411,6 +411,108 @@ class ClinicPaymentRoutingTest extends TestCase
         $this->assertSnapUsedKey(self::KEY_A);
     }
 
+    /**
+     * Pelunasan juga harus memakai metode yang dipilih pengguna di UI.
+     * Regresi: endpoint remaining dulu tidak menerima enabled_payments,
+     * sehingga Snap selalu menampilkan semua kanal pada pembayaran pelunasan.
+     */
+    public function test_remaining_payment_forwards_selected_channel_to_snap(): void
+    {
+        $this->configureClinic($this->clinicA, 'MERCHANT-A', self::KEY_A);
+
+        $booking = $this->makeBooking($this->clinicA, [
+            'payment_type' => 'dp',
+            'total_amount' => 100000,
+            'dp_amount' => 30000,
+            'remaining_amount' => 70000,
+            'paid_amount' => 30000,
+            'payment_status' => 'dp_paid',
+        ]);
+
+        $this->createPaidReadyBookingPayment($this->clinicA, 30000, $booking->id);
+
+        $this->apiAs($this->patient)
+            ->postJson('/api/payment/remaining/' . $booking->id, [
+                'enabled_payments' => ['other_qris'],
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.gross_amount', 70000);
+
+        Http::assertSent(function ($request) {
+            $payload = json_decode($request->body(), true);
+
+            return ($payload['enabled_payments'] ?? null) === ['other_qris'];
+        });
+
+        $remaining = Payment::where('payable_type', Booking::class)
+            ->where('payable_id', $booking->id)
+            ->where('gross_amount', 70000)
+            ->firstOrFail();
+
+        // Pilihan kanal ikut tersimpan agar token dengan kanal berbeda tidak
+        // dipakai ulang untuk pilihan berikutnya.
+        $this->assertSame(['other_qris'], $remaining->metadata['enabled_payments'] ?? null);
+    }
+
+    /**
+     * Booking NON-DP yang sudah dibayar sebagian (mis. kasir menerima DP
+     * manual) juga harus bisa dilunasi dari aplikasi. Sebelumnya endpoint
+     * remaining menolak semua booking selain tipe DP.
+     */
+    public function test_remaining_payment_is_allowed_for_partially_paid_non_dp_booking(): void
+    {
+        $this->configureClinic($this->clinicA, 'MERCHANT-A', self::KEY_A);
+
+        $booking = $this->makeBooking($this->clinicA, [
+            'payment_type' => 'full',
+            'total_amount' => 50000,
+            'dp_amount' => 0,
+            'remaining_amount' => 20000,
+            'paid_amount' => 30000,
+            'payment_status' => 'partial',
+        ]);
+
+        $this->createPaidReadyBookingPayment($this->clinicA, 30000, $booking->id);
+
+        $this->apiAs($this->patient)
+            ->postJson('/api/payment/remaining/' . $booking->id, [
+                'enabled_payments' => ['bca_va'],
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.gross_amount', 20000);
+
+        Http::assertSent(function ($request) {
+            $payload = json_decode($request->body(), true);
+
+            return ($payload['enabled_payments'] ?? null) === ['bca_va'];
+        });
+    }
+
+    /**
+     * Kode kanal lama (`qris`, `mandiri_va`) dinormalisasi ke kode resmi Snap.
+     * Tanpa ini Snap dapat menolak daftar kanal sehingga pembayaran gagal.
+     */
+    public function test_legacy_channel_codes_are_normalized_before_snap(): void
+    {
+        $this->configureClinic($this->clinicA, 'MERCHANT-A', self::KEY_A);
+
+        $booking = $this->makeBooking($this->clinicA, ['total_amount' => 50000]);
+
+        $this->apiAs($this->patient)->postJson('/api/payment/snap-token', [
+            'transaction_details' => [
+                'order_id' => 'BOOKING-' . $booking->id . '-' . (int) (microtime(true) * 1000),
+                'gross_amount' => 50000,
+            ],
+            'enabled_payments' => ['qris'],
+        ])->assertOk();
+
+        Http::assertSent(function ($request) {
+            $payload = json_decode($request->body(), true);
+
+            return ($payload['enabled_payments'] ?? null) === ['other_qris'];
+        });
+    }
+
     // -------------------------------------------------------------------------- I
 
     public function test_pet_shop_payment_routes_to_clinic_and_webhook_marks_order_paid(): void

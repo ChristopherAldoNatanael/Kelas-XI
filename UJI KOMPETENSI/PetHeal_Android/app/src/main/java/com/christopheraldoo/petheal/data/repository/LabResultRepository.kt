@@ -18,7 +18,7 @@ class LabResultRepository @Inject constructor(
                 Result.Error(response.body()?.let { "Hasil laboratorium belum dapat dimuat." }
                     ?: "Gagal memuat hasil laboratorium.")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Result.Error(e.message ?: "Tidak dapat terhubung ke server.")
         }
     }

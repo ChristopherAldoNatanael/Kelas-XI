@@ -163,12 +163,19 @@ class PaymentService
         }
 
         $amount = $this->bookingAmountFor($booking, $kind);
+        $requestedChannels = $this->normalizeSnapChannels($enabledPayments);
 
-        $reusable = $this->findReusableBookingPayment($booking, $amount);
+        $reusable = $this->findReusableBookingPayment($booking, $amount, $requestedChannels);
 
         if ($reusable) {
             return $reusable;
         }
+
+        // Token yang tersisa <2 menit akan segera kedaluwarsa di Midtrans.
+        // Menampilkannya membuat Snap menjawab "transaction has expired",
+        // jadi transaksi baru dibuat. Payment lama TIDAK diubah statusnya di
+        // sini: webhook tetap sumber kebenaran (bisa saja sudah settlement
+        // tetapi notifikasinya terlambat).
 
         // Idempotensi: request ulang dengan order id yang sama tidak membuat
         // transaksi (dan tagihan) kedua.
@@ -179,6 +186,7 @@ class PaymentService
                 && $existing->payable_type === Booking::class
                 && (int) $existing->payable_id === (int) $booking->id
                 && (int) $existing->gross_amount === $amount
+                && $this->paymentMatchesChannels($existing, $requestedChannels)
                 && in_array($existing->status, [Payment::STATUS_UNPAID, Payment::STATUS_PENDING], true)) {
                 return $existing;
             }
@@ -231,6 +239,10 @@ class PaymentService
                 'intent' => $kind,
                 'gateway' => 'midtrans_' . $account->routingSource,
                 'merchant_label' => $account->label,
+                // Token Snap mengunci daftar metode saat dibuat. Simpan pilihan
+                // agar token lama dengan kanal berbeda tidak dipakai ulang
+                // (mis. pilih ShopeePay tetapi token lama menampilkan QRIS).
+                'enabled_payments' => $requestedChannels,
             ],
         ]);
 
@@ -799,6 +811,16 @@ class PaymentService
 
             $this->applyToPayable($locked, $internalStatus, $payload);
 
+            // Notifikasi hanya saat pembayaran BARU menjadi lunas. Transisi ini
+            // terjadi sekali, jadi webhook, sinkronisasi aplikasi, dan
+            // pembayaran Pet Shop tidak pernah menghasilkan notifikasi ganda.
+            // Dikirim SETELAH commit: panggilan HTTP ke FCM tidak boleh
+            // memperpanjang lock transaksi pembayaran.
+            if ($internalStatus === Payment::STATUS_PAID) {
+                $paidPayment = $locked->fresh();
+                DB::afterCommit(fn () => $this->notifyPaymentReceived($paidPayment));
+            }
+
             return ['changed' => true, 'status' => $internalStatus];
         });
     }
@@ -1051,10 +1073,8 @@ class PaymentService
 
     private function remainingAmount(Booking $booking, float $paid): int
     {
-        if ($booking->payment_type !== 'dp') {
-            throw new RuntimeException(__('payments.not_dp_booking'));
-        }
-
+        // Berlaku untuk booking DP maupun booking biasa yang sudah dibayar
+        // sebagian: yang penting sudah ada uang masuk dan masih ada sisa.
         if ($paid <= 0) {
             throw new RuntimeException(__('payments.complete_first_payment'));
         }
@@ -1068,16 +1088,71 @@ class PaymentService
         return $amount;
     }
 
-    private function findReusableBookingPayment(Booking $booking, int $amount): ?Payment
+    private function findReusableBookingPayment(Booking $booking, int $amount, array $channels = []): ?Payment
     {
-        return Payment::where('payable_type', Booking::class)
+        $candidates = Payment::where('payable_type', Booking::class)
             ->where('payable_id', $booking->id)
             ->where('gross_amount', $amount)
             ->where('status', Payment::STATUS_PENDING)
             ->whereNotNull('redirect_url')
-            ->where('expires_at', '>', now())
+            // Sisakan margin 2 menit: token yang hampir habis tidak boleh
+            // dipakai lagi karena Snap akan langsung menampilkan "expired".
+            ->where('expires_at', '>', now()->addMinutes(2))
             ->latest('id')
-            ->first();
+            ->limit(10)
+            ->get();
+
+        foreach ($candidates as $payment) {
+            if ($this->paymentMatchesChannels($payment, $channels)) {
+                return $payment;
+            }
+        }
+
+        return null;
+    }
+
+    /** Normalisasi kode kanal agar urutan/duplikat tidak mengubah perbandingan. */
+    private function normalizeSnapChannels(?array $channels): array
+    {
+        // Alias historis → kode resmi Snap. `qris` dan `mandiri_va` bukan
+        // nilai `enabled_payments` yang terdokumentasi (QRIS generik memakai
+        // `other_qris`, Mandiri memakai `echannel`). Memetakan di satu tempat
+        // membuat token yang dibuat dari versi aplikasi lama tetap valid dan
+        // perbandingan token-lama/kanal-baru tetap konsisten.
+        $aliases = [
+            'qris' => 'other_qris',
+            'mandiri_va' => 'echannel',
+            'mandiri' => 'echannel',
+        ];
+
+        $normalized = array_values(array_unique(array_filter(array_map(
+            function ($code) use ($aliases) {
+                if (!is_string($code)) {
+                    return '';
+                }
+
+                $code = strtolower(trim($code));
+
+                return $aliases[$code] ?? $code;
+            },
+            $channels ?? []
+        ))));
+        sort($normalized);
+        return $normalized;
+    }
+
+    /**
+     * Token hanya boleh dipakai ulang bila daftar kanalnya sama.
+     * Payment lama tanpa metadata dianggap memakai daftar default.
+     */
+    private function paymentMatchesChannels(Payment $payment, array $channels): bool
+    {
+        $stored = $this->normalizeSnapChannels(
+            is_array($payment->metadata['enabled_payments'] ?? null)
+                ? $payment->metadata['enabled_payments']
+                : []
+        );
+        return $stored === $channels;
     }
 
     private function bookingOrderId(Booking $booking, string $kind, ?string $requested): string
@@ -1148,6 +1223,15 @@ class PaymentService
             // satu metode di aplikasi.
             'enabled_payments' => $this->resolveSnapPayments($enabledPayments),
             'credit_card' => ['secure' => true],
+            // Samakan masa berlaku Snap dengan kolom `expires_at` lokal (30
+            // menit). Tanpa ini Midtrans memakai default-nya sendiri sehingga
+            // token masih dianggap valid oleh backend tetapi sudah kedaluwarsa
+            // di halaman pembayaran.
+            'expiry' => [
+                'start_time' => now()->timezone('Asia/Jakarta')->format('Y-m-d H:i:s O'),
+                'unit' => 'minutes',
+                'duration' => 30,
+            ],
         ] + $this->splitPayload($payment);
     }
 
@@ -1224,6 +1308,9 @@ class PaymentService
 
     private function enabledPayments(): array
     {
+        // Hanya kode yang terdokumentasi Midtrans Snap. `mandiri_va` diganti
+        // `echannel` (Mandiri Bill) dan `qris` diganti `other_qris` (QRIS
+        // generik) supaya Snap tidak menolak daftar kanal.
         return [
             'credit_card',
             'gopay',
@@ -1231,10 +1318,10 @@ class PaymentService
             'bca_va',
             'bni_va',
             'bri_va',
-            'mandiri_va',
+            'echannel',
             'permata_va',
             'cimb_va',
-            'qris',
+            'other_qris',
             'dana',
             'ovo',
         ];
@@ -1247,10 +1334,14 @@ class PaymentService
      */
     private function resolveSnapPayments(?array $requested): array
     {
-        $allowed = array_merge($this->enabledPayments(), ['echannel', 'other_qris']);
-        $requested = array_values(array_unique(array_filter(
-            array_map(fn ($code) => is_string($code) ? strtolower(trim($code)) : '', $requested ?? [])
+        // `array_unique` penting: daftar default sudah memuat `other_qris` dan
+        // `echannel`. Tanpa dedupe, `array_intersect` mengembalikan kanal yang
+        // sama dua kali dan Snap menolak payload `enabled_payments` ganda.
+        $allowed = array_values(array_unique(array_merge(
+            $this->enabledPayments(),
+            ['echannel', 'other_qris']
         )));
+        $requested = $this->normalizeSnapChannels($requested);
 
         $filtered = array_values(array_intersect($allowed, $requested));
 
@@ -1400,6 +1491,84 @@ class PaymentService
                 $payload['gross_amount'] ?? $payment->gross_amount,
                 $payload
             );
+        }
+    }
+
+    /**
+     * Kabari pemilik bahwa dana pembayaran sudah diterima.
+     *
+     * Kegagalan FCM tidak boleh menggagalkan transaksi yang sudah sah —
+     * status pembayaran adalah sumber kebenaran, notifikasi hanya pelengkap.
+     */
+    private function notifyPaymentReceived(Payment $payment): void
+    {
+        try {
+            $fcm = app(\App\Services\FCMService::class);
+            $amount = 'Rp' . number_format((int) $payment->gross_amount, 0, ',', '.');
+
+            if ($payment->payable_type === Booking::class) {
+                $booking = Booking::find($payment->payable_id);
+
+                if ($booking === null || $booking->user_id === null) {
+                    return;
+                }
+
+                $remaining = max(0, (float) ($booking->remaining_amount ?? 0));
+                $body = $remaining > 0.01
+                    ? "Pembayaran {$amount} untuk booking #{$booking->id} sudah diterima. Sisa tagihan Rp" . number_format($remaining, 0, ',', '.') . '.'
+                    : "Pembayaran {$amount} untuk booking #{$booking->id} sudah diterima. Tagihan lunas.";
+
+                $fcm->sendToUser((int) $booking->user_id, 'Pembayaran diterima', $body, [
+                    'type' => 'payment',
+                    'category' => 'payment',
+                    'payment_id' => $payment->id,
+                    'booking_id' => (int) $booking->id,
+                    'clinic_id' => $booking->clinic_id,
+                ]);
+
+                return;
+            }
+
+            if ($payment->payable_type === ProductOrder::class) {
+                $order = ProductOrder::find($payment->payable_id);
+
+                if ($order === null || $order->user_id === null) {
+                    return;
+                }
+
+                $fcm->sendToUser((int) $order->user_id, 'Pembayaran pesanan diterima', "Pembayaran {$amount} untuk pesanan {$order->order_number} sudah kami terima.", [
+                    'type' => 'payment',
+                    'category' => 'payment',
+                    'payment_id' => $payment->id,
+                    'pet_shop_order_id' => (int) $order->id,
+                    'clinic_id' => $order->clinic_id,
+                ]);
+
+                return;
+            }
+
+            if ($payment->payable_type === MedicalRecord::class) {
+                $record = MedicalRecord::find($payment->payable_id);
+                $booking = $record?->booking;
+
+                if ($record === null || $booking === null || $booking->user_id === null) {
+                    return;
+                }
+
+                $fcm->sendToUser((int) $booking->user_id, 'Biaya tambahan dibayar', "Pembayaran {$amount} untuk biaya tambahan pemeriksaan sudah kami terima.", [
+                    'type' => 'payment',
+                    'category' => 'payment',
+                    'payment_id' => $payment->id,
+                    'medical_record_id' => (int) $record->id,
+                    'booking_id' => (int) $booking->id,
+                    'clinic_id' => $booking->clinic_id,
+                ]);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Notifikasi pembayaran gagal dikirim', [
+                'payment_id' => $payment->id,
+                'message' => $e->getMessage(),
+            ]);
         }
     }
 

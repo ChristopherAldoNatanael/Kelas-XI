@@ -100,6 +100,121 @@
         </div>
     </x-admin.panel>
 
+    {{-- Antrian: tombol panggil juga tersedia di detail booking supaya staf
+         tidak perlu berpindah ke papan antrian setelah check-in. Nomor hanya
+         dianggap aktif bila `queue_date` sama dengan tanggal kunjungan. --}}
+    @php
+        $queueToday = substr((string) $booking->booking_date, 0, 10) === today()->toDateString();
+        $queueNumber = $booking->queue_number;
+        $queueStatus = $booking->queue_status;
+        $queueActive = $queueNumber !== null
+            && $booking->queue_date?->toDateString() === today()->toDateString();
+        $canCheckInNow = $queueNumber === null
+            && $booking->status === 'confirmed'
+            && $queueToday;
+        $queueTone = match ($queueStatus) {
+            \App\Services\QueueService::STATUS_DONE => 'primary',
+            \App\Services\QueueService::STATUS_NO_SHOW => 'rose',
+            \App\Services\QueueService::STATUS_IN_SERVICE => 'blue',
+            default => 'amber',
+        };
+    @endphp
+    @if($queueNumber !== null || $canCheckInNow)
+        <x-admin.panel title="Antrian Pasien" subtitle="Panggil pasien setelah check-in. Nomor antrian hanya berlaku pada tanggal kunjungan.">
+            <div class="flex flex-wrap items-center gap-3">
+                @if($queueNumber !== null)
+                    <span class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-lg font-bold tabular-nums text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+                        {{ $queueNumber }}
+                    </span>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                            Nomor {{ \App\Services\QueueService::label($queueNumber) }}
+                        </p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">
+                            {{ \App\Services\QueueService::statusLabel($queueStatus) }}
+                            @if($booking->checked_in_at) · check-in {{ $booking->checked_in_at->format('H:i') }} @endif
+                            @if(!$queueActive) · nomor dari {{ $booking->queue_date?->format('d M Y') }} @endif
+                        </p>
+                    </div>
+                    <x-admin.badge :label="\App\Services\QueueService::statusLabel($queueStatus)" :tone="$queueTone" dot />
+                @else
+                    <p class="min-w-0 flex-1 text-sm text-slate-600 dark:text-slate-300">
+                        Pasien belum check-in. Beri nomor antrian untuk memanggilnya.
+                    </p>
+                @endif
+            </div>
+
+            <div class="mt-4 flex flex-wrap items-center gap-2">
+                @if($canCheckInNow)
+                    <form method="POST" action="{{ route('admin.queue.check-in', $booking->id) }}">
+                        @csrf
+                        <input type="hidden" name="date" value="{{ today()->toDateString() }}">
+                        <button class="admin-btn-primary !py-2 text-xs">
+                            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">how_to_reg</span>
+                            Check-in &amp; beri nomor
+                        </button>
+                    </form>
+                @endif
+
+                @if($queueActive)
+                    @if($queueStatus === \App\Services\QueueService::STATUS_WAITING)
+                        <form method="POST" action="{{ route('admin.queue.status', $booking->id) }}">
+                            @csrf
+                            <input type="hidden" name="queue_status" value="{{ \App\Services\QueueService::STATUS_CALLED }}">
+                            <button class="admin-btn-primary !py-2 text-xs">
+                                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">campaign</span>
+                                Panggil
+                            </button>
+                        </form>
+                    @elseif($queueStatus === \App\Services\QueueService::STATUS_CALLED)
+                        <form method="POST" action="{{ route('admin.queue.status', $booking->id) }}">
+                            @csrf
+                            <input type="hidden" name="queue_status" value="{{ \App\Services\QueueService::STATUS_CALLED }}">
+                            <button class="admin-btn-secondary !py-2 text-xs">
+                                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">campaign</span>
+                                Panggil ulang
+                            </button>
+                        </form>
+                    @endif
+
+                    @if(in_array($queueStatus, [\App\Services\QueueService::STATUS_WAITING, \App\Services\QueueService::STATUS_CALLED], true))
+                        <form method="POST" action="{{ route('admin.queue.status', $booking->id) }}">
+                            @csrf
+                            <input type="hidden" name="queue_status" value="{{ \App\Services\QueueService::STATUS_IN_SERVICE }}">
+                            <button class="admin-btn-secondary !py-2 text-xs">Mulai periksa</button>
+                        </form>
+                        <form method="POST" action="{{ route('admin.queue.status', $booking->id) }}">
+                            @csrf
+                            <input type="hidden" name="queue_status" value="{{ \App\Services\QueueService::STATUS_NO_SHOW }}">
+                            <button class="admin-btn-ghost !py-2 text-xs"
+                                    onclick="return confirm('Tandai pasien tidak datang?')">Tidak datang</button>
+                        </form>
+                    @endif
+
+                    @if($queueStatus === \App\Services\QueueService::STATUS_IN_SERVICE)
+                        <form method="POST" action="{{ route('admin.queue.status', $booking->id) }}">
+                            @csrf
+                            <input type="hidden" name="queue_status" value="{{ \App\Services\QueueService::STATUS_DONE }}">
+                            <button class="admin-btn-primary !py-2 text-xs">Tandai selesai</button>
+                        </form>
+                    @endif
+
+                    @if($queueStatus === \App\Services\QueueService::STATUS_NO_SHOW)
+                        <form method="POST" action="{{ route('admin.queue.status', $booking->id) }}">
+                            @csrf
+                            <input type="hidden" name="queue_status" value="{{ \App\Services\QueueService::STATUS_WAITING }}">
+                            <button class="admin-btn-secondary !py-2 text-xs">Kembalikan ke antrian</button>
+                        </form>
+                    @endif
+                @endif
+
+                <a href="{{ route('admin.queue.index', ['date' => today()->toDateString()]) }}" class="admin-btn-ghost !py-2 text-xs">
+                    Buka papan antrian
+                </a>
+            </div>
+        </x-admin.panel>
+    @endif
+
     {{-- Pindahkan jadwal: satu aksi yang mempertahankan nomor booking dan
          riwayat kunjungan, bukan batal lalu buat ulang (audit P1-8). --}}
     @if(in_array($booking->status, ['pending', 'confirmed'], true))

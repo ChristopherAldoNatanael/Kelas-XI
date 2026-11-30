@@ -36,6 +36,11 @@ class PreferencesManager @Inject constructor(
         private val KEY_AUTH_PROVIDER = stringPreferencesKey("auth_provider")
         private val KEY_HAS_SEEN_ONBOARDING = stringPreferencesKey("has_seen_onboarding")
 
+        // Kartu "Siapkan akun" di Beranda hanya untuk pengguna baru. Nilainya
+        // adalah user id yang sudah menutup kartu, sehingga berganti akun
+        // (mis. logout lalu login akun lain) memunculkan kartu lagi.
+        private val KEY_HOME_SETUP_DISMISSED_USER = stringPreferencesKey("home_setup_dismissed_user")
+
         // Pengumuman suara antrian (TTS). Default aktif: panggilan dokter
         // adalah momen penting. Pengguna dapat mematikannya di
         // Privasi & Keamanan; nilainya dibaca sebelum TTS berbunyi.
@@ -123,6 +128,18 @@ class PreferencesManager @Inject constructor(
 
     val hasSeenOnboarding: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[KEY_HAS_SEEN_ONBOARDING] == "true"
+    }
+
+    /** User id yang sudah menutup kartu persiapan akun di Beranda. */
+    val homeSetupDismissedFor: Flow<String?> = context.dataStore.data.map { preferences ->
+        preferences[KEY_HOME_SETUP_DISMISSED_USER]
+    }
+
+    suspend fun dismissHomeSetup(userId: String?) {
+        val id = userId?.takeIf { it.isNotBlank() } ?: return
+        context.dataStore.edit { preferences ->
+            preferences[KEY_HOME_SETUP_DISMISSED_USER] = id
+        }
     }
 
     /** Pengumuman suara antrian; default aktif bila pengguna belum memilih. */
@@ -350,6 +367,7 @@ class PreferencesManager @Inject constructor(
             preferences.remove(KEY_USER_PHOTO)
             preferences.remove(KEY_IS_LOGGED_IN)
             preferences.remove(KEY_FCM_TOKEN)
+            preferences.remove(KEY_HOME_SETUP_DISMISSED_USER)
         }
         sessionSnapshotPrefs.edit().clear().apply()
     }

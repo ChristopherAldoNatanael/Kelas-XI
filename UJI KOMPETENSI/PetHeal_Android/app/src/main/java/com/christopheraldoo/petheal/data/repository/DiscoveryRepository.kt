@@ -114,7 +114,7 @@ class DiscoveryRepository @Inject constructor(
                 Log.e(TAG, "loadClinics failed (HTTP ${response.code()})")
                 Result.Error(userFriendlyHttpMessage(response.code()))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "loadClinics exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -134,7 +134,7 @@ class DiscoveryRepository @Inject constructor(
             } else {
                 Result.Error(userFriendlyHttpMessage(response.code()))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "loadClinicDetail exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -148,7 +148,7 @@ class DiscoveryRepository @Inject constructor(
         } else {
             Result.Error(userFriendlyHttpMessage(response.code()))
         }
-    } catch (e: Exception) {
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
         Log.e(TAG, "loadCategories exception", e)
         Result.Error(userFriendlyExceptionMessage(e))
     }
@@ -188,7 +188,7 @@ class DiscoveryRepository @Inject constructor(
             } else {
                 Result.Error(userFriendlyHttpMessage(response.code()))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "compare exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -208,7 +208,7 @@ class DiscoveryRepository @Inject constructor(
             } else {
                 Result.Error(userFriendlyHttpMessage(response.code()))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "loadServiceDetail exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }

@@ -1,6 +1,9 @@
 package com.christopheraldoo.petheal.ui.screens.home
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,6 +33,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Article
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.MedicalServices
@@ -38,6 +43,7 @@ import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PendingActions
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Pets
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Storefront
@@ -47,6 +53,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
@@ -63,6 +70,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -88,6 +97,8 @@ import com.christopheraldoo.petheal.ui.location.rememberLocationPermission
 import com.christopheraldoo.petheal.ui.theme.AccentViolet
 import com.christopheraldoo.petheal.ui.theme.Background
 import com.christopheraldoo.petheal.ui.theme.Brand
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.christopheraldoo.petheal.ui.theme.ClinicTheme
 import com.christopheraldoo.petheal.ui.theme.ErrorSoft
 import com.christopheraldoo.petheal.ui.theme.ErrorStrong
@@ -165,6 +176,13 @@ fun HomeScreen(
     // GPS yang mati dijelaskan, dan setiap hasil tampil sebagai Snackbar.
     val context = LocalContext.current
     val locationPermission = rememberLocationPermission()
+    // Status izin notifikasi dibaca ulang setiap kembali ke Beranda supaya
+    // baris checklist langsung berubah setelah pengguna mengubahnya.
+    var notificationsEnabled by remember { mutableStateOf(areNotificationsAllowed(context)) }
+    var notificationAsked by remember { mutableStateOf(false) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { notificationsEnabled = areNotificationsAllowed(context) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var awaitingGrant by remember { mutableStateOf(false) }
@@ -230,12 +248,60 @@ fun HomeScreen(
         }
     }
 
+    // Kartu "Siapkan akun" hanya relevan sampai datanya lengkap dan kedua
+    // izin inti aktif. Menutup kartu disimpan per user id di ViewModel.
+    val setupMissingPhone = uiState.profilePhone.isNullOrBlank()
+    val setupMissingPhoto = !uiState.hasProfilePhoto
+    val setupMissingPet = uiState.totalPets == 0
+    val setupMissingLocation = !locationPermission.isGranted
+    val setupMissingNotification = !notificationsEnabled
+    val setupDoneCount = listOf(
+        setupMissingPhone,
+        setupMissingPhoto,
+        setupMissingPet,
+        setupMissingLocation,
+        setupMissingNotification
+    ).count { !it }
+    val showSetupCard = !uiState.setupDismissed && setupDoneCount < 5
+
+    fun handleSetupPermissions() {
+        when {
+            !locationPermission.isGranted -> handleEnableLocation()
+            !notificationsEnabled -> {
+                val canAsk = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.POST_NOTIFICATIONS
+                    ) != PackageManager.PERMISSION_GRANTED &&
+                    !notificationAsked
+                if (canAsk) {
+                    notificationAsked = true
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                        )
+                    }
+                }
+            }
+            else -> runCatching {
+                context.startActivity(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                )
+            }
+        }
+    }
+
     // Kembali dari layar lain (review/booking) → revalidasi diam-diam bila basi.
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 viewModel.refreshIfStale()
+                notificationsEnabled = areNotificationsAllowed(context)
                 // Kembali dari pengaturan GPS → langsung ambil lokasi.
                 if (awaitingGps && LocationHelper.isLocationEnabled(context)) {
                     awaitingGps = false
@@ -273,6 +339,26 @@ fun HomeScreen(
                 onNavigateToNotifications = onNavigateToNotifications,
                 onNavigateToProfile = onNavigateToProfile
             )
+
+            if (showSetupCard) {
+                SetupChecklistCard(
+                    modifier = Modifier
+                        .padding(horizontal = HomeGutter)
+                        .padding(top = 12.dp),
+                    doneCount = setupDoneCount,
+                    totalCount = 5,
+                    items = listOf(
+                        SetupCheckItem("Nomor telepon", !setupMissingPhone),
+                        SetupCheckItem("Foto profil", !setupMissingPhoto),
+                        SetupCheckItem("Data hewan", !setupMissingPet),
+                        SetupCheckItem("Izin lokasi", !setupMissingLocation),
+                        SetupCheckItem("Izin notifikasi", !setupMissingNotification)
+                    ),
+                    onCompleteProfile = onNavigateToProfile,
+                    onFixPermissions = { handleSetupPermissions() },
+                    onDismiss = { viewModel.dismissSetupCard() }
+                )
+            }
 
             QuickActionsCard(
                 modifier = Modifier.padding(horizontal = HomeGutter).padding(top = 16.dp),
@@ -1807,6 +1893,183 @@ private fun RatingReminderSheet(
             }
         }
     }
+}
+
+private data class SetupCheckItem(val label: String, val done: Boolean)
+
+/**
+ * Kartu "Siapkan akun" untuk pengguna baru.
+ *
+ * Gaya sengaja tenang: tanpa gradien, tanpa emoji, satu aksen hijau, dan satu
+ * tindakan utama. Checklist memberi tahu apa yang kurang; tombol tutup
+ * menyimpan pilihan per akun sehingga tidak muncul terus-menerus.
+ */
+@Composable
+private fun SetupChecklistCard(
+    modifier: Modifier = Modifier,
+    doneCount: Int,
+    totalCount: Int,
+    items: List<SetupCheckItem>,
+    onCompleteProfile: () -> Unit,
+    onFixPermissions: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = Brand.card,
+        border = androidx.compose.foundation.BorderStroke(1.dp, Brand.border)
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Brand.primarySoft),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Filled.Person,
+                        contentDescription = null,
+                        tint = Brand.primaryDeep,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "LANGKAH AWAL",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.1.sp,
+                        color = Brand.primaryDeep
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        "Siapkan akun PetHeal",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Brand.textPrimary
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        "Lengkapi data dan izin agar booking, pengingat, dan klinik terdekat langsung aktif.",
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        color = Brand.textSecondary
+                    )
+                }
+                IconButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.size(30.dp)
+                ) {
+                    Icon(
+                        Icons.Filled.Close,
+                        contentDescription = "Tutup kartu persiapan akun",
+                        tint = Brand.textTertiary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(Brand.border)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth((doneCount.toFloat() / totalCount).coerceAtLeast(0.04f))
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(Brand.primary)
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    "$doneCount dari $totalCount selesai",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Brand.textSecondary
+                )
+            }
+
+            Spacer(Modifier.height(12.dp))
+            items.forEach { item ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = if (item.done) Icons.Filled.CheckCircle
+                        else Icons.Filled.RadioButtonUnchecked,
+                        contentDescription = null,
+                        tint = if (item.done) Brand.primary else Brand.textTertiary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        item.label,
+                        modifier = Modifier.weight(1f),
+                        fontSize = 13.sp,
+                        fontWeight = if (item.done) FontWeight.Medium else FontWeight.SemiBold,
+                        color = if (item.done) Brand.textSecondary else Brand.textPrimary
+                    )
+                    if (item.done) {
+                        Text("Selesai", fontSize = 11.sp, color = Brand.textTertiary)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button(
+                    onClick = onCompleteProfile,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(42.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Brand.primary,
+                        contentColor = Color.White
+                    ),
+                    contentPadding = PaddingValues(horizontal = 12.dp)
+                ) {
+                    Text("Lengkapi profil", fontSize = 12.5.sp, fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(
+                    onClick = onFixPermissions,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(42.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Brand.border),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Brand.primaryDeep),
+                    contentPadding = PaddingValues(horizontal = 12.dp)
+                ) {
+                    Text("Atur izin", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+/** Notifikasi dianggap aktif bila kanal sistem menyala dan izin runtime ada. */
+private fun areNotificationsAllowed(context: android.content.Context): Boolean {
+    val systemEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+    if (!systemEnabled) return false
+    return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.POST_NOTIFICATIONS
+        ) == PackageManager.PERMISSION_GRANTED
 }
 
 private fun formatVisitDate(iso: String): String {

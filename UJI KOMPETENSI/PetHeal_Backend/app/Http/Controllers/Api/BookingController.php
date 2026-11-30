@@ -703,6 +703,16 @@ class BookingController extends Controller
                 return ['status' => 422, 'message' => 'Booking ini sudah lunas.'];
             }
 
+            // Aturan produk: tunai hanya untuk pelunasan SETELAH DP masuk.
+            // Saat DP belum dibayar, slot belum diamankan sehingga kasir tidak
+            // boleh dijadikan jalur pembayaran pertama.
+            if ($booking->payment_type === 'dp' && (float) $booking->paid_amount <= 0.01) {
+                return [
+                    'status' => 422,
+                    'message' => 'Bayar DP 50% terlebih dahulu sebelum memilih pembayaran tunai di klinik.',
+                ];
+            }
+
             $remaining = max(0, (float) ($booking->remaining_amount ?? 0));
             if ($remaining <= 0.01) {
                 return ['status' => 422, 'message' => 'Tidak ada sisa tagihan yang perlu dibayar.'];
@@ -737,6 +747,32 @@ class BookingController extends Controller
         }
 
         $booking = $result['booking']->fresh()->load(['pet', 'doctor', 'service', 'clinic']);
+
+        // Simpan juga sebagai notifikasi in-app. Kartu di layar booking bisa
+        // hilang saat pengguna berpindah halaman, sedangkan notifikasi ini
+        // tetap ada di pusat notifikasi sampai kasir mengonfirmasi lunas.
+        try {
+            $remaining = max(0, (float) ($booking->remaining_amount ?? 0));
+
+            $this->fcmService->sendToUser(
+                (int) $booking->user_id,
+                'Permintaan bayar di tempat tercatat',
+                'Sisa tagihan Rp' . number_format($remaining, 0, ',', '.')
+                    . ' akan dibayar tunai ke kasir klinik. Status lunas setelah kasir mengonfirmasi.',
+                [
+                    'type' => 'payment',
+                    'category' => 'payment',
+                    'booking_id' => (string) $booking->id,
+                    'clinic_id' => (string) $booking->clinic_id,
+                    'payment_method' => 'cash',
+                ]
+            );
+        } catch (\Throwable $e) {
+            Log::warning('Gagal mengirim notifikasi permintaan bayar di tempat', [
+                'booking_id' => $booking->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
 
         return response()->json([
             'success' => true,

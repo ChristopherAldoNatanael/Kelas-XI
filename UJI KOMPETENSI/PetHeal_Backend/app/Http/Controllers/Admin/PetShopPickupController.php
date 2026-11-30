@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\ProductOrder;
 use App\Models\ProductPickupHandover;
 use App\Models\ProductPickupPass;
+use App\Services\FCMService;
 use App\Services\PaymentService;
 use App\Services\PickupPassService;
 use Illuminate\Http\Request;
@@ -27,7 +28,8 @@ class PetShopPickupController extends Controller
 
     public function __construct(
         private readonly PickupPassService $passes,
-        private readonly PaymentService $payments
+        private readonly PaymentService $payments,
+        private readonly FCMService $fcm
     ) {}
 
     public function index(Request $request)
@@ -184,7 +186,48 @@ class PetShopPickupController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
+        // Pembayaran tunai yang dicatat kasir sebelumnya tidak memberi kabar
+        // apa pun ke pembeli. Notifikasi ini menyamakan perilaku Pet Shop
+        // dengan online payment dan konfirmasi booking tunai.
+        $this->notifyPaymentReceived($order->fresh(), (int) $validated['amount_received']);
+
         return back()->with('success', __('petshop.offline_payment_recorded'));
+    }
+
+    private function notifyPaymentReceived(ProductOrder $order, int $amountReceived): void
+    {
+        if (! $order->user_id) {
+            return;
+        }
+
+        $code = $order->code ?: ('#' . $order->id);
+        $total = (int) $order->total_amount;
+        $change = max(0, $amountReceived - $total);
+
+        $body = 'Pembayaran Rp' . number_format((int) $order->total_amount, 0, ',', '.')
+            . ' untuk pesanan ' . $code . ' sudah diterima klinik.'
+            . ($change > 0 ? ' Kembalian Rp' . number_format($change, 0, ',', '.') . '.' : '');
+
+        try {
+            $this->fcm->sendToUser(
+                (int) $order->user_id,
+                'Pembayaran pesanan diterima',
+                $body,
+                [
+                    'type' => 'payment',
+                    'category' => 'payment',
+                    'pet_shop_order_id' => (string) $order->id,
+                    'order_code' => $code,
+                    'clinic_id' => (string) $order->clinic_id,
+                    'payment_status' => (string) $order->payment_status,
+                ]
+            );
+        } catch (Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Gagal mengirim notifikasi pembayaran Pet Shop', [
+                'order_id' => $order->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**

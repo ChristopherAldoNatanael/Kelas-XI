@@ -26,10 +26,59 @@ data class PaymentUiState(
     val paymentResult: PaymentResult? = null,
     val isPaymentCompleted: Boolean = false,
     val isPaymentCanceled: Boolean = false,
+    // Waktu token Snap dibuat. Dipakai untuk memperbarui token yang mendekati
+    // kedaluwarsa saat pengguna kembali dari background, bukan menampilkan
+    // halaman "transaction has expired".
+    val snapCreatedAtMillis: Long? = null,
     // Bertambah tiap poll diam-diam yang hasilnya masih pending — sinyal
     // bagi WebView untuk membuka kembali deteksi tanpa mengganggu user.
     val quietPollTick: Int = 0
 )
+
+/**
+ * Tagihan yang sedang dibayar pada layar pembayaran.
+ *
+ * Status booking saja TIDAK cukup untuk menyimpulkan "pembayaran berhasil":
+ * booking yang sudah DP punya status `dp_paid`/`partial` padahal sisa
+ * tagihannya belum dibayar. Tanpa niat pembayaran ini, membuka halaman
+ * PELUNASAN langsung dianggap sukses (booking tampak lunas padahal user belum
+ * membayar).
+ */
+internal enum class PaymentIntent { DP, FULL, REMAINING, MEDICAL }
+
+/**
+ * True hanya bila status booking sudah mencapai target tagihan yang sedang
+ * dibayar — bukan sekadar "sudah pernah bayar".
+ */
+internal fun bookingTargetReached(
+    intent: PaymentIntent?,
+    data: BookingPaymentStatusData?
+): Boolean {
+    if (data == null) return false
+
+    val status = data.paymentStatus?.lowercase()
+    val paid = data.paidAmount ?: 0.0
+    val remaining = data.remainingAmount
+        ?: ((data.totalAmount ?: 0.0) - paid)
+
+    return when (intent) {
+        // DP lunas bila DP tercatat, atau tagihan sudah lunas seluruhnya.
+        PaymentIntent.DP -> {
+            val dp = data.dpAmount ?: 0.0
+            status == "paid" || status == "dp_paid" ||
+                (dp > 0.0 && paid >= dp - 0.01)
+        }
+        // Lunas penuh: status paid ATAU tidak ada sisa tagihan.
+        PaymentIntent.FULL -> status == "paid" || remaining <= 0.01
+        // PELUNASAN: hanya berhasil bila sisa tagihan benar-benar 0.
+        // `dp_paid`/`partial` berarti masih ada sisa → belum lunas.
+        PaymentIntent.REMAINING -> status == "paid" || remaining <= 0.01
+        // Biaya tambahan rekam medis tidak pernah disimpulkan dari status
+        // booking; gunakan status transaksi MEDREC.
+        PaymentIntent.MEDICAL -> false
+        null -> paid > 0.0 && status in setOf("paid", "dp_paid", "partial")
+    }
+}
 
 @HiltViewModel
 class PaymentViewModel @Inject constructor(
@@ -38,10 +87,17 @@ class PaymentViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(PaymentUiState())
     val uiState: StateFlow<PaymentUiState> = _uiState.asStateFlow()
-    
+
+    private var paymentIntent: PaymentIntent? = null
+
     private var currentOrderId: String? = null
     private var retryCount: Int = 0
     private var isSilentPolling = false
+
+    private companion object {
+        /** Batas aman sebelum masa berlaku Snap 30 menit habis. */
+        const val SNAP_RENEW_AFTER_MS = 25 * 60 * 1000L
+    }
 
     private suspend fun syncPaymentStatus(orderId: String, maxRetries: Int = 2) {
         repeat(maxRetries + 1) { attempt ->
@@ -80,6 +136,8 @@ class PaymentViewModel @Inject constructor(
         enabledPayments: List<String>? = null
     ) {
         viewModelScope.launch {
+            // Target tagihan ditentukan SEBELUM status apa pun dibaca.
+            paymentIntent = if (isDpPayment) PaymentIntent.DP else PaymentIntent.FULL
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
 
             // Preflight hanya informasi: sejak kredensial Midtrans per klinik,
@@ -139,10 +197,10 @@ class PaymentViewModel @Inject constructor(
                     "bca_va",
                     "bni_va",
                     "bri_va",
-                    "mandiri_va",
+                    "echannel",
                     "permata_va",
                     "cimb_va",
-                    "qris"
+                    "other_qris"
                 )
             } else requestedPayments
             Log.d(TAG, "enabled_payments for booking $bookingId: $snapPayments")
@@ -176,7 +234,8 @@ class PaymentViewModel @Inject constructor(
                         snapToken = token,
                         snapRedirectUrl = redirectUrl,
                         transactionId = transactionId,
-                        orderId = backendOrderId // Store in UI state for WebView to use
+                        orderId = backendOrderId, // Store in UI state for WebView to use
+                        snapCreatedAtMillis = System.currentTimeMillis()
                     )
                 }
                 is Result.Error -> {
@@ -191,8 +250,37 @@ class PaymentViewModel @Inject constructor(
         }
     }
 
+    /**
+     * True bila token Snap sudah terlalu tua untuk dipakai lagi.
+     *
+     * Backend memberi masa berlaku 30 menit; 25 menit dipakai sebagai batas
+     * aman supaya pengguna tidak melihat "transaction has expired" tepat saat
+     * halaman pembayaran dibuka kembali dari background.
+     */
+    fun shouldRenewSnap(): Boolean {
+        val created = _uiState.value.snapCreatedAtMillis ?: return false
+        val state = _uiState.value
+        if (state.isPaymentCompleted || state.isPaymentCanceled) return false
+        if (state.snapToken == null && state.snapRedirectUrl == null) return false
+        return System.currentTimeMillis() - created >= SNAP_RENEW_AFTER_MS
+    }
+
+    /** Kosongkan token lama agar layar dapat meminta token baru. */
+    fun clearSnapForRenewal() {
+        currentOrderId = null
+        _uiState.value = _uiState.value.copy(
+            snapToken = null,
+            snapRedirectUrl = null,
+            transactionId = null,
+            orderId = null,
+            snapCreatedAtMillis = null,
+            error = null
+        )
+    }
+
     fun initiateMedicalRecordExtraPayment(recordId: Int) {
         viewModelScope.launch {
+            paymentIntent = PaymentIntent.MEDICAL
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
 
             // Preflight bersifat informasi (lihat initiatePayment).
@@ -213,7 +301,8 @@ class PaymentViewModel @Inject constructor(
                         snapToken = snapData.token,
                         snapRedirectUrl = snapData.redirectUrl,
                         transactionId = snapData.transactionId,
-                        orderId = orderId
+                        orderId = orderId,
+                        snapCreatedAtMillis = System.currentTimeMillis()
                     )
                 }
                 is Result.Error -> {
@@ -240,16 +329,30 @@ class PaymentViewModel @Inject constructor(
      */
     private suspend fun resolveFinalStatus(
         orderId: String,
-        attempts: Int = 4,
-        delayMs: Long = 2500
+        bookingId: Int? = null,
+        attempts: Int = 6,
+        delayMs: Long = 2_000
     ): String? {
         repeat(attempts) { attempt ->
+            // 0) Status booking di database adalah bukti tercepat setelah
+            // webhook masuk. Jangan menunggu API Midtrans yang bisa tertinggal
+            // beberapa detik (QRIS/e-wallet) — itu yang membuat UI tetap
+            // "Tertunda" padahal pembayaran sudah tercatat.
+            if (bookingId != null) {
+                when (val status = paymentRepository.getBookingPaymentStatus(bookingId)) {
+                    is Result.Success -> {
+                        if (bookingTargetReached(paymentIntent, status.data.data)) {
+                            return "success"
+                        }
+                    }
+                    else -> Unit
+                }
+            }
+
             // 1) Minta server menyinkronkan status langsung ke Midtrans.
             when (val sync = paymentRepository.syncBookingPaymentStatus(orderId)) {
                 is Result.Success -> {
-                    when (sync.data.data?.paymentStatus?.lowercase()) {
-                        "paid", "dp_paid", "partial" -> return "success"
-                    }
+                    if (bookingTargetReached(paymentIntent, sync.data.data)) return "success"
                 }
                 else -> Unit
             }
@@ -283,7 +386,8 @@ class PaymentViewModel @Inject constructor(
         orderId: String,
         transactionStatus: String?,
         paymentType: String?,
-        background: Boolean = false
+        background: Boolean = false,
+        bookingId: Int? = null
     ) {
         currentOrderId = orderId
         retryCount = 0
@@ -297,7 +401,7 @@ class PaymentViewModel @Inject constructor(
 
             val appStatus = when {
                 isSuccess -> "success"
-                isPending -> resolveFinalStatus(orderId) ?: "pending"
+                isPending -> resolveFinalStatus(orderId, bookingId) ?: "pending"
                 else -> "failed"
             }
 
@@ -310,7 +414,7 @@ class PaymentViewModel @Inject constructor(
             // If status is unknown, poll the backend for transaction status
             if (transactionStatus == null || mappedStatus == "unknown") {
                 Log.w(TAG, "Transaction status unknown, polling backend for orderId: $orderId")
-                checkTransactionStatusWithFallback(orderId, background = background)
+                checkTransactionStatusWithFallback(orderId, background = background, bookingId = bookingId)
                 return@launch
             }
 
@@ -340,12 +444,36 @@ class PaymentViewModel @Inject constructor(
      * memicu redirect /finish; status tetap terdeteksi saat server mencatat
      * settlement, lalu aplikasi menutup halaman pembayaran sendiri.
      */
-    fun pollPaymentStatusSilently(orderId: String) {
+    fun pollPaymentStatusSilently(orderId: String, bookingId: Int? = null) {
         if (orderId.isBlank() || isSilentPolling || _uiState.value.isPaymentCompleted) return
         isSilentPolling = true
 
         viewModelScope.launch {
             try {
+                // Webhook database sering lebih cepat daripada API Midtrans.
+                if (bookingId != null) {
+                    when (val local = paymentRepository.getBookingPaymentStatus(bookingId)) {
+                        is Result.Success -> {
+                            if (bookingTargetReached(paymentIntent, local.data.data)) {
+                                _uiState.value = _uiState.value.copy(
+                                    isLoading = false,
+                                    paymentResult = PaymentResult(
+                                        orderId = orderId,
+                                        transactionId = null,
+                                        status = "success",
+                                        paymentType = null,
+                                        grossAmount = 0,
+                                        message = "Pembayaran berhasil. Booking Anda sudah dikonfirmasi."
+                                    ),
+                                    isPaymentCompleted = true
+                                )
+                                return@launch
+                            }
+                        }
+                        else -> Unit
+                    }
+                }
+
                 when (val result = paymentRepository.getTransactionStatus(orderId)) {
                     is Result.Success -> {
                         if (!paymentRepository.isPaymentSuccessful(result.data.transactionStatus)) {
@@ -384,10 +512,36 @@ class PaymentViewModel @Inject constructor(
     private fun checkTransactionStatusWithFallback(
         orderId: String,
         retryCount: Int = 0,
-        background: Boolean = false
+        background: Boolean = false,
+        bookingId: Int? = null
     ) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
+
+            // Database booking lebih dulu: webhook biasanya sudah mencatat
+            // settlement sebelum API status Midtrans ikut berubah.
+            if (bookingId != null) {
+                when (val local = paymentRepository.getBookingPaymentStatus(bookingId)) {
+                    is Result.Success -> {
+                        if (bookingTargetReached(paymentIntent, local.data.data)) {
+                            _uiState.value = _uiState.value.copy(
+                                isLoading = false,
+                                paymentResult = PaymentResult(
+                                    orderId = orderId,
+                                    transactionId = null,
+                                    status = "success",
+                                    paymentType = null,
+                                    grossAmount = 0,
+                                    message = "Pembayaran berhasil. Booking Anda sudah dikonfirmasi."
+                                ),
+                                isPaymentCompleted = true
+                            )
+                            return@launch
+                        }
+                    }
+                    else -> Unit
+                }
+            }
 
             when (val result = paymentRepository.getTransactionStatus(orderId)) {
                 is Result.Success -> {
@@ -528,6 +682,7 @@ class PaymentViewModel @Inject constructor(
         _uiState.value = PaymentUiState()
         currentOrderId = null
         retryCount = 0
+        paymentIntent = null
     }
 
     /**
@@ -653,26 +808,31 @@ class PaymentViewModel @Inject constructor(
      * Initiate payment for remaining balance (after DP).
      * @param bookingId The booking ID to pay remaining amount for
      * @param user The current user
+     * @param enabledPayments Kode kanal Midtrans dari pilihan user di UI
+     *        (mis. ["other_qris"]). Null/kosong = daftar lengkap default.
      */
-    fun initiateRemainingPayment(bookingId: Int, user: User?) {
+    fun initiateRemainingPayment(
+        bookingId: Int,
+        user: User?,
+        enabledPayments: List<String>? = null
+    ) {
         viewModelScope.launch {
+            // Pelunasan hanya boleh dinyatakan sukses bila SISA TAGIHAN habis.
+            paymentIntent = PaymentIntent.REMAINING
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
 
+            // Preflight hanya informasi (lihat initiatePayment). Routing akun
+            // diputuskan backend per transaksi, jadi kegagalan preflight tidak
+            // boleh memblokir pelunasan — penolakan nyata muncul dari
+            // snap-token dengan pesan yang spesifik.
             when (val preflight = paymentRepository.checkPaymentPreflight()) {
-                is Result.Success -> Unit
-                is Result.Error -> {
-                    _uiState.value = _uiState.value.copy(
-                        isLoading = false,
-                        error = preflight.message
-                    )
-                    return@launch
-                }
+                is Result.Error -> Log.w(TAG, "Payment preflight not ready: ${preflight.message}")
                 else -> Unit
             }
 
             Log.d(TAG, "Creating snap token for remaining payment, booking: $bookingId")
 
-            when (val result = paymentRepository.createRemainingPaymentSnapToken(bookingId)) {
+            when (val result = paymentRepository.createRemainingPaymentSnapToken(bookingId, enabledPayments)) {
                 is Result.Success -> {
                     val snapData = result.data
                     // Backend mints the authoritative order id
@@ -693,7 +853,8 @@ class PaymentViewModel @Inject constructor(
                         snapToken = token,
                         snapRedirectUrl = redirectUrl,
                         transactionId = transactionId,
-                        orderId = backendOrderId
+                        orderId = backendOrderId,
+                        snapCreatedAtMillis = System.currentTimeMillis()
                     )
                 }
                 is Result.Error -> {

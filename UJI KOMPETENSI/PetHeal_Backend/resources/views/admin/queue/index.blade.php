@@ -10,7 +10,7 @@
 @section('content')
 <div class="space-y-6" data-auto-refresh="30" data-auto-refresh-key="admin-queue">
     <x-admin.page-header
-        :title="__('admin.queue_title')"
+        :title="__('admin.queue_title') . ' · ' . ($clinicName ?? 'Klinik')"
         :eyebrow="__('admin.eyebrow_operations')"
         icon="groups"
         :description="__('admin.queue_desc')">
@@ -36,6 +36,13 @@
                    class="admin-btn-ghost !py-2 text-xs @if($date === today()->toDateString()) !bg-primary/10 !text-emerald-800 @endif">Hari ini</a>
                 <a href="{{ route('admin.queue.index', ['date' => today()->addDay()->toDateString(), 'doctor_id' => $doctorId ?: null]) }}"
                    class="admin-btn-ghost !py-2 text-xs @if($date === today()->addDay()->toDateString()) !bg-primary/10 !text-emerald-800 @endif">Besok</a>
+                {{-- Muat ulang manual: setelah pasien check-in dari aplikasi,
+                     papan tidak perlu menunggu auto-refresh 30 detik. --}}
+                <a href="{{ route('admin.queue.index', ['date' => $date, 'doctor_id' => $doctorId ?: null]) }}"
+                   class="admin-btn-ghost !py-2 text-xs" title="Muat ulang data antrian">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">refresh</span>
+                    Muat ulang
+                </a>
             </div>
             <form method="POST" action="{{ route('admin.queue.call-next') }}">
                 @csrf
@@ -66,6 +73,25 @@
             </div>
         @endif
     @endforeach
+
+    {{-- Identitas papan: klinik + tanggal + jumlah menunggu. Tanpa ini staf
+         yang memegang lebih dari satu akun klinik mudah mengira check-in
+         tidak masuk padahal papan sedang menampilkan klinik lain. --}}
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm dark:border-slate-700 dark:bg-slate-900">
+        <span class="inline-flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200">
+            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">local_hospital</span>
+            {{ $clinicName ?? 'Klinik' }}
+        </span>
+        <span class="text-slate-300 dark:text-slate-600">|</span>
+        <span class="text-slate-600 dark:text-slate-300">
+            Tanggal {{ \Carbon\Carbon::parse($date)->locale('id')->translatedFormat('d F Y') }}
+        </span>
+        <span class="text-slate-300 dark:text-slate-600">|</span>
+        <span class="inline-flex items-center gap-1.5 font-semibold text-amber-700 dark:text-amber-300">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">hourglass_top</span>
+            {{ $board['stats']['waiting'] }} menunggu
+        </span>
+    </div>
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-4">
         <x-admin.stat-card :label="__('admin.queue_waiting')" :value="$board['stats']['waiting']" icon="hourglass_top" tone="amber" />
@@ -164,7 +190,11 @@
                     </div>
                 @empty
                     <div class="px-5 py-8">
-                        <x-admin.empty-state :title="__('admin.queue_empty_waiting')" icon="hourglass_empty" tone="slate" />
+                        <x-admin.empty-state
+                            :title="__('admin.queue_empty_waiting')"
+                            :description="'Tanggal ' . \Carbon\Carbon::parse($date)->locale('id')->translatedFormat('d F Y') . ' — ' . (currentClinic()?->name ?? 'klinik ini') . '. Pasien muncul di sini setelah check-in. Pastikan akun ini login pada klinik dan tanggal kunjungan yang sama.'"
+                            icon="hourglass_empty"
+                            tone="slate" />
                     </div>
                 @endforelse
             </x-admin.panel>

@@ -537,7 +537,56 @@ class PaymentController extends Controller
         Cache::forget('payment_stats_c' . ($cacheClinicId ?: 'all'));
         Cache::forget('dashboard_stats_v4_c' . ($cacheClinicId ?: 'all') . '_all');
 
+        // Konfirmasi kasir atas pelunasan tunai sebelumnya senyap: pasien
+        // sudah menyerahkan uang tetapi tidak menerima pemberitahuan apa pun,
+        // sehingga status di aplikasi tampak "belum lunas" sampai ia membuka
+        // booking sendiri. Notifikasi ini menutup celah tersebut.
+        $this->notifyPaymentConfirmed($booking, $appliedAmount);
+
         return redirect()->back()->with('success', __('admin.payment_confirmed'));
+    }
+
+    /**
+     * Kabari pasien bahwa pembayaran manual (tunai/EDC di klinik) sudah
+     * diterima. Tidak pernah menggagalkan aksi kasir bila pengiriman push
+     * gagal — perubahan `paid_amount` sudah tersimpan lebih dulu.
+     */
+    private function notifyPaymentConfirmed(Booking $booking, float $amount): void
+    {
+        if ($amount <= 0 || ! $booking->user_id) {
+            return;
+        }
+
+        $paid = (string) $booking->payment_status === 'paid';
+        $remaining = max(0, (float) ($booking->remaining_amount ?? 0));
+
+        $title = $paid ? 'Pembayaran lunas' : 'Pembayaran diterima';
+        $body = $paid
+            ? 'Pembayaran Rp' . number_format($amount, 0, ',', '.')
+                . ' untuk booking #' . $booking->id . ' sudah diterima kasir. Tagihan lunas.'
+            : 'Pembayaran Rp' . number_format($amount, 0, ',', '.')
+                . ' untuk booking #' . $booking->id . ' sudah diterima kasir. Sisa tagihan Rp'
+                . number_format($remaining, 0, ',', '.') . '.';
+
+        try {
+            $this->fcmService->sendToUser(
+                (int) $booking->user_id,
+                $title,
+                $body,
+                [
+                    'type' => 'payment',
+                    'category' => 'payment',
+                    'booking_id' => (string) $booking->id,
+                    'clinic_id' => (string) $booking->clinic_id,
+                    'payment_status' => (string) $booking->payment_status,
+                ]
+            );
+        } catch (\Throwable $e) {
+            Log::warning('Gagal mengirim notifikasi konfirmasi pembayaran', [
+                'booking_id' => $booking->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**

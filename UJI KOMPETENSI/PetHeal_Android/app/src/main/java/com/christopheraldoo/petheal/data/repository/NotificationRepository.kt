@@ -39,7 +39,7 @@ class NotificationRepository @Inject constructor(
         try {
             val type = object : TypeToken<List<AppNotification>>() {}.type
             gson.fromJson(json, type) ?: emptyList()
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             emptyList()
         }
     }
@@ -59,7 +59,7 @@ class NotificationRepository @Inject constructor(
             } else {
                 Result.Error(response.body()?.message ?: "Failed to sync notifications")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Result.Error("Failed to sync notifications: ${e.message}")
         }
     }
@@ -71,7 +71,7 @@ class NotificationRepository @Inject constructor(
                 try {
                     val type = object : TypeToken<List<AppNotification>>() {}.type
                     gson.fromJson<List<AppNotification>>(json, type) ?: emptyList()
-                } catch (e: Exception) { emptyList() }
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
             }
             // Prepend newest, cap at MAX_STORED
             val updated = (listOf(notification) + existing).take(MAX_STORED)
@@ -92,7 +92,7 @@ class NotificationRepository @Inject constructor(
                 try {
                     val type = object : TypeToken<List<AppNotification>>() {}.type
                     gson.fromJson<List<AppNotification>>(json, type) ?: emptyList()
-                } catch (e: Exception) { emptyList() }
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
             }
             val updated = existing.map { it.copy(isRead = true) }
             prefs[KEY_NOTIFICATIONS] = gson.toJson(updated)
@@ -112,7 +112,7 @@ class NotificationRepository @Inject constructor(
                 try {
                     val type = object : TypeToken<List<AppNotification>>() {}.type
                     gson.fromJson<List<AppNotification>>(json, type) ?: emptyList()
-                } catch (e: Exception) { emptyList() }
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { emptyList() }
             }
             val updated = existing.map { if (it.id == id) it.copy(isRead = true) else it }
             prefs[KEY_NOTIFICATIONS] = gson.toJson(updated)

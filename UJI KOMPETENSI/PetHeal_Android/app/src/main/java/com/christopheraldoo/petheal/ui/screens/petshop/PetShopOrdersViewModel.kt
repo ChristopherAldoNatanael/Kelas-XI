@@ -71,6 +71,29 @@ class PetShopOrdersViewModel @Inject constructor(
 
     fun refresh() = load(isRefresh = true)
 
+    /**
+     * Segarkan daftar tanpa spinner — dipakai saat layar kembali terlihat
+     * agar status pesanan (yang diubah klinik lewat website) ikut terbarui.
+     */
+    fun syncSilently() {
+        val state = _uiState.value
+        if (state.isLoading || state.isRefreshing || state.isLoadingMore) return
+
+        viewModelScope.launch {
+            (repository.loadOrders(page = 1) as? Result.Success)?.let { result ->
+                val (orders, meta) = result.data
+                _uiState.update {
+                    it.copy(
+                        orders = orders,
+                        page = meta?.currentPage ?: 1,
+                        lastPage = meta?.lastPage ?: 1,
+                        error = null
+                    )
+                }
+            }
+        }
+    }
+
     fun loadMore() {
         val state = _uiState.value
         if (state.isLoading || state.isRefreshing || state.isLoadingMore || !state.hasMore) return

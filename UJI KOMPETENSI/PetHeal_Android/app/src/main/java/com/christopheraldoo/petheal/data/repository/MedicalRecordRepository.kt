@@ -88,7 +88,7 @@ class MedicalRecordRepository @Inject constructor(
                 Log.e(TAG, "getMedicalRecordSummaries($page) failed: ${body?.message} (HTTP ${response.code()})")
                 Result.Error(body?.message ?: "Gagal memuat rekam medis")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getMedicalRecordSummaries($page) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -138,7 +138,7 @@ class MedicalRecordRepository @Inject constructor(
                 }
                 Result.Success(records)
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getMedicalRecords exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -162,7 +162,7 @@ class MedicalRecordRepository @Inject constructor(
                 Log.e(TAG, "getMedicalRecord($id) failed: ${response.body()?.message} (HTTP ${response.code()})")
                 Result.Error(response.body()?.message ?: "Failed to get medical record")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getMedicalRecord($id) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -183,7 +183,7 @@ class MedicalRecordRepository @Inject constructor(
                 Log.e(TAG, "getBookingMedicalRecord($bookingId) failed: ${response.body()?.message} (HTTP ${response.code()})")
                 Result.Error(response.body()?.message ?: "Failed to get booking medical record")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getBookingMedicalRecord($bookingId) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -198,7 +198,7 @@ class MedicalRecordRepository @Inject constructor(
             } else {
                 Result.Error(response.body()?.message ?: "Failed to get medical record payment status")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getPaymentStatus($recordId) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -213,7 +213,7 @@ class MedicalRecordRepository @Inject constructor(
             } else {
                 Result.Error(body?.message ?: "Gagal memuat riwayat koreksi")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getAmendments($recordId) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -230,7 +230,7 @@ class MedicalRecordRepository @Inject constructor(
                 Log.e(TAG, "createExport($recordId) failed: ${body?.message} (HTTP ${response.code()})")
                 Result.Error(body?.message ?: "Gagal membuat salinan rekam medis")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "createExport($recordId) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -251,7 +251,7 @@ class MedicalRecordRepository @Inject constructor(
                 Log.e(TAG, "downloadExport failed (HTTP ${response.code()})")
                 Result.Error(message)
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "downloadExport exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -266,7 +266,7 @@ class MedicalRecordRepository @Inject constructor(
             } else {
                 Result.Error(body?.message ?: "Gagal memuat permintaan data")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getPrivacyRequests exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -286,7 +286,7 @@ class MedicalRecordRepository @Inject constructor(
                 Log.e(TAG, "downloadPrivacyResponse failed (HTTP ${response.code()})")
                 Result.Error(message)
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "downloadPrivacyResponse exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -311,7 +311,7 @@ class MedicalRecordRepository @Inject constructor(
             } else {
                 Result.Error(body?.message ?: "Gagal mengirim permintaan data")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "createPrivacyRequest exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -334,7 +334,7 @@ class MedicalRecordRepository @Inject constructor(
                 Log.e(TAG, "getMedicalRecordsByPet($petId) failed: ${response.body()?.message} (HTTP ${response.code()})")
                 Result.Error(response.body()?.message ?: "Failed to get medical records")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getMedicalRecordsByPet($petId) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }

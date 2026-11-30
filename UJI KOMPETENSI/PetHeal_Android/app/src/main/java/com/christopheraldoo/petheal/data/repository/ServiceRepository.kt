@@ -43,7 +43,7 @@ class ServiceRepository @Inject constructor(
                 Log.e(TAG, "getServices failed: ${response.body()?.message} (HTTP ${response.code()})")
                 Result.Error(response.body()?.message ?: "Failed to load services")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getServices exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }

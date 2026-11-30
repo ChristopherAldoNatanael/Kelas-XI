@@ -27,8 +27,21 @@ class DashboardRepository @Inject constructor(
                     ?: Result.Error("Invalid response")
             } else {
                 Log.e(TAG, "getDashboard failed (HTTP ${response.code()})")
-                Result.Error(response.body()?.message ?: "Failed to load dashboard")
+                val fallback = when {
+                    response.code() == 401 -> "Sesi Anda berakhir. Silakan masuk kembali."
+                    response.code() == 403 -> "Akun ini tidak memiliki akses ke ringkasan klinik."
+                    response.code() == 429 -> "Terlalu banyak permintaan. Coba lagi sebentar lagi."
+                    response.code() >= 500 -> "Server sedang sibuk. Coba lagi beberapa saat lagi."
+                    else -> "Gagal memuat ringkasan."
+                }
+                // Pesan server berbahasa Inggris ("Failed to load dashboard")
+                // tidak ditampilkan ke pengguna.
+                val serverMessage = response.body()?.message
+                    ?.takeIf { it.isNotBlank() && !it.contains("Failed", ignoreCase = true) }
+                Result.Error(serverMessage ?: fallback)
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "getDashboard exception", e)
             Result.Error(userFriendlyExceptionMessage(e))

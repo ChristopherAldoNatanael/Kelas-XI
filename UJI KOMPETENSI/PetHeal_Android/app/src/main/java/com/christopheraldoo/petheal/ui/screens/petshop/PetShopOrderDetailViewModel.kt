@@ -11,10 +11,13 @@ import com.christopheraldoo.petheal.data.model.PetShopPickupPass
 import com.christopheraldoo.petheal.data.repository.PetShopRepository
 import com.christopheraldoo.petheal.data.repository.Result
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -50,6 +53,7 @@ class PetShopOrderDetailViewModel @Inject constructor(
     val uiState: StateFlow<PetShopOrderDetailUiState> = _uiState.asStateFlow()
 
     private var isSilentPolling = false
+    private var liveRefreshJob: Job? = null
 
     init {
         load()
@@ -106,9 +110,40 @@ class PetShopOrderDetailViewModel @Inject constructor(
 
     fun refreshSilently() {
         if (orderId <= 0) return
-        viewModelScope.launch {
-            (repository.loadOrder(orderId) as? Result.Success)?.let { loaded ->
-                _uiState.update { it.copy(order = loaded.data) }
+        viewModelScope.launch { syncOrderSilently() }
+    }
+
+    /**
+     * Selama layar detail terlihat, status pesanan disegarkan sendiri.
+     *
+     * Status pesanan diubah dari dashboard klinik (website) — aplikasi tidak
+     * menerima push untuk setiap perubahan. Tanpa polling, layar bisa terus
+     * menampilkan "Menunggu Konfirmasi" padahal klinik sudah menerima atau
+     * menyiapkan pesanan. Polling berhenti saat layar tidak terlihat.
+     */
+    fun startLiveRefresh() {
+        if (orderId <= 0 || liveRefreshJob?.isActive == true) return
+
+        liveRefreshJob = viewModelScope.launch {
+            syncOrderSilently()
+            while (isActive) {
+                delay(LIVE_REFRESH_INTERVAL_MS)
+                syncOrderSilently()
+            }
+        }
+    }
+
+    fun stopLiveRefresh() {
+        liveRefreshJob?.cancel()
+        liveRefreshJob = null
+    }
+
+    private suspend fun syncOrderSilently() {
+        if (orderId <= 0) return
+        (repository.loadOrder(orderId) as? Result.Success)?.let { loaded ->
+            _uiState.update { it.copy(order = loaded.data, error = null) }
+            if (loaded.data.pickupPassAvailable && _uiState.value.pickupPass == null) {
+                loadPickupPass()
             }
         }
     }
@@ -287,5 +322,10 @@ class PetShopOrderDetailViewModel @Inject constructor(
 
     fun consumeNotice() {
         _uiState.update { it.copy(notice = null) }
+    }
+
+    private companion object {
+        /** Cukup cepat untuk demo/presentasi, tetap hemat baterai & data. */
+        const val LIVE_REFRESH_INTERVAL_MS = 10_000L
     }
 }

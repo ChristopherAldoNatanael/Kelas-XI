@@ -138,6 +138,98 @@
                 </dl>
             </x-admin.panel>
 
+            {{-- Antrian: dokter bisa langsung memanggil pasien yang sudah
+                 check-in tanpa berpindah ke halaman antrian. --}}
+            @php
+                $dqToday = substr((string) $booking->booking_date, 0, 10) === today()->toDateString();
+                $dqNumber = $booking->queue_number;
+                $dqStatus = $booking->queue_status;
+                $dqActive = $dqNumber !== null
+                    && $booking->queue_date?->toDateString() === today()->toDateString();
+                $dqCanCheckIn = $dqNumber === null
+                    && $booking->status === 'confirmed'
+                    && $dqToday;
+                $dqTone = match ($dqStatus) {
+                    \App\Services\QueueService::STATUS_DONE => 'primary',
+                    \App\Services\QueueService::STATUS_NO_SHOW => 'rose',
+                    \App\Services\QueueService::STATUS_IN_SERVICE => 'blue',
+                    default => 'amber',
+                };
+            @endphp
+            @if($dqNumber !== null || $dqCanCheckIn)
+                <x-admin.panel title="Antrian" subtitle="Panggil pasien yang sudah check-in pada tanggal kunjungan.">
+                    <div class="flex flex-wrap items-center gap-3">
+                        @if($dqNumber !== null)
+                            <span class="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-lg font-bold tabular-nums text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
+                                {{ $dqNumber }}
+                            </span>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                                    Nomor {{ \App\Services\QueueService::label($dqNumber) }}
+                                </p>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">
+                                    {{ \App\Services\QueueService::statusLabel($dqStatus) }}
+                                    @if($booking->checked_in_at) · check-in {{ $booking->checked_in_at->format('H:i') }} @endif
+                                </p>
+                            </div>
+                            <x-admin.badge :label="\App\Services\QueueService::statusLabel($dqStatus)" :tone="$dqTone" dot />
+                        @else
+                            <p class="min-w-0 flex-1 text-sm text-slate-600 dark:text-slate-300">
+                                Pasien belum check-in. Daftarkan ke antrian untuk memanggilnya.
+                            </p>
+                        @endif
+                    </div>
+
+                    <div class="mt-4 flex flex-wrap items-center gap-2">
+                        @if($dqCanCheckIn)
+                            <form method="POST" action="{{ route('doctor.queue.check-in', $booking->id) }}">
+                                @csrf
+                                <input type="hidden" name="date" value="{{ today()->toDateString() }}">
+                                <button class="admin-btn-primary !py-2 text-xs">Check-in &amp; beri nomor</button>
+                            </form>
+                        @endif
+
+                        @if($dqActive)
+                            @if($dqStatus === \App\Services\QueueService::STATUS_WAITING)
+                                <form method="POST" action="{{ route('doctor.queue.call', $booking->id) }}">
+                                    @csrf
+                                    <button class="admin-btn-primary !py-2 text-xs">Panggil</button>
+                                </form>
+                            @elseif($dqStatus === \App\Services\QueueService::STATUS_CALLED)
+                                <form method="POST" action="{{ route('doctor.queue.recall', $booking->id) }}">
+                                    @csrf
+                                    <button class="admin-btn-secondary !py-2 text-xs">Panggil ulang</button>
+                                </form>
+                            @endif
+
+                            @if(in_array($dqStatus, [\App\Services\QueueService::STATUS_WAITING, \App\Services\QueueService::STATUS_CALLED], true))
+                                <form method="POST" action="{{ route('doctor.queue.start', $booking->id) }}">
+                                    @csrf
+                                    <button class="admin-btn-secondary !py-2 text-xs">Mulai periksa</button>
+                                </form>
+                                <form method="POST" action="{{ route('doctor.queue.skip', $booking->id) }}">
+                                    @csrf
+                                    <input type="hidden" name="reason" value="Tidak merespons panggilan">
+                                    <button class="admin-btn-ghost !py-2 text-xs"
+                                            onclick="return confirm('Tandai pasien tidak merespons panggilan?')">Lewati</button>
+                                </form>
+                            @endif
+
+                            @if($dqStatus === \App\Services\QueueService::STATUS_NO_SHOW)
+                                <form method="POST" action="{{ route('doctor.queue.restore', $booking->id) }}">
+                                    @csrf
+                                    <button class="admin-btn-secondary !py-2 text-xs">Kembalikan ke antrian</button>
+                                </form>
+                            @endif
+                        @endif
+
+                        <a href="{{ route('doctor.queue.index', ['date' => today()->toDateString()]) }}" class="admin-btn-ghost !py-2 text-xs">
+                            Buka papan antrian
+                        </a>
+                    </div>
+                </x-admin.panel>
+            @endif
+
             {{-- Ringkasan pembayaran: dokter perlu tahu apakah pasien sudah
                  membayar sebelum membatalkan atau menutup kunjungan. --}}
             <x-admin.panel title="Pembayaran">

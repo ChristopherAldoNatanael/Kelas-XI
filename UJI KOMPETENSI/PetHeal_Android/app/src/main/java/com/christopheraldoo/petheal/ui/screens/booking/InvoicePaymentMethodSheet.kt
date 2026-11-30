@@ -16,11 +16,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -69,10 +71,18 @@ internal fun InvoicePaymentMethodSheet(
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
     onOnline: (PaymentMethod) -> Unit,
-    onCash: () -> Unit
+    onCash: () -> Unit,
+    // Tunai hanya masuk akal saat DP sudah dibayar. Saat DP belum dibayar,
+    // klinik belum mengamankan slot, jadi opsi kasir tidak ditampilkan.
+    allowCash: Boolean = true
 ) {
+    val paidAmount = booking.paidAmount ?: 0.0
+    val isDpUnpaid = booking.paymentType == "dp" && paidAmount <= 0.0
     val remaining = booking.remainingAmount
-        ?: ((booking.totalAmount ?: 0.0) - (booking.paidAmount ?: 0.0))
+        ?: ((booking.totalAmount ?: 0.0) - paidAmount)
+    val amountDue = if (isDpUnpaid) {
+        booking.dpAmount ?: ((booking.totalAmount ?: 0.0) * 0.5)
+    } else remaining
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -88,19 +98,32 @@ internal fun InvoicePaymentMethodSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    "Pilih metode pelunasan",
-                    fontSize = 21.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = OnBackground
-                )
-                Text(
-                    "${booking.pet?.name ?: "Hewan"} · ${booking.doctor?.name ?: "Dokter"}",
-                    fontSize = 13.sp,
-                    color = TextSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            if (isDpUnpaid) "Pilih metode pembayaran DP" else "Pilih metode pelunasan",
+                            fontSize = 21.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = OnBackground
+                        )
+                        Text(
+                            "${booking.pet?.name ?: "Hewan"} · ${booking.doctor?.name ?: "Dokter"}",
+                            fontSize = 13.sp,
+                            color = TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    // Selalu bisa ditutup, termasuk saat pemuatan gagal / 429.
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = "Tutup pilihan metode",
+                            tint = TextSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
             }
 
             Surface(shape = RoundedCornerShape(16.dp), color = Brand.primaryWash) {
@@ -111,9 +134,9 @@ internal fun InvoicePaymentMethodSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Sisa tagihan", fontSize = 13.sp, color = TextSecondary)
+                    Text(if (isDpUnpaid) "Uang muka (50%)" else "Sisa tagihan", fontSize = 13.sp, color = TextSecondary)
                     Text(
-                        formatRupiah(remaining),
+                        formatRupiah(amountDue),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = Brand.primaryDeep
@@ -196,57 +219,78 @@ internal fun InvoicePaymentMethodSheet(
                 }
             }
 
-            Surface(
-                onClick = onCash,
-                shape = RoundedCornerShape(16.dp),
-                color = WarningSoft,
-                border = BorderStroke(1.dp, WarningText.copy(alpha = 0.22f))
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            if (allowCash) {
+                Surface(
+                    onClick = onCash,
+                    shape = RoundedCornerShape(16.dp),
+                    color = WarningSoft,
+                    border = BorderStroke(1.dp, WarningText.copy(alpha = 0.22f))
                 ) {
-                    Box(
+                    Row(
                         modifier = Modifier
-                            .size(42.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.72f)),
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Color.White.copy(alpha = 0.72f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Filled.Payments,
+                                contentDescription = null,
+                                tint = WarningDeep,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                "Bayar di tempat (tunai)",
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = WarningText
+                            )
+                            Text(
+                                "Bayar ke kasir saat tiba. Status lunas setelah dikonfirmasi.",
+                                fontSize = 11.5.sp,
+                                lineHeight = 16.sp,
+                                color = WarningText.copy(alpha = 0.82f)
+                            )
+                        }
                         Icon(
-                            Icons.Filled.Payments,
+                            Icons.Filled.ChevronRight,
                             contentDescription = null,
-                            tint = WarningDeep,
-                            modifier = Modifier.size(22.dp)
+                            tint = WarningText,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            "Bayar di tempat (tunai)",
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = WarningText
-                        )
-                        Text(
-                            "Bayar ke kasir saat tiba. Status lunas setelah dikonfirmasi.",
-                            fontSize = 11.5.sp,
-                            lineHeight = 16.sp,
-                            color = WarningText.copy(alpha = 0.82f)
-                        )
-                    }
-                    Icon(
-                        Icons.Filled.ChevronRight,
-                        contentDescription = null,
-                        tint = WarningText,
-                        modifier = Modifier.size(20.dp)
-                    )
                 }
+            } else {
+                Text(
+                    "Pembayaran tunai tersedia setelah DP dikonfirmasi klinik.",
+                    fontSize = 11.5.sp,
+                    lineHeight = 17.sp,
+                    color = TextTertiary
+                )
+            }
+
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    "Tutup",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextSecondary
+                )
             }
 
             Text(

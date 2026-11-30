@@ -1,5 +1,11 @@
 package com.christopheraldoo.petheal.ui.screens.petshop
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,10 +23,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material3.CircularProgressIndicator
@@ -29,16 +37,21 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import com.christopheraldoo.petheal.ui.util.collectAsStateLifecycleAware
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.christopheraldoo.petheal.data.model.PetShopOrder
 import com.christopheraldoo.petheal.ui.components.EmptyState
 import com.christopheraldoo.petheal.ui.components.ErrorState
@@ -64,6 +77,17 @@ fun PetShopOrdersScreen(
     viewModel: PetShopOrdersViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateLifecycleAware()
+
+    // Kembali dari detail / website: status pesanan bisa sudah berubah.
+    // Segarkan tanpa spinner agar daftar selalu sama dengan dashboard klinik.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_START) viewModel.syncSilently()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     Scaffold(
         containerColor = Background,
@@ -117,28 +141,10 @@ fun PetShopOrdersScreen(
                                 color = OnBackground,
                                 modifier = Modifier.weight(1f)
                             )
-                            if (uiState.isRefreshing) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(14.dp),
-                                    color = Primary,
-                                    strokeWidth = 2.dp
-                                )
-                            } else {
-                                Surface(
-                                    onClick = { viewModel.refresh() },
-                                    shape = RoundedCornerShape(PetHealRadius.pill),
-                                    color = Surface,
-                                    border = BorderStroke(1.dp, Outline)
-                                ) {
-                                    Text(
-                                        text = "Muat ulang",
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = Primary
-                                    )
-                                }
-                            }
+                            OrdersRefreshButton(
+                                isRefreshing = uiState.isRefreshing,
+                                onRefresh = viewModel::refresh
+                            )
                         }
                     }
 
@@ -343,6 +349,52 @@ private fun OrderCard(order: PetShopOrder, onClick: () -> Unit) {
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * Tombol segarkan berbentuk lingkaran dengan ikon berputar halus selama data
+ * dimuat. Tanpa teks "Muat ulang": aksi ini dikenali dari ikonnya, sesuai
+ * kebiasaan aplikasi profesional, dan tetap punya label aksesibilitas.
+ */
+@Composable
+private fun OrdersRefreshButton(
+    isRefreshing: Boolean,
+    onRefresh: () -> Unit
+) {
+    val transition = rememberInfiniteTransition(label = "orders-refresh")
+    val spin by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 850, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "orders-refresh-angle"
+    )
+
+    Surface(
+        onClick = onRefresh,
+        enabled = !isRefreshing,
+        shape = CircleShape,
+        color = if (isRefreshing) PrimaryLight else Surface,
+        border = BorderStroke(1.dp, if (isRefreshing) Primary.copy(alpha = 0.30f) else Outline),
+        modifier = Modifier.size(40.dp)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                imageVector = Icons.Filled.Refresh,
+                contentDescription = if (isRefreshing) {
+                    "Menyegarkan status pesanan"
+                } else {
+                    "Segarkan status pesanan"
+                },
+                tint = Primary,
+                modifier = Modifier
+                    .size(19.dp)
+                    .rotate(if (isRefreshing) spin else 0f)
+            )
         }
     }
 }

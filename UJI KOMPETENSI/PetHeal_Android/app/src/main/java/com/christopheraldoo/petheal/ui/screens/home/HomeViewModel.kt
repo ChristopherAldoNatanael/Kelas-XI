@@ -76,7 +76,15 @@ data class HomeUiState(
      * Dipakai saat lokasi tetap tidak didapat (GPS mati / tidak ada fix) supaya
      * tombol tidak terasa diam. Dibersihkan lewat [clearNearbyMessage].
      */
-    val nearbyMessage: String? = null
+    val nearbyMessage: String? = null,
+    /**
+     * Kartu "Siapkan akun" di Beranda. Nomor telepon & foto dipakai untuk
+     * menghitung apa yang belum lengkap; kartu hanya tampil sampai pengguna
+     * menutupnya sekali (disimpan per user id).
+     */
+    val profilePhone: String? = null,
+    val hasProfilePhoto: Boolean = false,
+    val setupDismissed: Boolean = false
 )
 
 /**
@@ -126,7 +134,23 @@ class HomeViewModel @Inject constructor(
         // ... (photo observer) ...
         viewModelScope.launch {
             preferencesManager.userPhoto.collect { photo ->
-                _uiState.value = _uiState.value.copy(userPhoto = photo)
+                _uiState.value = _uiState.value.copy(
+                    userPhoto = photo,
+                    hasProfilePhoto = !photo.isNullOrBlank()
+                )
+            }
+        }
+        // Kartu persiapan akun: bandingkan pemilik kartu yang sudah menutup
+        // dengan user id aktif. Logout membersihkan nilai ini (lihat
+        // PreferencesManager.clearSession).
+        viewModelScope.launch {
+            preferencesManager.userId.collect { id ->
+                val dismissedFor = runCatching {
+                    preferencesManager.homeSetupDismissedFor.first()
+                }.getOrNull()
+                _uiState.value = _uiState.value.copy(
+                    setupDismissed = id != null && id == dismissedFor
+                )
             }
         }
         // ... (notification observer) ...
@@ -259,6 +283,18 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Tutup kartu persiapan akun. Disimpan per user id supaya tidak muncul
+     * lagi setelah aplikasi ditutup, tetapi akun lain tetap mendapatkannya.
+     */
+    fun dismissSetupCard() {
+        viewModelScope.launch {
+            val id = runCatching { preferencesManager.userId.first() }.getOrNull()
+            preferencesManager.dismissHomeSetup(id)
+            _uiState.value = _uiState.value.copy(setupDismissed = true)
+        }
+    }
+
     companion object {
         /** Berapa dokter ditampilkan di Beranda; sisanya lewat "Lihat semua". */
         const val NEARBY_LIMIT = 3
@@ -266,10 +302,10 @@ class HomeViewModel @Inject constructor(
 
     fun loadBookingData(quiet: Boolean = false) {
         viewModelScope.launch {
-            // Mode quiet (kembali dari layar lain): jangan tampilkan skeleton
-            // bila data sudah ada — update diam-diam di background.
-            val silent = quiet && _uiState.value.upcomingBooking != null &&
-                !_uiState.value.isLoading
+            // Mode quiet (kembali ke Beranda / aplikasi dibuka lagi): perbarui
+            // diam-diam. Kegagalan sementara TIDAK memunculkan banner dan tidak
+            // menutupi data lama.
+            val silent = quiet
             if (!silent) {
                 _uiState.value = _uiState.value.copy(isBookingLoading = true, loadError = null)
             }
@@ -286,17 +322,26 @@ class HomeViewModel @Inject constructor(
                             name = user.name ?: "",
                             photo = user.photo
                         )
+                        _uiState.value = _uiState.value.copy(
+                            profilePhone = user.phone,
+                            hasProfilePhoto = !user.photo.isNullOrBlank()
+                        )
                     }
                 } catch (e: Exception) { /* silent */ }
             }
 
             val dashboardDeferred = async {
                 // PHASE 7: via repository (VM no longer touches ApiService).
-                when (val result = dashboardRepository.getDashboard()) {
-                    is Result.Success -> Result.Success(result.data)
-                    is Result.Error -> result
-                    else -> Result.Error("Gagal memuat ringkasan")
+                var result = dashboardRepository.getDashboard()
+                // Resume dari background sering menabrak koneksi yang baru
+                // bangun (ngrok cold start / Wi-Fi berpindah). Satu percobaan
+                // ulang mencegah banner error sesaat; mode manual tetap satu
+                // percobaan supaya tombol retry terasa langsung.
+                if (result is Result.Error && quiet) {
+                    kotlinx.coroutines.delay(700)
+                    result = dashboardRepository.getDashboard()
                 }
+                result
             }
 
             profileDeferred.await()

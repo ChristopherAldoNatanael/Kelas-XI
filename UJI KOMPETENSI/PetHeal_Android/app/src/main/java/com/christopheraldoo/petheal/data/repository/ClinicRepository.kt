@@ -83,7 +83,7 @@ class ClinicRepository @Inject constructor(
                 Log.e(TAG, "getClinics failed (HTTP ${response.code()})")
                 Result.Error(errorMessageFrom(response, "Failed to load clinics"))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getClinics exception", e)
             Result.Error(
                 "Tidak dapat menghubungi server. Periksa koneksi internet, " +
@@ -101,7 +101,7 @@ class ClinicRepository @Inject constructor(
             } else {
                 Result.Error(errorMessageFrom(response, "Ulasan klinik belum tersedia."))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getClinicExperienceReviews($slug) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -116,7 +116,7 @@ class ClinicRepository @Inject constructor(
             } else {
                 Result.Error(errorMessageFrom(response, "Clinic not found"))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getClinic exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }

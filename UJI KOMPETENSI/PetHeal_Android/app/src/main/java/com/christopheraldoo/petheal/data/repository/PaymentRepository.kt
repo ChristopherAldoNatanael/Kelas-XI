@@ -58,7 +58,7 @@ class PaymentRepository @Inject constructor(
                         ?: "Payment setup is not ready. Please check Midtrans configuration."
                 )
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "Payment preflight exception", e)
             Result.Error("Unable to verify payment setup: ${e.message}")
         }
@@ -104,7 +104,7 @@ class PaymentRepository @Inject constructor(
             Result.Error("Cannot connect to server. Please check your internet connection.")
         } catch (e: java.net.SocketTimeoutException) {
             Result.Error("Connection timeout. Please try again.")
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "Exception creating snap token", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -126,7 +126,7 @@ class PaymentRepository @Inject constructor(
                 Log.e(TAG, "getTransactionStatus failed: HTTP ${response.code()}")
                 Result.Error("Failed to get transaction status")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getTransactionStatus exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -148,7 +148,7 @@ class PaymentRepository @Inject constructor(
                 Log.e(TAG, "syncBookingPaymentStatus failed: HTTP ${response.code()} - $error")
                 Result.Error(error)
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "syncBookingPaymentStatus exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -156,11 +156,25 @@ class PaymentRepository @Inject constructor(
 
     /**
      * Create a Snap token for remaining payment (after DP).
+     *
+     * @param enabledPayments kanal Midtrans yang dipilih pengguna di UI
+     *        (mis. ["other_qris"], ["bca_va"]). Null/kosong = daftar lengkap.
      */
-    suspend fun createRemainingPaymentSnapToken(bookingId: Int): Result<SnapTokenData> {
+    suspend fun createRemainingPaymentSnapToken(
+        bookingId: Int,
+        enabledPayments: List<String>? = null
+    ): Result<SnapTokenData> {
         return try {
             Log.d(TAG, "Creating remaining payment snap token for booking: $bookingId")
-            val response = apiService.createRemainingPaymentSnapToken(bookingId)
+            val channels = enabledPayments
+                ?.map { it.trim() }
+                ?.filter { it.isNotEmpty() }
+                ?.distinct()
+                .orEmpty()
+            val response = apiService.createRemainingPaymentSnapToken(
+                bookingId,
+                RemainingPaymentRequest(channels.ifEmpty { null })
+            )
 
             if (response.isSuccessful) {
                 val rawBody = response.body()
@@ -174,7 +188,7 @@ class PaymentRepository @Inject constructor(
                 Log.e(TAG, "createRemainingPaymentSnapToken failed: HTTP ${response.code()}")
                 Result.Error(detailMessage ?: "Failed to create remaining payment token")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "createRemainingPaymentSnapToken exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -197,7 +211,7 @@ class PaymentRepository @Inject constructor(
                 Log.e(TAG, "createMedicalRecordExtraPayment failed: HTTP ${response.code()}")
                 Result.Error(detailMessage ?: "Failed to create extra medical payment token")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "createMedicalRecordExtraPayment exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -218,7 +232,7 @@ class PaymentRepository @Inject constructor(
                 Log.e(TAG, "getBookingPaymentStatus failed: HTTP ${response.code()}")
                 Result.Error("Failed to get payment status")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getBookingPaymentStatus exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }

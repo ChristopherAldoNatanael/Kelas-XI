@@ -137,7 +137,19 @@ object AppModule {
                 if (request.method == "GET" && path.startsWith("/api/")) {
                     val contentType = response.header("Content-Type") ?: ""
                     if (response.isSuccessful && contentType.contains("application/json")) {
-                        // Long-poll chat tidak boleh di-cache sama sekali:
+                        // Status pesanan Pet Shop berasal dari dashboard klinik
+                        // (website). Jangan pernah disajikan dari cache: pembeli
+                        // harus melihat status yang sama dengan website, bukan
+                        // status lama "Menunggu Konfirmasi".
+                        if (path.startsWith("/api/pet-shop/orders")) {
+                            return@addNetworkInterceptor response.newBuilder()
+                                .header("Cache-Control", "no-store")
+                                .removeHeader("Pragma")
+                                .removeHeader("Expires")
+                                .build()
+                        }
+
+                        // Long-poll chat tidak boleh di-cache sama sekali: 
                         // respons kosong untuk after_id yang sama bisa menutupi
                         // pesan yang baru masuk.
                         if (path.endsWith("/poll")) {

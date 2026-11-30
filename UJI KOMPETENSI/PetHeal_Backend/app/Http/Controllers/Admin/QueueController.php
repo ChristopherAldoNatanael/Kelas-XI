@@ -105,6 +105,10 @@ class QueueController extends Controller
             'doctors' => $doctors,
             'doctorId' => $doctorId,
             'history' => $history,
+            // Ditampilkan besar di halaman supaya staf selalu tahu antrian
+            // klinik mana yang sedang dibuka (akun multi-klinik sering
+            // tertukar dan mengira check-in "tidak masuk").
+            'clinicName' => \App\Models\Clinic::whereKey($clinicId)->value('name'),
         ]);
     }
 

@@ -832,7 +832,7 @@ class MedicalRecordController extends Controller
         $verifyUrl = URL::temporarySignedRoute(
             'medical-records.verify',
             now()->addDays(365),
-            ['record' => $record->id]
+            ['id' => $record->id]
         );
 
         $html = view('medical-records.resume', [

@@ -40,7 +40,7 @@ class PetRepository @Inject constructor(
             } else {
                 fallback
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             fallback
         }
     }
@@ -58,7 +58,7 @@ class PetRepository @Inject constructor(
                 logError("getPets", response.code(), response.body()?.message)
                 Result.Error(response.errorMessage("Failed to get pets"))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getPets exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -74,7 +74,7 @@ class PetRepository @Inject constructor(
                 logError("getPet($id)", response.code(), response.body()?.message)
                 Result.Error(response.errorMessage("Failed to get pet"))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getPet($id) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -115,7 +115,7 @@ class PetRepository @Inject constructor(
                     Result.Error(response.errorMessage("Failed to create pet"))
                 }
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "createPet exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -131,7 +131,7 @@ class PetRepository @Inject constructor(
                 logError("updatePet($id)", response.code(), response.body()?.message)
                 Result.Error(response.errorMessage("Failed to update pet"))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "updatePet($id) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -164,7 +164,7 @@ class PetRepository @Inject constructor(
             } else {
                 updatePet(id, pet)
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "updatePet($id) with photo exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -183,7 +183,7 @@ class PetRepository @Inject constructor(
                 logError("uploadPetPhoto($id)", response.code(), response.body()?.message)
                 Result.Error(response.errorMessage("Failed to upload photo"))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "uploadPetPhoto($id) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -198,7 +198,7 @@ class PetRepository @Inject constructor(
                 logError("deletePet($id)", response.code(), response.body()?.message)
                 Result.Error(response.errorMessage("Failed to delete pet"))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "deletePet($id) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -214,7 +214,7 @@ class PetRepository @Inject constructor(
                 logError("getWeightHistory($petId)", response.code(), response.body()?.message)
                 Result.Error(response.errorMessage("Failed to get weight history"))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getWeightHistory($petId) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -236,7 +236,7 @@ class PetRepository @Inject constructor(
                 logError("addWeightRecord($petId)", response.code(), response.body()?.message)
                 Result.Error(response.errorMessage("Failed to save weight record"))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "addWeightRecord($petId) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -252,7 +252,7 @@ class PetRepository @Inject constructor(
                 logError("getVaccinations($petId)", response.code(), response.body()?.message)
                 Result.Error(response.errorMessage("Failed to get vaccinations"))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getVaccinations($petId) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -282,7 +282,7 @@ class PetRepository @Inject constructor(
                 }
                 Result.Error(message)
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "downloadVaccinationCertificate($petId) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -312,7 +312,7 @@ class PetRepository @Inject constructor(
                 logError("addVaccination($petId)", response.code(), response.body()?.message)
                 Result.Error(response.errorMessage("Failed to save vaccination"))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "addVaccination($petId) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -328,7 +328,7 @@ class PetRepository @Inject constructor(
                 logError("deleteWeightRecord($petId,$recordId)", response.code(), response.body()?.message)
                 Result.Error(response.errorMessage("Failed to delete weight record"))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "deleteWeightRecord exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -343,7 +343,7 @@ class PetRepository @Inject constructor(
                 logError("deleteVaccination($petId,$vaccinationId)", response.code(), response.body()?.message)
                 Result.Error(response.errorMessage("Failed to delete vaccination"))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "deleteVaccination exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }

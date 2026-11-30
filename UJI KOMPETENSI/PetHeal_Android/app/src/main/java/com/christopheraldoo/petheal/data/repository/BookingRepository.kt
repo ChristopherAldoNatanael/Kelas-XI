@@ -115,7 +115,7 @@ class BookingRepository @Inject constructor(
             } else {
                 Result.Error(getErrorMessage(response.code(), body?.message))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getBookingsPage($page) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -160,7 +160,7 @@ class BookingRepository @Inject constructor(
             }
 
             Result.Success(collected.values.toList())
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getBookings exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -185,7 +185,7 @@ class BookingRepository @Inject constructor(
             } else {
                 Result.Error(body?.message ?: getErrorMessage(response.code(), null))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "submitClinicReview($id) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -200,7 +200,7 @@ class BookingRepository @Inject constructor(
             } else {
                 Result.Error(getErrorMessage(response.code(), body?.message))
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "payAtClinic($id) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -217,7 +217,7 @@ class BookingRepository @Inject constructor(
                 Log.e(TAG, "getUpcomingBookings failed: $error (HTTP ${response.code()})")
                 Result.Error(error)
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getUpcomingBookings exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -239,7 +239,7 @@ class BookingRepository @Inject constructor(
                 Log.e(TAG, "getBooking($id) failed: $error (HTTP ${response.code()})")
                 Result.Error(error)
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getBooking($id) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -261,7 +261,7 @@ class BookingRepository @Inject constructor(
                 Log.e(TAG, "createBooking failed: $error (HTTP ${response.code()})")
                 Result.Error(message = error, code = code)
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "createBooking exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -283,7 +283,7 @@ class BookingRepository @Inject constructor(
                 Log.e(TAG, "cancelBooking($id) failed: $error (HTTP ${response.code()})")
                 Result.Error(error)
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "cancelBooking($id) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -312,7 +312,7 @@ class BookingRepository @Inject constructor(
                 Log.e(TAG, "checkInBooking($id) failed: $error (HTTP ${response.code()})")
                 Result.Error(error)
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "checkInBooking($id) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -334,7 +334,7 @@ class BookingRepository @Inject constructor(
                 Log.e(TAG, "rescheduleBooking($id) failed: $error (HTTP ${response.code()})")
                 Result.Error(message = error, code = code)
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "rescheduleBooking($id) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -351,7 +351,7 @@ class BookingRepository @Inject constructor(
                 Log.e(TAG, "deleteBooking($id) failed: $error (HTTP ${response.code()})")
                 Result.Error(error)
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "deleteBooking($id) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }

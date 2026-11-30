@@ -93,6 +93,17 @@ data class PaymentSyncRequest(
     val orderId: String
 )
 
+/**
+ * Body pelunasan: kanal Midtrans yang dipilih pengguna di UI.
+ *
+ * Null/kosong = daftar lengkap default (perilaku lama). Tanpa field ini
+ * Snap selalu menampilkan semua metode meski user sudah memilih satu.
+ */
+data class RemainingPaymentRequest(
+    @SerializedName("enabled_payments")
+    val enabledPayments: List<String>? = null
+)
+
 // ============= MIDTRANS TRANSACTION STATUS MODELS =============
 
 data class TransactionStatusResponse(

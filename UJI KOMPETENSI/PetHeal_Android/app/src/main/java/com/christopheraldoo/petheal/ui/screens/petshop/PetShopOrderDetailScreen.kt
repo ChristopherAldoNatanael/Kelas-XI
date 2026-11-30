@@ -106,6 +106,26 @@ fun PetShopOrderDetailScreen(
         }
     }
 
+    // Status pesanan diubah dari dashboard klinik (website), bukan dari
+    // aplikasi ini. Segarkan otomatis selama layar terlihat agar status di
+    // aplikasi selalu mengikuti website — bukan tertinggal di "Menunggu
+    // Konfirmasi" sampai pengguna menutup layar.
+    val liveLifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(liveLifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> viewModel.startLiveRefresh()
+                Lifecycle.Event.ON_STOP -> viewModel.stopLiveRefresh()
+                else -> Unit
+            }
+        }
+        liveLifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            liveLifecycleOwner.lifecycle.removeObserver(observer)
+            viewModel.stopLiveRefresh()
+        }
+    }
+
     // Pembayaran online dibuka IN-APP (WebView Midtrans). Setelah user selesai
     // membayar, status diverifikasi ke server lalu pesanan dimuat ulang —
     // user tetap di halaman detail pesanan dengan status pembayaran terbaru.
@@ -382,6 +402,22 @@ private fun OrderStatusPanel(order: PetShopOrder) {
                 fontSize = 10.sp,
                 color = TextTertiary
             )
+
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(Primary.copy(alpha = 0.7f))
+                )
+                Spacer(Modifier.width(5.dp))
+                Text(
+                    text = "Tersinkron otomatis dengan klinik",
+                    fontSize = 9.5.sp,
+                    color = TextTertiary
+                )
+            }
         }
     }
 }

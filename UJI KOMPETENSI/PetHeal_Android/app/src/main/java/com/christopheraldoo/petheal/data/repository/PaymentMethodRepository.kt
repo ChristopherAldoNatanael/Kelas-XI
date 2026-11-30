@@ -18,7 +18,7 @@ class PaymentMethodRepository @Inject constructor(
             } else {
                 Result.Error(response.body()?.message ?: "Failed to load payment methods")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Result.Error(e.message ?: "Unknown error")
         }
     }

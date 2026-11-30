@@ -1276,3 +1276,59 @@ Angka performa/keamanan di atas tetap merupakan potret audit awal.
 **Status pengujian setelah remediasi:** backend 741 test (dijalankan ulang, lihat hasil final di jawaban), Android 112 unit test lulus, `assembleDebug` lulus, login web super admin terverifikasi.
 
 **Sisa risiko yang jujur:** crash Android belum terbukti hilang di perangkat, portal owner web belum ada, ganti password owner belum ada, CSP belum enforce, dan worker queue belum berjalan permanen.
+
+---
+
+## 21. Re-Assessment Setelah Remediasi (30 November 2026, malam)
+
+Bagian ini adalah penilaian ulang setelah perbaikan keamanan, performa, dan UI
+dijalankan. Skor di §3 adalah potret audit awal; angka di bawah adalah kondisi
+terkini.
+
+### 21.1 Skor ulang per kategori
+
+| Kategori | Bobot | Awal | Sekarang | Alasan perubahan |
+|---|---:|---:|---:|---|
+| UI/UX & Visual | 15% | 74 | **82** | Landing bersih dari artefak dev, kartu seimbang, testimoni fiktif dihapus, `th scope` + `alt` lengkap, menu kosong (Ruang Klinis) disembunyikan. Sisa: tanpa dark mode, portal owner web belum ada, crash Android belum terbukti di perangkat |
+| Functionality | 20% | 78 | **80** | Caregiver bisa cancel/reschedule, pesan check-in konsisten, legal hold menahan delete, modul kosong tidak lagi tampil di menu. Sisa: portal owner web, ganti password owner, reschedule dokter, UI input lab/rawat inap/rujukan |
+| Backend & API | 15% | 82 | **85** | Dokumentasi 131 route, route/config/view cache, `CachePolicy` global, landing controller (route cache), kompresi global. Sisa: controller raksasa, route owner tanpa gate role, spatie tidak dipakai |
+| Database & Integritas | 10% | 82 | **85** | Legal hold dilindungi, slot diserialisasi per dokter, integritas aktual 0 anomali. Sisa: belum ada unique index slot, cascade klinik masih berisiko, kolom provider tanpa FK |
+| Security | 10% | 58 | **80** | Kredensial default dihapus, bukti refund signed URL, `disabled_at` ditegakkan di API, backup Android dimatikan. Sisa: CSP report-only, 2FA belum ada, token Android belum terenkripsi Keystore, belum ada pentest eksternal |
+| Performance | 10% | 70 | **88** | OPcache, config/route/view/event cache, gzip global, HTTP cache publik, 120-route smoke tanpa 500. Sisa: belum ada load test, queue worker belum permanen |
+| Integration | 10% | 78 | **80** | Midtrans/refund proof/FCM konsisten; parity owner web masih kosong; transaksi Midtrans nyata belum diuji |
+| Code Quality | 5% | 71 | **76** | Dead code & skrip 0-byte dihapus, dokumentasi performa/testing ditambah. Sisa: `PaymentService` 1.411 baris, `BookingsScreen.kt` 3.962 baris |
+| Testing | 5% | 93 | **96** | 749 test backend lulus + 2 test sidebar, 112 unit test Android, build APK sukses; belum ada instrumentation/load test |
+
+### 21.2 Skor akhir
+
+```
+12,30 + 16,00 + 12,75 + 8,50 + 8,00 + 8,80 + 8,00 + 3,80 + 4,80 = 82,95
+→ 83 / 100
+```
+
+**Kategori: VERY GOOD (80–89) — belum mendekati 100.**
+Kenaikan dari 76 → 83 terutama dari keamanan (+22 poin) dan performa (+18 poin).
+
+### 21.3 Yang masih menahan di bawah 90
+
+| Penghambat | Dampak skor | Usaha realistis |
+|---|---|---|
+| CSP masih `Report-Only` | Security belum "A" | Sedang: hapus script inline, enforce, uji semua halaman |
+| 2FA super admin belum ada | Security | Besar: TOTP + recovery + test |
+| Token Android belum dienkripsi Keystore | Security | Sedang: `EncryptedSharedPreferences` + migrasi |
+| Portal pemilik/caregiver di web | Functionality/Integration | Besar: login + dashboard + rekam medis read-only |
+| Ganti password owner saat login | Functionality | Kecil–sedang: endpoint + layar |
+| Unique index slot booking | Database | Sedang: tabel `booking_slots` + migrasi data |
+| Queue worker permanen + monitoring | Performance | Kecil (operasional) |
+| Load test 50–100 pengguna | Performance | Sedang |
+| Crash Android di perangkat | Reliability | Kecil bila ada HP; emulator rusak |
+| Instrumentation/Compose UI test | Testing | Sedang |
+
+### 21.4 Kesimpulan ulang
+
+- Untuk **sidang akademik**, 83/100 sudah **Very Good**; yang dinilai penguji
+  (fitur, keamanan dasar, performa, pengujian) sudah di atas rata-rata.
+- Untuk **produksi**, masih **belum layak** sampai minimal: 2FA super admin,
+  CSP enforce, enkripsi token, portal owner, dan load test selesai.
+- Angka 95–100 tidak realistis tanpa menyelesaikan seluruh daftar §21.3;
+  klaim "hampir sempurna" saat ini tidak didukung bukti.

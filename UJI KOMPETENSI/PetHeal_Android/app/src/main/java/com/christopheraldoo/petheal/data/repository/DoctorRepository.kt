@@ -114,7 +114,7 @@ class DoctorRepository @Inject constructor(
                 stale?.let { return Result.Success(it) }
                 Result.Error(response.body()?.message ?: "Failed to get doctors")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getDoctors exception [$cacheScope]", e)
             val stale = if (clinicId != null) cachedDoctorsByClinic[clinicId]
                         else cachedDoctors?.takeIf { cachedSlug == slug }
@@ -165,7 +165,7 @@ class DoctorRepository @Inject constructor(
                 }
                 Result.Error(message)
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getDoctor($id) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -187,7 +187,7 @@ class DoctorRepository @Inject constructor(
                 Log.e(TAG, "getDoctorSlots($doctorId, $date) failed: ${response.body()?.message} (HTTP ${response.code()})")
                 Result.Error(response.body()?.message ?: "Failed to get slots")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getDoctorSlots($doctorId, $date) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -203,7 +203,7 @@ class DoctorRepository @Inject constructor(
                 Log.e(TAG, "getDoctorReviews($doctorId) failed: ${response.body()?.message} (HTTP ${response.code()})")
                 Result.Error(response.body()?.message ?: "Failed to get doctor reviews")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getDoctorReviews($doctorId) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -236,7 +236,7 @@ class DoctorRepository @Inject constructor(
                 Log.e(TAG, "submitDoctorReview($doctorId) failed: ${serverMsg ?: "?"} (HTTP ${response.code()})")
                 Result.Error(serverMsg ?: "Failed to submit review")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "submitDoctorReview($doctorId) exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }

@@ -479,7 +479,10 @@ interface ApiService {
     suspend fun syncPaymentStatus(@Body request: PaymentSyncRequest): Response<BookingPaymentStatusResponse>
 
     @POST("payment/remaining/{bookingId}")
-    suspend fun createRemainingPaymentSnapToken(@Path("bookingId") bookingId: Int): Response<SnapTokenResponse>
+    suspend fun createRemainingPaymentSnapToken(
+        @Path("bookingId") bookingId: Int,
+        @Body request: RemainingPaymentRequest
+    ): Response<SnapTokenResponse>
 
     @GET("payment/booking/{bookingId}")
     suspend fun getBookingPaymentStatus(@Path("bookingId") bookingId: Int): Response<BookingPaymentStatusResponse>
@@ -538,12 +541,17 @@ interface ApiService {
     @GET("pet-shop/clinics/filters")
     suspend fun getPetShopClinicFilters(): Response<PetShopClinicFiltersResponse>
 
+    @Headers("Cache-Control: no-cache")
     @GET("pet-shop/orders")
     suspend fun getPetShopOrders(@Query("page") page: Int = 1): Response<PetShopOrdersResponse>
 
     @POST("pet-shop/orders")
     suspend fun createPetShopOrder(@Body request: PetShopOrderRequest): Response<PetShopOrderResponse>
 
+    // Status pesanan dikelola dari dashboard klinik (website), bukan dari
+    // aplikasi ini. `no-cache` memaksa setiap pembukaan detail membaca status
+    // terbaru dari server agar tidak tertinggal di "Menunggu Konfirmasi".
+    @Headers("Cache-Control: no-cache")
     @GET("pet-shop/orders/{id}")
     suspend fun getPetShopOrder(@Path("id") id: Int): Response<PetShopOrderResponse>
 
@@ -556,6 +564,7 @@ interface ApiService {
     @POST("pet-shop/orders/{id}/pay")
     suspend fun payPetShopOrder(@Path("id") id: Int): Response<PetShopPaymentResponse>
 
+    @Headers("Cache-Control: no-cache")
     @GET("pet-shop/orders/{id}/payment-status")
     suspend fun getPetShopPaymentStatus(@Path("id") id: Int): Response<PetShopPaymentStatusResponse>
 
@@ -565,6 +574,7 @@ interface ApiService {
     suspend fun syncPetShopPayment(@Path("id") id: Int): Response<PetShopPaymentStatusResponse>
 
     // Bukti pembayaran & QR pickup pass.
+    @Headers("Cache-Control: no-cache")
     @GET("pet-shop/orders/{id}/receipt")
     suspend fun getPetShopReceipt(@Path("id") id: Int): Response<PetShopReceiptResponse>
 
@@ -572,6 +582,7 @@ interface ApiService {
     // kini dirender di perangkat (PetShopReceiptExporter.renderPdf) agar hasilnya
     // selalu sama dengan PNG dan tetap bisa diunduh saat offline.
 
+    @Headers("Cache-Control: no-cache")
     @GET("pet-shop/orders/{id}/pickup-pass")
     suspend fun getPetShopPickupPass(@Path("id") id: Int): Response<PetShopPickupPassResponse>
 

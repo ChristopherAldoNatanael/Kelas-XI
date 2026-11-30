@@ -665,8 +665,16 @@ fun PetHealNavHost(
             BookingDetailScreen(
                 bookingId = bookingId,
                 onNavigateBack = { goBack() },
-                onNavigateToPayment = { payBookingId, isDp, amount, isRemaining ->
-                    goTo(Screen.Payment.createRoute(payBookingId, isDp, amount, isRemaining))
+                onNavigateToPayment = { payBookingId, isDp, amount, isRemaining, methodsCsv ->
+                    goTo(
+                        Screen.Payment.createRoute(
+                            bookingId = payBookingId,
+                            isDp = isDp,
+                            totalAmount = amount,
+                            isRemaining = isRemaining,
+                            methodsCsv = methodsCsv
+                        )
+                    )
                 },
                 onNavigateToMedicalRecord = { recordId ->
                     goTo(Screen.MedicalRecordDetail.createRoute(recordId))
@@ -878,7 +886,8 @@ fun PetHealNavHost(
 
         composable(Screen.HelpSupport.route) {
             HelpSupportScreen(
-                onNavigateBack = { goBack() }
+                onNavigateBack = { goBack() },
+                onOpenDiscovery = { goTo(Screen.ClinicDiscovery.route) }
             )
         }
 

@@ -118,21 +118,36 @@ fun PaymentScreen(
     var showResultDialog by remember { mutableStateOf(false) }
     var resultDialogType by remember { mutableStateOf<String?>(null) }
     var resultOrderId by remember { mutableStateOf("") }
+    // Konfirmasi keluar dari halaman Snap. Tanpa ini tombol X/back terasa
+    // mengunci pengguna di WebView pembayaran.
+    var showExitDialog by remember { mutableStateOf(false) }
 
     // Booking id is backend-assigned and nullable in the DTO: never drive the
     // payment flow with a fabricated `0` id.
     val bookingId = booking.id
 
-    // System back must run the same status verification as the close button —
-    // leaving mid-checkout without syncing leaves booking/payment out of sync.
-    // Juga dicegat saat halaman sedang memuat/gagal: dulu BackHandler hanya
-    // aktif bila snap token ada, sehingga pada status "gagal" / sebelum token,
-    // tombol kembali sistem bisa menembus keluar tanpa mengembalikan user.
+    // System back harus tetap bisa keluar dari checkout. Status dicek diam-diam
+    // di background agar tidak menahan pengguna di halaman pembayaran.
     BackHandler(enabled = !state.isPaymentCompleted) {
-        if (state.snapToken != null || state.snapRedirectUrl != null) {
-            bookingId?.let { viewModel.checkPaymentStatusOnExit(it) } ?: onNavigateBack()
+        showExitDialog = true
+    }
+
+    // Satu pintu untuk meminta token Snap. Dipakai saat pertama dibuka dan
+    // saat token lama sudah mendekati kedaluwarsa setelah aplikasi dibuka
+    // kembali dari background.
+    fun startPayment() {
+        val safeBookingId = bookingId ?: 0
+        if (medicalRecordId != null) {
+            viewModel.initiateMedicalRecordExtraPayment(medicalRecordId)
+        } else if (isRemainingPayment) {
+            viewModel.initiateRemainingPayment(safeBookingId, user, enabledPayments)
         } else {
-            onNavigateBack()
+            val amount = if (isDpPayment) booking.dpAmount ?: totalAmount else booking.totalAmount ?: totalAmount
+            viewModel.initiatePayment(
+                booking = booking, user = user, isDpPayment = isDpPayment,
+                totalAmount = amount, bookingId = safeBookingId,
+                enabledPayments = enabledPayments
+            )
         }
     }
 
@@ -145,22 +160,7 @@ fun PaymentScreen(
             return@LaunchedEffect
         }
         if (bookingId == null && medicalRecordId == null) return@LaunchedEffect
-        val safeBookingId = bookingId ?: 0
-
-        if (medicalRecordId != null) {
-            viewModel.initiateMedicalRecordExtraPayment(medicalRecordId)
-        } else if (isRemainingPayment) {
-            // For remaining payment, call the remaining payment endpoint
-            viewModel.initiateRemainingPayment(safeBookingId, user)
-        } else {
-            // For initial payment (DP or full)
-            val amount = if (isDpPayment) booking.dpAmount ?: totalAmount else booking.totalAmount ?: totalAmount
-            viewModel.initiatePayment(
-                booking = booking, user = user, isDpPayment = isDpPayment,
-                totalAmount = amount, bookingId = safeBookingId,
-                enabledPayments = enabledPayments
-            )
-        }
+        startPayment()
     }
 
     // Semua metode pembayaran harus kembali ke aplikasi, bukan hanya
@@ -180,7 +180,15 @@ fun PaymentScreen(
                 Lifecycle.Event.ON_RESUME -> {
                     if (wasBackgrounded) {
                         wasBackgrounded = false
-                        viewModel.uiState.value.orderId?.let { viewModel.pollPaymentStatusSilently(it) }
+                        if (viewModel.shouldRenewSnap()) {
+                            // Token Snap mendekati/melewati 30 menit: minta token
+                            // baru supaya pengguna tidak melihat halaman
+                            // "transaction has expired" dari Midtrans.
+                            viewModel.clearSnapForRenewal()
+                            startPayment()
+                        } else {
+                            viewModel.uiState.value.orderId?.let { viewModel.pollPaymentStatusSilently(it, bookingId) }
+                        }
                     }
                 }
                 else -> Unit
@@ -200,7 +208,7 @@ fun PaymentScreen(
         while (!viewModel.uiState.value.isPaymentCompleted) {
             kotlinx.coroutines.delay(8_000)
             val current = viewModel.uiState.value
-            current.orderId?.let { viewModel.pollPaymentStatusSilently(it) }
+            current.orderId?.let { viewModel.pollPaymentStatusSilently(it, bookingId) }
         }
     }
 
@@ -340,7 +348,7 @@ fun PaymentScreen(
                         if (!state.isLoading) {
                             when {
                                 medicalRecordId != null -> viewModel.initiateMedicalRecordExtraPayment(medicalRecordId)
-                                isRemainingPayment -> bookingId?.let { viewModel.initiateRemainingPayment(it, user) }
+                                isRemainingPayment -> bookingId?.let { viewModel.initiateRemainingPayment(it, user, enabledPayments) }
                                 else -> bookingId?.let { viewModel.initiatePayment(booking, user, isDpPayment, totalAmount, it, enabledPayments) }
                             }
                         }
@@ -370,11 +378,18 @@ fun PaymentScreen(
                         paymentContextTitle = paymentContextTitle,
                         onPaymentResult = { orderId, status, paymentType, background ->
                             Log.d(TAG, "Payment callback: orderId=$orderId, status=$status")
-                            viewModel.handlePaymentResult(orderId, status, paymentType, background)
+                            viewModel.handlePaymentResult(
+                                orderId = orderId,
+                                transactionStatus = status,
+                                paymentType = paymentType,
+                                background = background,
+                                bookingId = webBookingId
+                            )
                         },
                         onClose = {
-                            Log.d(TAG, "User exited payment, checking status")
-                            webBookingId?.let { viewModel.checkPaymentStatusOnExit(it) }
+                            // Buka konfirmasi; jangan paksa polling yang membuat
+                            // pengguna tertahan di halaman pembayaran.
+                            showExitDialog = true
                         },
                         onCheckStatus = {
                             Log.d(TAG, "Manual status check requested")
@@ -391,6 +406,39 @@ fun PaymentScreen(
                     CircularProgressIndicator(color = Brand.primary)
                 }
             }
+        }
+
+        // Konfirmasi keluar dari Snap: transaksi tetap tersimpan dan bisa
+        // dilanjutkan dari detail booking. Status dicek diam-diam agar data
+        // tidak basi bila ternyata pembayaran sudah settle.
+        if (showExitDialog) {
+            AlertDialog(
+                onDismissRequest = { showExitDialog = false },
+                title = { Text("Keluar dari pembayaran?", fontWeight = FontWeight.Bold) },
+                text = {
+                    Text(
+                        "Pembayaran yang belum selesai tidak otomatis dibatalkan. Anda dapat melanjutkannya lagi dari detail booking.",
+                        fontSize = 13.sp,
+                        lineHeight = 19.sp
+                    )
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showExitDialog = false
+                            state.orderId?.let { viewModel.pollPaymentStatusSilently(it, bookingId) }
+                            onNavigateBack()
+                        }
+                    ) {
+                        Text("Keluar", fontWeight = FontWeight.SemiBold, color = ErrorStrong)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showExitDialog = false }) {
+                        Text("Lanjut bayar", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            )
         }
 
         // Animated Result Dialog Overlay
@@ -609,7 +657,7 @@ fun PaymentResultDialog(
     val message: String
     when (status) {
         "success" -> { icon = Icons.Filled.CheckCircle; iconColor = Brand.primary; title = "Pembayaran Selesai"; message = "Pembayaran Anda tercatat. Status booking terbaru akan dimuat ulang otomatis." }
-        "pending" -> { icon = Icons.Filled.Schedule; iconColor = Tertiary; title = "Pembayaran Tertunda"; message = "Sesi pembayaran masih aktif. Selesaikan transaksi untuk membuka status terbaru." }
+        "pending" -> { icon = Icons.Filled.Schedule; iconColor = Tertiary; title = "Pembayaran Diproses"; message = "Pembayaran Anda sedang diverifikasi. Status booking akan diperbarui otomatis." }
         "cancelled" -> { icon = Icons.Outlined.Cancel; iconColor = TextTertiary; title = "Pembayaran Dibatalkan"; message = "Tidak ada dana yang terpotong. Anda bisa memulai pembayaran lagi dari detail booking." }
         else -> { icon = Icons.Filled.Cancel; iconColor = ErrorStrong; title = "Pembayaran Gagal"; message = "Checkout tidak selesai. Silakan coba lagi." }
     }
@@ -762,13 +810,21 @@ fun PaymentResultScreen(
 
     // Sumber kebenaran status adalah server. Callback Midtrans dapat memicu
     // halaman ini dengan "pending" padahal settlement sudah tercatat; begitu
-    // booking yang dimuat ulang sudah lunas, tampilan ikut berubah.
-    val bookingPaid = (booking?.paidAmount ?: 0.0) > 0.01 ||
-        booking?.paymentStatus?.lowercase() in setOf("paid", "dp_paid", "partial")
-    val effectiveStatus = if (status == "pending" && bookingPaid) "success" else status
+    // booking yang dimuat ulang sudah LUNAS, tampilan ikut berubah.
+    //
+    // Penting: `dp_paid`/`partial` BUKAN lunas. Status itu berarti booking
+    // sudah pernah dibayar sebagian (mis. DP), sedangkan halaman ini bisa
+    // sedang menagih PELUNASAN. Menganggapnya lunas membuat layar menampilkan
+    // "Pembayaran Berhasil" padahal sisa tagihan belum dibayar.
+    val bookingFullyPaid = booking != null && (
+        booking.paymentStatus?.lowercase() == "paid" ||
+            (booking.remainingAmount
+                ?: ((booking.totalAmount ?: 0.0) - (booking.paidAmount ?: 0.0))) <= 0.01
+        )
+    val effectiveStatus = if (status == "pending" && bookingFullyPaid) "success" else status
 
-    LaunchedEffect(status, bookingId, bookingPaid) {
-        if (status != "pending" || bookingId == null || bookingPaid) return@LaunchedEffect
+    LaunchedEffect(status, bookingId, bookingFullyPaid) {
+        if (status != "pending" || bookingId == null || bookingFullyPaid) return@LaunchedEffect
 
         // ~1 menit, berhenti otomatis saat layar ditutup. Cukup untuk
         // menangkap webhook settlement yang datang beberapa detik kemudian.
@@ -825,8 +881,8 @@ fun PaymentResultScreen(
         "pending" -> {
             icon = Icons.Filled.Schedule
             titleColor = Tertiary
-            subtitle = "Transaksi masih tertunda. Selesaikan sebelum batas waktu agar booking dapat difinalisasi."
-            eyebrow = "Menunggu penyelesaian"
+            subtitle = "Pembayaran sudah dikirim dan sedang diverifikasi. Halaman ini memperbarui status secara otomatis."
+            eyebrow = "Menunggu konfirmasi"
         }
         else -> {
             icon = Icons.Filled.Cancel
@@ -869,7 +925,7 @@ fun PaymentResultScreen(
                 )
             }
             Spacer(Modifier.height(16.dp))
-            Text(text = when (effectiveStatus) { "success" -> "Pembayaran Berhasil"; "pending" -> "Pembayaran Tertunda"; else -> "Pembayaran Gagal" }, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = textPrimary, textAlign = TextAlign.Center)
+            Text(text = when (effectiveStatus) { "success" -> "Pembayaran Berhasil"; "pending" -> "Menunggu Konfirmasi"; else -> "Pembayaran Gagal" }, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = textPrimary, textAlign = TextAlign.Center)
             Spacer(Modifier.height(10.dp))
             Text(text = subtitle, fontSize = 14.sp, color = textSecondary, textAlign = TextAlign.Center, lineHeight = 22.sp)
             Spacer(Modifier.height(24.dp))

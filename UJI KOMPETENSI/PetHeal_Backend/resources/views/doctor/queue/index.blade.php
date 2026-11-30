@@ -26,9 +26,33 @@
                    class="admin-btn-ghost !py-2 text-xs @if($date === today()->toDateString()) !bg-primary/10 !text-primary @endif">{{ __('doctor.today') }}</a>
                 <a href="{{ route('doctor.queue.index', ['date' => today()->addDay()->toDateString()]) }}"
                    class="admin-btn-ghost !py-2 text-xs @if($date === today()->addDay()->toDateString()) !bg-primary/10 !text-primary @endif">Besok</a>
+                <a href="{{ route('doctor.queue.index', ['date' => $date]) }}"
+                   class="admin-btn-ghost !py-2 text-xs" title="Muat ulang data antrian">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">refresh</span>
+                    Muat ulang
+                </a>
             </div>
         </x-slot:actions>
     </x-admin.page-header>
+
+    {{-- Identitas papan: dokter + klinik + tanggal + jumlah menunggu. --}}
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-sm dark:border-slate-700 dark:bg-slate-900">
+        <span class="inline-flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200">
+            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">stethoscope</span>
+            {{ $doctor->name }}
+        </span>
+        <span class="text-slate-300 dark:text-slate-600">|</span>
+        <span class="text-slate-600 dark:text-slate-300">{{ $doctor->clinic?->name ?? 'Klinik' }}</span>
+        <span class="text-slate-300 dark:text-slate-600">|</span>
+        <span class="text-slate-600 dark:text-slate-300">
+            Tanggal {{ \Carbon\Carbon::parse($date)->locale('id')->translatedFormat('d F Y') }}
+        </span>
+        <span class="text-slate-300 dark:text-slate-600">|</span>
+        <span class="inline-flex items-center gap-1.5 font-semibold text-amber-700 dark:text-amber-300">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">hourglass_top</span>
+            {{ $stats['waiting'] }} menunggu
+        </span>
+    </div>
 
     @php
         // Kelas ditulis eksplisit (bukan "border-{{ $tone }}-200") agar tidak
@@ -142,7 +166,11 @@
                 </div>
             @empty
                 <div class="px-5 py-8">
-                    <x-admin.empty-state title="{{ __('doctor.no_waiting') }}" icon="hourglass_empty" tone="slate" />
+                    <x-admin.empty-state
+                        title="{{ __('doctor.no_waiting') }}"
+                        description="Tanggal {{ \Carbon\Carbon::parse($date)->locale('id')->translatedFormat('d F Y') }} — pasien muncul setelah check-in. Pastikan Anda login sebagai dokter pemilik booking dan tanggal kunjungannya benar."
+                        icon="hourglass_empty"
+                        tone="slate" />
                 </div>
             @endforelse
         </x-admin.panel>

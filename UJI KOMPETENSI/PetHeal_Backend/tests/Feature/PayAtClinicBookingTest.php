@@ -184,4 +184,28 @@ class PayAtClinicBookingTest extends TestCase
         ])->postJson('/api/bookings/' . $this->booking->id . '/pay-at-clinic')
             ->assertNotFound();
     }
+
+    public function test_cash_is_rejected_while_dp_is_still_unpaid(): void
+    {
+        $this->booking->forceFill([
+            'payment_status' => 'pending',
+            'paid_amount' => 0,
+            'remaining_amount' => 100000,
+        ])->save();
+
+        $token = $this->owner->createToken('pay-at-clinic-dp-unpaid')->plainTextToken;
+
+        $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token,
+            'Accept' => 'application/json',
+        ])->postJson('/api/bookings/' . $this->booking->id . '/pay-at-clinic')
+            ->assertStatus(422)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath(
+                'message',
+                'Bayar DP 50% terlebih dahulu sebelum memilih pembayaran tunai di klinik.'
+            );
+
+        $this->assertSame('online', $this->booking->fresh()->payment_method);
+    }
 }

@@ -27,7 +27,7 @@ class DeviceTokenRepository @Inject constructor(
                 Log.e(TAG, "saveDeviceToken failed: ${response.body()?.message} (HTTP ${response.code()})")
                 Result.Error(response.body()?.message ?: "Failed to save device token")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "saveDeviceToken exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
@@ -42,7 +42,7 @@ class DeviceTokenRepository @Inject constructor(
                 Log.e(TAG, "removeDeviceToken failed: ${response.body()?.message} (HTTP ${response.code()})")
                 Result.Error(response.body()?.message ?: "Failed to remove device token")
             }
-        } catch (e: Exception) {
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "removeDeviceToken exception", e)
             Result.Error(userFriendlyExceptionMessage(e))
         }
