@@ -68,12 +68,12 @@
                 <table class="w-full min-w-[760px] text-left">
                     <thead class="admin-table-head">
                         <tr>
-                            <th class="px-5 py-3">Jadwal</th>
-                            <th class="px-5 py-3">Pasien</th>
-                            <th class="px-5 py-3">Layanan</th>
-                            <th class="px-5 py-3">Status</th>
-                            <th class="px-5 py-3">Rekam Medis</th>
-                            <th class="px-5 py-3 text-right">Aksi</th>
+                            <th scope="col" class="px-5 py-3">Jadwal</th>
+                            <th scope="col" class="px-5 py-3">Pasien</th>
+                            <th scope="col" class="px-5 py-3">Layanan</th>
+                            <th scope="col" class="px-5 py-3">Status</th>
+                            <th scope="col" class="px-5 py-3">Rekam Medis</th>
+                            <th scope="col" class="px-5 py-3 text-right">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">

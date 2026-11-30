@@ -124,12 +124,12 @@ $roleBadges = [
                 <table class="w-full min-w-[860px] text-left">
                     <thead class="admin-table-head">
                         <tr>
-                            <th class="px-5 py-3">{{ __('admin.col_user') }}</th>
-                            <th class="px-5 py-3">{{ __('admin.col_contact') }}</th>
-                            <th class="px-5 py-3">{{ __('admin.pets_owned') }}</th>
-                            <th class="px-5 py-3">{{ __('admin.col_role') }}</th>
-                            <th class="px-5 py-3">{{ __('admin.col_joined') }}</th>
-                            <th class="px-5 py-3 text-right">{{ __('common.actions') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('admin.col_user') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('admin.col_contact') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('admin.pets_owned') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('admin.col_role') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('admin.col_joined') }}</th>
+                            <th scope="col" class="px-5 py-3 text-right">{{ __('common.actions') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">
@@ -139,7 +139,7 @@ $roleBadges = [
                                 <td class="px-5 py-3">
                                     <div class="flex items-center gap-3">
                                         @if($user->photo_url)
-                                            <img src="{{ \App\Support\ImageVariant::url($user->photo, 96) }}" width="36" height="36" alt="" class="h-9 w-9 rounded-full object-cover" loading="lazy" decoding="async">
+                                            <img alt="" src="{{ \App\Support\ImageVariant::url($user->photo, 96) }}" width="36" height="36" alt="" class="h-9 w-9 rounded-full object-cover" loading="lazy" decoding="async">
                                         @else
                                             <span class="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-50 text-xs font-bold text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
                                                   aria-hidden="true">

@@ -12,7 +12,7 @@
             </a>
             <div class="flex h-11 w-11 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-sm font-bold text-primary ring-2 ring-white dark:ring-slate-900">
                 @if($conversation->owner?->photo_url)
-                    <img src="{{ $conversation->owner->photo_url }}" alt="Foto {{ $conversation->owner->name }}" class="h-full w-full object-cover">
+                    <img alt="" src="{{ $conversation->owner->photo_url }}" alt="Foto {{ $conversation->owner->name }}" class="h-full w-full object-cover">
                 @else
                     {{ mb_strtoupper(mb_substr($conversation->owner?->name ?? 'P', 0, 1)) }}
                 @endif
@@ -34,7 +34,7 @@
             <div class="flex items-center gap-3 border-b border-slate-100 px-5 py-3.5 dark:border-slate-800">
                 <div class="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl bg-primary/10 text-sm font-bold text-primary">
                     @if($conversation->pet?->photo_url)
-                        <img src="{{ $conversation->pet->photo_url }}" alt="" class="h-full w-full object-cover">
+                        <img alt="" src="{{ $conversation->pet->photo_url }}" alt="" class="h-full w-full object-cover">
                     @else
                         {{ mb_strtoupper(mb_substr($conversation->pet?->name ?? 'P', 0, 1)) }}
                     @endif

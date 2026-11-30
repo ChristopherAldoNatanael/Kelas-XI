@@ -90,14 +90,14 @@ $typeLabels = [
             <table class="w-full min-w-[980px] text-left">
                 <thead class="admin-table-head">
                     <tr>
-                        <th class="px-5 py-3">ID</th>
-                        <th class="px-5 py-3">Pemohon</th>
-                        <th class="px-5 py-3">Jenis</th>
-                        <th class="px-5 py-3">Status</th>
-                        <th class="px-5 py-3">Diajukan</th>
-                        <th class="px-5 py-3">Tenggat</th>
-                        <th class="px-5 py-3">Penanggung jawab</th>
-                        <th class="px-5 py-3 text-right">Aksi</th>
+                        <th scope="col" class="px-5 py-3">ID</th>
+                        <th scope="col" class="px-5 py-3">Pemohon</th>
+                        <th scope="col" class="px-5 py-3">Jenis</th>
+                        <th scope="col" class="px-5 py-3">Status</th>
+                        <th scope="col" class="px-5 py-3">Diajukan</th>
+                        <th scope="col" class="px-5 py-3">Tenggat</th>
+                        <th scope="col" class="px-5 py-3">Penanggung jawab</th>
+                        <th scope="col" class="px-5 py-3 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">

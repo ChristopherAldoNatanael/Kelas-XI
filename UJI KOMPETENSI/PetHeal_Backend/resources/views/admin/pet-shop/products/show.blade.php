@@ -32,7 +32,7 @@
             <div class="flex flex-col gap-5 sm:flex-row">
                 <div class="h-40 w-40 flex-shrink-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800">
                     @if($product->image_url)
-                        <img src="{{ $product->image_url }}" alt="{{ $product->name }}" class="h-full w-full object-cover">
+                        <img alt="" src="{{ $product->image_url }}" alt="{{ $product->name }}" class="h-full w-full object-cover">
                     @else
                         <div class="flex h-full items-center justify-center">
                             <span class="material-symbols-outlined text-[36px] text-slate-300" aria-hidden="true">shopping_bag</span>
@@ -98,14 +98,14 @@
             <table class="w-full text-left">
                 <thead class="admin-table-head">
                     <tr>
-                        <th class="px-5 py-3">{{ __('petshop.variant_name') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.sku') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.price') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.stock_on_hand') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.reserved_stock') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.available_stock') }}</th>
-                        <th class="px-5 py-3">{{ __('common.status') }}</th>
-                        <th class="px-5 py-3 text-center">{{ __('petshop.adjust_stock') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.variant_name') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.sku') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.price') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.stock_on_hand') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.reserved_stock') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.available_stock') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('common.status') }}</th>
+                        <th scope="col" class="px-5 py-3 text-center">{{ __('petshop.adjust_stock') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">
@@ -156,13 +156,13 @@
             <table class="w-full text-left">
                 <thead class="admin-table-head">
                     <tr>
-                        <th class="px-5 py-3">{{ __('petshop.date') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.variant_name') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.movement_type') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.movement_quantity') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.movement_stock_after') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.movement_reserved_after') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.notes') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.date') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.variant_name') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.movement_type') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.movement_quantity') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.movement_stock_after') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.movement_reserved_after') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.notes') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">

@@ -79,7 +79,7 @@
                                        target="_blank" rel="noopener"
                                        class="group block w-28 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800"
                                        title="Buka {{ $attachment->original_name }}">
-                                        <img src="{{ route('admin.service-requests.attachment', [$request->id, $attachment->id]) }}"
+                                        <img alt="" src="{{ route('admin.service-requests.attachment', [$request->id, $attachment->id]) }}"
                                              alt="Foto permintaan {{ $request->code }}"
                                              class="h-24 w-full object-cover transition group-hover:opacity-90"
                                              loading="lazy" decoding="async">

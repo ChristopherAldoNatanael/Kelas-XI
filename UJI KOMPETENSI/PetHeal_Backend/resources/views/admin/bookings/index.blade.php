@@ -82,14 +82,14 @@
             <table class="w-full min-w-[1040px] text-left">
                 <thead class="admin-table-head">
                     <tr>
-                        <th class="px-5 py-3">{{ __('admin.col_booking') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.col_pet_owner') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.col_doctor') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.col_service') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.col_schedule') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.col_payment') }}</th>
-                        <th class="px-5 py-3">{{ __('common.status') }}</th>
-                        <th class="px-5 py-3 text-right">{{ __('common.actions') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_booking') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_pet_owner') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_doctor') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_service') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_schedule') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_payment') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('common.status') }}</th>
+                        <th scope="col" class="px-5 py-3 text-right">{{ __('common.actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">
@@ -105,7 +105,7 @@
                             <td class="px-5 py-3">
                                 <div class="flex items-center gap-2.5">
                                     @if($booking->pet?->photo_url)
-                                        <img class="h-8 w-8 rounded-full object-cover" src="{{ \App\Support\ImageVariant::url($booking->pet->photo, 64) }}" width="32" height="32" loading="lazy" decoding="async" alt="">
+                                        <img alt="" class="h-8 w-8 rounded-full object-cover" src="{{ \App\Support\ImageVariant::url($booking->pet->photo, 64) }}" width="32" height="32" loading="lazy" decoding="async" alt="">
                                     @else
                                         <span class="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30"
                                               aria-hidden="true">

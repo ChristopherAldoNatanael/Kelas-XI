@@ -90,11 +90,11 @@
             <table class="w-full text-left">
                 <thead class="admin-table-head">
                     <tr>
-                        <th class="px-5 py-3">Nama</th>
-                        <th class="px-5 py-3">Peran</th>
-                        <th class="px-5 py-3">Status</th>
-                        <th class="px-5 py-3">Login terakhir</th>
-                        <th class="px-5 py-3 text-right">Tindakan</th>
+                        <th scope="col" class="px-5 py-3">Nama</th>
+                        <th scope="col" class="px-5 py-3">Peran</th>
+                        <th scope="col" class="px-5 py-3">Status</th>
+                        <th scope="col" class="px-5 py-3">Login terakhir</th>
+                        <th scope="col" class="px-5 py-3 text-right">Tindakan</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">
@@ -187,10 +187,10 @@
                 <table class="w-full text-left">
                     <thead class="admin-table-head">
                         <tr>
-                            <th class="px-5 py-3">Email</th>
-                            <th class="px-5 py-3">Peran</th>
-                            <th class="px-5 py-3">Berlaku sampai</th>
-                            <th class="px-5 py-3 text-right">Tindakan</th>
+                            <th scope="col" class="px-5 py-3">Email</th>
+                            <th scope="col" class="px-5 py-3">Peran</th>
+                            <th scope="col" class="px-5 py-3">Berlaku sampai</th>
+                            <th scope="col" class="px-5 py-3 text-right">Tindakan</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">

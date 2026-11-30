@@ -42,7 +42,7 @@ class HealthController extends Controller
             ]);
         }
 
-        $firebaseCredentials = config('services.firebase.credentials', env('FIREBASE_CREDENTIALS', storage_path('app/firebase-service-account.json')));
+        $firebaseCredentials = config('services.firebase.credentials');
         $firebaseCredentialsPath = $this->resolvePath($firebaseCredentials);
         if (is_file($firebaseCredentialsPath)) {
             $checks['firebase'] = [
@@ -61,8 +61,8 @@ class HealthController extends Controller
             ]);
         }
 
-        $midtransServerKey = config('services.midtrans.server_key', env('MIDTRANS_SERVER_KEY'));
-        $midtransClientKey = config('services.midtrans.client_key', env('MIDTRANS_CLIENT_KEY'));
+        $midtransServerKey = config('services.midtrans.server_key');
+        $midtransClientKey = config('services.midtrans.client_key');
         $midtransProduction = (bool) config('services.midtrans.is_production', false);
         $midtransSnapUrl = config('services.midtrans.snap_url');
         $midtransApiUrl = config('services.midtrans.api_url');

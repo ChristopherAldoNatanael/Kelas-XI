@@ -43,7 +43,7 @@
                                target="_blank" rel="noopener"
                                class="block w-28 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800"
                                title="{{ $attachment->original_name }}">
-                                <img src="{{ route('doctor.service-requests.attachment', [$request->id, $attachment->id]) }}"
+                                <img alt="" src="{{ route('doctor.service-requests.attachment', [$request->id, $attachment->id]) }}"
                                      alt="Foto permintaan {{ $request->code }}"
                                      class="h-24 w-full object-cover" loading="lazy" decoding="async">
                             </a>

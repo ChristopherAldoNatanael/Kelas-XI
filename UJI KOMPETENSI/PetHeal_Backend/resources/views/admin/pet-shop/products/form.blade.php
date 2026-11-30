@@ -87,7 +87,7 @@
                         {{ $isEdit ? __('petshop.image_change_hint') : __('petshop.image_hint') }}
                     </p>
                     @if($isEdit && $product->image_url)
-                        <img src="{{ $product->image_url }}" alt="" class="mt-3 h-24 w-24 rounded-xl border border-slate-200 object-cover dark:border-slate-700">
+                        <img alt="" src="{{ $product->image_url }}" alt="" class="mt-3 h-24 w-24 rounded-xl border border-slate-200 object-cover dark:border-slate-700">
                     @endif
                 </div>
 
@@ -107,14 +107,14 @@
                 <table class="w-full min-w-[840px] text-left">
                     <thead class="admin-table-head">
                         <tr>
-                            <th class="px-3 py-2">{{ __('petshop.sku') }}</th>
-                            <th class="px-3 py-2">{{ __('petshop.variant_name') }}</th>
-                            <th class="px-3 py-2">{{ __('petshop.price') }}</th>
-                            <th class="px-3 py-2">{{ __('petshop.discount_price') }}</th>
-                            <th class="px-3 py-2">{{ __('petshop.stock_on_hand') }}</th>
-                            <th class="px-3 py-2">{{ __('petshop.low_stock_threshold') }}</th>
-                            <th class="px-3 py-2 text-center">{{ __('petshop.status_active') }}</th>
-                            <th class="px-3 py-2"></th>
+                            <th scope="col" class="px-3 py-2">{{ __('petshop.sku') }}</th>
+                            <th scope="col" class="px-3 py-2">{{ __('petshop.variant_name') }}</th>
+                            <th scope="col" class="px-3 py-2">{{ __('petshop.price') }}</th>
+                            <th scope="col" class="px-3 py-2">{{ __('petshop.discount_price') }}</th>
+                            <th scope="col" class="px-3 py-2">{{ __('petshop.stock_on_hand') }}</th>
+                            <th scope="col" class="px-3 py-2">{{ __('petshop.low_stock_threshold') }}</th>
+                            <th scope="col" class="px-3 py-2 text-center">{{ __('petshop.status_active') }}</th>
+                            <th scope="col" class="px-3 py-2"></th>
                         </tr>
                     </thead>
                     <tbody id="variant-rows" class="divide-y divide-slate-100/60 dark:divide-slate-800/60">

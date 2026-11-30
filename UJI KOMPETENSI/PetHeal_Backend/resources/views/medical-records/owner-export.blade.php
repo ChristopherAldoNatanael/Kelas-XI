@@ -50,8 +50,8 @@
         <h2>Vital</h2>
         <table class="data">
             <tr>
-                <th>Suhu</th><th>Nadi</th><th>Napas</th><th>CRT</th><th>Mukosa</th>
-                <th>Hidrasi</th><th>BCS</th><th>Nyeri</th><th>Berat</th>
+                <th scope="col">Suhu</th><th scope="col">Nadi</th><th scope="col">Napas</th><th scope="col">CRT</th><th scope="col">Mukosa</th>
+                <th scope="col">Hidrasi</th><th scope="col">BCS</th><th scope="col">Nyeri</th><th scope="col">Berat</th>
             </tr>
             <tr>
                 <td>{{ $vitals->temperature_c ?? '-' }}</td>
@@ -72,8 +72,8 @@
         <table class="data">
             <thead>
                 <tr>
-                    <th>Obat</th><th>Dosis</th><th>Rute</th><th>Frekuensi</th>
-                    <th>Hari</th><th>Jumlah</th><th>Instruksi</th>
+                    <th scope="col">Obat</th><th scope="col">Dosis</th><th scope="col">Rute</th><th scope="col">Frekuensi</th>
+                    <th scope="col">Hari</th><th scope="col">Jumlah</th><th scope="col">Instruksi</th>
                 </tr>
             </thead>
             <tbody>
@@ -95,7 +95,7 @@
     @if($allergies->isNotEmpty())
         <h2>Alergi</h2>
         <table class="data">
-            <thead><tr><th>Alergen</th><th>Reaksi</th><th>Keparahan</th></tr></thead>
+            <thead><tr><th scope="col">Alergen</th><th scope="col">Reaksi</th><th scope="col">Keparahan</th></tr></thead>
             <tbody>
                 @foreach($allergies as $allergy)
                     <tr>
@@ -111,7 +111,7 @@
     @if($amendments->isNotEmpty())
         <h2>Riwayat Amendment</h2>
         <table class="data">
-            <thead><tr><th>Tanggal</th><th>Jenis</th><th>Status</th><th>Versi diterapkan</th></tr></thead>
+            <thead><tr><th scope="col">Tanggal</th><th scope="col">Jenis</th><th scope="col">Status</th><th scope="col">Versi diterapkan</th></tr></thead>
             <tbody>
                 @foreach($amendments as $amendment)
                     <tr>

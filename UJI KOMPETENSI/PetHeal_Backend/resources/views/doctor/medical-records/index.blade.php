@@ -55,11 +55,11 @@
                 <table class="w-full min-w-[720px] text-left">
                     <thead class="admin-table-head">
                         <tr>
-                            <th class="px-5 py-3">Tanggal</th>
-                            <th class="px-5 py-3">Pasien</th>
-                            <th class="px-5 py-3">Diagnosis</th>
-                            <th class="px-5 py-3">{{ __('doctor.medical_cost') }}</th>
-                            <th class="px-5 py-3 text-right">Aksi</th>
+                            <th scope="col" class="px-5 py-3">Tanggal</th>
+                            <th scope="col" class="px-5 py-3">Pasien</th>
+                            <th scope="col" class="px-5 py-3">Diagnosis</th>
+                            <th scope="col" class="px-5 py-3">{{ __('doctor.medical_cost') }}</th>
+                            <th scope="col" class="px-5 py-3 text-right">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">

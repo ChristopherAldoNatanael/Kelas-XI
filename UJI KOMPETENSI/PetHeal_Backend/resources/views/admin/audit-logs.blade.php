@@ -72,11 +72,11 @@
             <table class="w-full min-w-[760px] text-left">
                 <thead class="admin-table-head">
                     <tr>
-                        <th class="px-5 py-3">{{ __('admin.audit_col_time') }}</th>
-                        <th class="px-5 py-3">{{ __('crud.user_col') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.audit_col_action') }}</th>
-                        <th class="px-5 py-3">{{ __('crud.description_col') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.audit_col_ip') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.audit_col_time') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('crud.user_col') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.audit_col_action') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('crud.description_col') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.audit_col_ip') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">

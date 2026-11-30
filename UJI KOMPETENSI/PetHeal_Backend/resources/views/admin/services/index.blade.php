@@ -71,12 +71,12 @@
             <table class="w-full text-left">
                 <thead class="admin-table-head">
                     <tr>
-                        <th class="px-5 py-3">{{ __('admin.col_service') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.col_category') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.col_duration') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.col_price') }}</th>
-                        <th class="px-5 py-3">{{ __('common.status') }}</th>
-                        <th class="px-5 py-3 text-center">{{ __('common.actions') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_service') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_category') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_duration') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_price') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('common.status') }}</th>
+                        <th scope="col" class="px-5 py-3 text-center">{{ __('common.actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">

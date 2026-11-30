@@ -188,8 +188,10 @@ class BookingRefundFlowTest extends TestCase
 
         $this->assertSame('transfer', $refund->method);
         $this->assertNotNull($refund->proof_path);
-        Storage::disk('public')->assertExists($refund->proof_path);
+        Storage::disk('local')->assertExists($refund->proof_path);
+        Storage::disk('public')->assertMissing($refund->proof_path);
         $this->assertNotNull($refund->proof_url);
+        $this->assertStringContainsString('/refund-proofs/booking/' . $refund->id, (string) $refund->proof_url);
 
         // Uang yang sudah kembali membuat status bayar booking ikut berubah.
         $this->assertSame(Booking::PAYMENT_REFUNDED, $this->booking->fresh()->payment_status);

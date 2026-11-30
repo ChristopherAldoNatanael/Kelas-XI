@@ -55,13 +55,19 @@ class BookingRefund extends Model
         return self::METHODS[$this->method] ?? ucfirst((string) $this->method);
     }
 
-    /** URL bukti transfer (null bila refund tunai / tidak ada lampiran). */
+    /** Tautan bukti transfer; null bila refund tunai / tanpa lampiran. */
     public function getProofUrlAttribute(): ?string
     {
         if (! $this->proof_path) {
             return null;
         }
 
-        return \Illuminate\Support\Facades\Storage::disk('public')->url($this->proof_path);
+        // Bukti transfer bersifat sensitif: hanya URL bertanda tangan berumur
+        // pendek yang boleh dibuka, bukan tautan /storage publik.
+        return \Illuminate\Support\Facades\URL::temporarySignedRoute(
+            'refund-proof.show',
+            now()->addMinutes(30),
+            ['type' => 'booking', 'id' => $this->id]
+        );
     }
 }

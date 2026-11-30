@@ -57,7 +57,7 @@
                             <label for="clinic_logo" class="admin-label">{{ __('clinics.logo_upload') }}</label>
                             @if($clinic->logo_url)
                                 <div class="mb-2">
-                                    <img src="{{ $clinic->logo_url }}" alt="{{ __('clinics.current_logo') }}" class="h-10 rounded border border-slate-200">
+                                    <img alt="" src="{{ $clinic->logo_url }}" alt="{{ __('clinics.current_logo') }}" class="h-10 rounded border border-slate-200">
                                     <p class="mt-1 text-[10px] text-slate-500">{{ __('clinics.current_logo') }}</p>
                                 </div>
                             @endif
@@ -112,7 +112,7 @@
                     <div class="flex items-center gap-3 mb-6">
                         <div class="bg-white/10 p-1.5 rounded-lg block">
                             @if($clinic->logo_url)
-                                <img id="preview_sidebar_logo" src="{{ $clinic->logo_url }}" alt="" class="h-7 w-auto">
+                                <img alt="" id="preview_sidebar_logo" src="{{ $clinic->logo_url }}" alt="" class="h-7 w-auto">
                                 <div id="preview_sidebar_initials" class="h-7 w-7 rounded items-center justify-center text-white text-xs font-bold hidden" style="background-color: {{ $clinic->primary_color }}"></div>
                             @else
                                 <img id="preview_sidebar_logo" src="" alt="" class="h-7 w-auto hidden">
@@ -143,7 +143,7 @@
                 </div>
                 <div class="flex items-center gap-4">
                     @if($clinic->logo_url)
-                        <img id="preview_card_img" src="{{ $clinic->logo_url }}" alt="" class="h-14 w-14 rounded-xl object-cover border border-slate-200">
+                        <img alt="" id="preview_card_img" src="{{ $clinic->logo_url }}" alt="" class="h-14 w-14 rounded-xl object-cover border border-slate-200">
                         <div id="preview_card_avatar" class="h-14 w-14 rounded-xl items-center justify-center text-white font-bold text-xl hidden" style="background-color: {{ $clinic->primary_color }}"></div>
                     @else
                         <img id="preview_card_img" src="" alt="" class="h-14 w-14 rounded-xl object-cover border border-slate-200 hidden">

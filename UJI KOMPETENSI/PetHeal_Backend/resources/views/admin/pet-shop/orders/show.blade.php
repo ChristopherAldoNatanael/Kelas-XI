@@ -42,11 +42,11 @@
                 <table class="w-full text-left">
                     <thead class="admin-table-head">
                         <tr>
-                            <th class="px-5 py-3">{{ __('petshop.product_name') }}</th>
-                            <th class="px-5 py-3">{{ __('petshop.sku') }}</th>
-                            <th class="px-5 py-3 text-right">{{ __('petshop.price') }}</th>
-                            <th class="px-5 py-3 text-center">Qty</th>
-                            <th class="px-5 py-3 text-right">{{ __('petshop.subtotal') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('petshop.product_name') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('petshop.sku') }}</th>
+                            <th scope="col" class="px-5 py-3 text-right">{{ __('petshop.price') }}</th>
+                            <th scope="col" class="px-5 py-3 text-center">Qty</th>
+                            <th scope="col" class="px-5 py-3 text-right">{{ __('petshop.subtotal') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">

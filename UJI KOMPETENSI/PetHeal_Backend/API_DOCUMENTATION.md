@@ -1,8 +1,8 @@
-# PetHeal API Documentation — FROZEN CONTRACT (Phase 2, 2026-10-03)
+# PetHeal API Documentation
 
 > Source of truth = kode aktual (`routes/api.php`, `app/Http/Controllers/Api/*`,
 > `bootstrap/app.php`). Dokumen ini diregenerasi dari `php artisan route:list --path=api`
-> (64 routes) dan diverifikasi terhadap controller. Jika bertentangan dengan catatan
+> (131 routes) dan diverifikasi terhadap controller. Jika bertentangan dengan catatan
 > lama, dokumen ini yang berlaku.
 
 ## Base URL
@@ -16,11 +16,13 @@ https://<ngrok-host>/api/   (publik, harus https + diakhiri /api/)
 
 - Auth: Sanctum Bearer. Semua route proteksi wajib header
   `Authorization: Bearer <token>`.
-- Tenant: user terikat 1 klinik (`users.clinic_id`). Request terautentikasi
-  otomatis ter-scope ke klinik user. Header `X-Clinic-Slug` opsional: bila
-  dikirim harus sama dengan klinik user, bila tidak → `403`.
-- User tenant tanpa `clinic_id` → `403` di semua route proteksi (fail-closed,
-  Phase 1). `super_admin` tanpa klinik = overview semua klinik (perilaku existing).
+- Pasien (`role=user`) adalah akun GLOBAL: `users.clinic_id` boleh NULL dan
+  klinik dipilih per booking. Data pasien ter-scope ke `user_id`/`pet_id`.
+- Staf klinik (`clinic_admin`, `admin`, `doctor`) WAJIB terikat ke klinik aktif
+  (`users.clinic_id`). Tanpa klinik / klinik nonaktif → `403` (fail-closed).
+  Header `X-Clinic-Slug` opsional; bila dikirim harus sama dengan klinik staf.
+- `super_admin` tanpa klinik = overview semua klinik. Akun dengan
+  `disabled_at` tidak dapat login dan token lamanya langsung ditolak.
 - Rate limit: `auth` 8/mnt, `password-reset` 3/mnt, `uploads` 10/mnt,
   `payment` 10/mnt, `api` 60/mnt, `webhook` 120/mnt.
 

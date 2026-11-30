@@ -44,7 +44,7 @@
             <x-admin.panel>
                 <div class="text-center">
                     @if($doctor->photo_url)
-                        <img class="mx-auto h-32 w-32 rounded-full object-cover"
+                        <img alt="" class="mx-auto h-32 w-32 rounded-full object-cover"
                              src="{{ \App\Support\ImageVariant::url($doctor->photo, 320) }}"
                              srcset="{{ \App\Support\ImageVariant::url($doctor->photo, 160) }} 1x, {{ \App\Support\ImageVariant::url($doctor->photo, 320) }} 2x"
                              sizes="128px" width="128" height="128" decoding="async" alt="{{ $doctor->name }}">
@@ -282,9 +282,9 @@
                         <table class="w-full min-w-[520px] text-left">
                             <thead class="admin-table-head">
                                 <tr>
-                                    <th class="px-5 py-3">{{ __('admin.col_patient') }}</th>
-                                    <th class="px-5 py-3">{{ __('common.date') }}</th>
-                                    <th class="px-5 py-3">{{ __('common.status') }}</th>
+                                    <th scope="col" class="px-5 py-3">{{ __('admin.col_patient') }}</th>
+                                    <th scope="col" class="px-5 py-3">{{ __('common.date') }}</th>
+                                    <th scope="col" class="px-5 py-3">{{ __('common.status') }}</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">

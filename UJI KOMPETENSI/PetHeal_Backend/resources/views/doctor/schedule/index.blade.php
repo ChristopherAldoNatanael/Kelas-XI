@@ -135,11 +135,11 @@
                         <table class="w-full min-w-[620px] text-left">
                             <thead class="admin-table-head">
                                 <tr>
-                                    <th class="px-5 py-3">Tanggal</th>
-                                    <th class="px-5 py-3">Jenis</th>
-                                    <th class="px-5 py-3">Alasan</th>
-                                    <th class="px-5 py-3">Dampak</th>
-                                    <th class="px-5 py-3 text-right">Aksi</th>
+                                    <th scope="col" class="px-5 py-3">Tanggal</th>
+                                    <th scope="col" class="px-5 py-3">Jenis</th>
+                                    <th scope="col" class="px-5 py-3">Alasan</th>
+                                    <th scope="col" class="px-5 py-3">Dampak</th>
+                                    <th scope="col" class="px-5 py-3 text-right">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">

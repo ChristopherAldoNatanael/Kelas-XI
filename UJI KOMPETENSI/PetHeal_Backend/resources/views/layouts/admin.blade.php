@@ -38,8 +38,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
 </head>
 <body class="bg-background-light dark:bg-background-dark text-slate-800 dark:text-slate-100 h-full">
     <a href="#main-content" class="skip-link">{{ __('admin.skip_to_content') }}</a>
@@ -374,14 +373,18 @@
                     <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">clinical_notes</span>
                     <span class="sidebar-text">{{ __('menu.medical_records') }}</span>
                 </a>
-                <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.clinical.*') ? 'active-nav-item' : '' }} relative"
+                {{-- Ruang Klinis disembunyikan sementara: modul laboratorium/rawat
+                     inap/rujukan sudah ada di backend + test, tetapi belum punya
+                     form input di UI. Route tetap hidup untuk pengembangan
+                     berikutnya (lihat AUDIT laporan §6.6). --}}
+                {{--                 <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.clinical.*') ? 'active-nav-item' : '' }} relative"
                    href="{{ route('admin.clinical.index') }}" @if(request()->routeIs('admin.clinical.*')) aria-current="page" @endif>
                     @if(request()->routeIs('admin.clinical.*'))
                     <div class="active-indicator" aria-hidden="true"></div>
                     @endif
                     <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">science</span>
                     <span class="sidebar-text">Ruang Klinis</span>
-                </a>
+                </a> --}}
                 <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.privacy-requests.*') ? 'active-nav-item' : '' }} relative"
                    href="{{ route('admin.privacy-requests.index') }}" @if(request()->routeIs('admin.privacy-requests.*')) aria-current="page" @endif>
                     @if(request()->routeIs('admin.privacy-requests.*'))
@@ -504,6 +507,10 @@
                         <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">history</span>
                         <span class="sidebar-text">{{ __('menu.audit_logs') }}</span>
                     </a>
+                    {{-- Laporan bulanan adalah laporan per klinik. Super admin yang
+                         sedang melihat ringkasan seluruh sistem tidak memerlukannya
+                         di sidebar; pindah ke klinik tetap bisa membuka lewat URL. --}}
+                    @unless($isSuperAdmin)
                     <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.reports.*') ? 'active-nav-item' : '' }} relative"
                        href="{{ route('admin.reports.monthly') }}" @if(request()->routeIs('admin.reports.*')) aria-current="page" @endif>
                         @if(request()->routeIs('admin.reports.*'))
@@ -512,6 +519,7 @@
                         <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">summarize</span>
                         <span class="sidebar-text">Laporan Bulanan</span>
                     </a>
+                    @endunless
                     <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.payment-settings.*') ? 'active-nav-item' : '' }} relative"
                        href="{{ route('admin.payment-settings.index') }}" @if(request()->routeIs('admin.payment-settings.*')) aria-current="page" @endif>
                         @if(request()->routeIs('admin.payment-settings.*'))

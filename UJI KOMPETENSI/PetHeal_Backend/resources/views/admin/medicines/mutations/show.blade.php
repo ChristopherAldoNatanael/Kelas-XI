@@ -165,11 +165,11 @@
                     <table class="w-full min-w-[620px] text-left">
                         <thead class="admin-table-head">
                             <tr>
-                                <th class="px-5 py-3">{{ __('inventory.movement_batch') }}</th>
-                                <th class="px-5 py-3">{{ __('inventory.movement_state') }}</th>
-                                <th class="px-5 py-3">{{ __('inventory.col_quantity') }}</th>
-                                <th class="px-5 py-3">{{ __('inventory.preview_stock_after') }}</th>
-                                <th class="px-5 py-3">{{ __('inventory.col_date') }}</th>
+                                <th scope="col" class="px-5 py-3">{{ __('inventory.movement_batch') }}</th>
+                                <th scope="col" class="px-5 py-3">{{ __('inventory.movement_state') }}</th>
+                                <th scope="col" class="px-5 py-3">{{ __('inventory.col_quantity') }}</th>
+                                <th scope="col" class="px-5 py-3">{{ __('inventory.preview_stock_after') }}</th>
+                                <th scope="col" class="px-5 py-3">{{ __('inventory.col_date') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">

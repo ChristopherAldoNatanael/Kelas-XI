@@ -231,7 +231,7 @@ class OwnerFlowGapTest extends TestCase
             'remaining_amount' => 0,
         ]);
 
-        Storage::disk('public')->put('refund-proofs/bukti-transfer.jpg', 'fake-image');
+        Storage::disk('local')->put('refund-proofs/bukti-transfer.jpg', 'fake-image');
 
         BookingRefund::create([
             'booking_id' => $booking->id,
@@ -256,10 +256,10 @@ class OwnerFlowGapTest extends TestCase
             ->assertJsonPath('data.refund_proofs.0.reference', 'TRF-2026-0001')
             ->assertJsonPath('data.refund_proofs.0.amount', 150000);
 
-        $this->assertStringContainsString(
-            '/storage/refund-proofs/bukti-transfer.jpg',
-            (string) $response->json('data.refund_proofs.0.proof_url')
-        );
+        $proofUrl = (string) $response->json('data.refund_proofs.0.proof_url');
+        $this->assertStringContainsString('/refund-proofs/booking/', $proofUrl);
+        $this->assertStringContainsString('signature=', $proofUrl);
+        $this->assertStringNotContainsString('/storage/', $proofUrl);
 
         // Lokasi disk tidak boleh ikut keluar ke aplikasi.
         $this->assertArrayNotHasKey('proof_path', $response->json('data.refund_proofs.0'));

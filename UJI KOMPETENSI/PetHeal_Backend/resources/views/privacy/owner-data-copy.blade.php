@@ -32,10 +32,10 @@
 
     <h2>Data Pemilik</h2>
     <table>
-        <tr><th style="width:28%">Nama</th><td>{{ $owner->name }}</td></tr>
-        <tr><th>Email</th><td>{{ $owner->email }}</td></tr>
-        <tr><th>Telepon</th><td>{{ $owner->phone ?: '—' }}</td></tr>
-        <tr><th>Terdaftar</th><td>{{ optional($owner->created_at)->translatedFormat('d F Y H:i') }}</td></tr>
+        <tr><th scope="col" style="width:28%">Nama</th><td>{{ $owner->name }}</td></tr>
+        <tr><th scope="col">Email</th><td>{{ $owner->email }}</td></tr>
+        <tr><th scope="col">Telepon</th><td>{{ $owner->phone ?: '—' }}</td></tr>
+        <tr><th scope="col">Terdaftar</th><td>{{ optional($owner->created_at)->translatedFormat('d F Y H:i') }}</td></tr>
     </table>
 
     <h2>Data Hewan ({{ $pets->count() }})</h2>
@@ -44,7 +44,7 @@
     @else
         <table>
             <thead>
-                <tr><th>Nama</th><th>Spesies</th><th>Ras</th><th>Kelamin</th><th>Lahir</th><th>Berat</th></tr>
+                <tr><th scope="col">Nama</th><th scope="col">Spesies</th><th scope="col">Ras</th><th scope="col">Kelamin</th><th scope="col">Lahir</th><th scope="col">Berat</th></tr>
             </thead>
             <tbody>
                 @foreach($pets as $pet)
@@ -67,7 +67,7 @@
     @else
         <table>
             <thead>
-                <tr><th>Tanggal</th><th>Hewan</th><th>Dokter</th><th>Klinik</th><th>Status</th><th>Total</th></tr>
+                <tr><th scope="col">Tanggal</th><th scope="col">Hewan</th><th scope="col">Dokter</th><th scope="col">Klinik</th><th scope="col">Status</th><th scope="col">Total</th></tr>
             </thead>
             <tbody>
                 @foreach($bookings as $booking)
@@ -92,34 +92,34 @@
             <div class="record">
                 <table>
                     <tr>
-                        <th style="width:20%">Tanggal</th>
+                        <th scope="col" style="width:20%">Tanggal</th>
                         <td>{{ optional($record->created_at)->translatedFormat('d F Y H:i') }}</td>
-                        <th style="width:15%">Status</th>
+                        <th scope="col" style="width:15%">Status</th>
                         <td>{{ $record->status }}</td>
                     </tr>
                     <tr>
-                        <th>Hewan</th>
+                        <th scope="col">Hewan</th>
                         <td>{{ $record->pet->name ?? '—' }}</td>
-                        <th>Dokter</th>
+                        <th scope="col">Dokter</th>
                         <td>{{ $record->doctor->name ?? '—' }}</td>
                     </tr>
                     <tr>
-                        <th>Klinik</th>
+                        <th scope="col">Klinik</th>
                         <td colspan="3">{{ $record->clinic->name ?? '—' }}</td>
                     </tr>
-                    <tr><th>Diagnosis</th><td colspan="3">{{ $record->diagnosis ?: '—' }}</td></tr>
-                    <tr><th>Tindakan</th><td colspan="3">{{ $record->treatment ?: '—' }}</td></tr>
+                    <tr><th scope="col">Diagnosis</th><td colspan="3">{{ $record->diagnosis ?: '—' }}</td></tr>
+                    <tr><th scope="col">Tindakan</th><td colspan="3">{{ $record->treatment ?: '—' }}</td></tr>
                     @if($record->subjective)
-                        <tr><th>Subjective</th><td colspan="3">{{ $record->subjective }}</td></tr>
+                        <tr><th scope="col">Subjective</th><td colspan="3">{{ $record->subjective }}</td></tr>
                     @endif
                     @if($record->objective)
-                        <tr><th>Objective</th><td colspan="3">{{ $record->objective }}</td></tr>
+                        <tr><th scope="col">Objective</th><td colspan="3">{{ $record->objective }}</td></tr>
                     @endif
                     @if($record->assessment)
-                        <tr><th>Assessment</th><td colspan="3">{{ $record->assessment }}</td></tr>
+                        <tr><th scope="col">Assessment</th><td colspan="3">{{ $record->assessment }}</td></tr>
                     @endif
                     @if($record->plan)
-                        <tr><th>Plan</th><td colspan="3">{{ $record->plan }}</td></tr>
+                        <tr><th scope="col">Plan</th><td colspan="3">{{ $record->plan }}</td></tr>
                     @endif
                 </table>
             </div>

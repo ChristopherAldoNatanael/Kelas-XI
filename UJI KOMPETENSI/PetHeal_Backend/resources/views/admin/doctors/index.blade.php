@@ -50,12 +50,12 @@
             <table class="w-full text-left">
                 <thead class="admin-table-head">
                     <tr>
-                        <th class="px-5 py-3">{{ __('admin.col_doctor') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.col_specialization') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.col_rating') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.col_routine') }}</th>
-                        <th class="px-5 py-3">{{ __('common.status') }}</th>
-                        <th class="px-5 py-3 text-center">{{ __('common.actions') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_doctor') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_specialization') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_rating') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_routine') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('common.status') }}</th>
+                        <th scope="col" class="px-5 py-3 text-center">{{ __('common.actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">
@@ -64,7 +64,7 @@
                             <td class="px-5 py-3">
                                 <div class="flex items-center gap-3">
                                     @if($doctor->photo_url)
-                                        <img class="h-10 w-10 flex-shrink-0 rounded-full object-cover ring-2 ring-slate-100 dark:ring-slate-700"
+                                        <img alt="" class="h-10 w-10 flex-shrink-0 rounded-full object-cover ring-2 ring-slate-100 dark:ring-slate-700"
                                              src="{{ \App\Support\ImageVariant::url($doctor->photo, 96) }}"
                                              srcset="{{ \App\Support\ImageVariant::url($doctor->photo, 96) }} 1x, {{ \App\Support\ImageVariant::url($doctor->photo, 192) }} 2x"
                                              sizes="40px" width="40" height="40" loading="lazy" decoding="async"

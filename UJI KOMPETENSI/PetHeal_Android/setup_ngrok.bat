@@ -12,7 +12,7 @@ if errorlevel 1 (
     echo [ERROR] ngrok is not running!
     echo.
     echo Please start ngrok first:
-    echo   ngrok http 8000
+    echo   ngrok http 127.0.0.1:8000 --host-header=rewrite
     echo.
     echo Then run this script again.
     echo.
@@ -86,6 +86,9 @@ echo [3/3] Clearing Laravel cache...
 cd /d C:\Kelas XI RPL\UJI KOMPETENSI\PetHeal_Backend
 call php artisan config:clear >nul 2>&1
 call php artisan cache:clear >nul 2>&1
+call php artisan config:cache >nul 2>&1
+call php artisan route:cache >nul 2>&1
+call php artisan view:cache >nul 2>&1
 echo [OK] Cache cleared
 
 echo.

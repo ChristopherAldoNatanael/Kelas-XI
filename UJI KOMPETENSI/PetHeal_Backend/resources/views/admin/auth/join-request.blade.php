@@ -745,7 +745,7 @@
                                 <span class="clinic-avatar" style="background: linear-gradient(135deg, {{ $clinic->primary_color ?? '#18C964' }}, {{ $clinic->primary_color ?? '#18C964' }}AA)">
                                     {{ strtoupper(substr($clinic->name, 0, 1)) }}
                                     @if($clinic->logo_url)
-                                        <img src="{{ $clinic->logo_url }}" alt="Logo {{ $clinic->name }}" loading="lazy" onerror="this.remove()">
+                                        <img alt="" src="{{ $clinic->logo_url }}" alt="Logo {{ $clinic->name }}" loading="lazy" onerror="this.remove()">
                                     @endif
                                 </span>
                                 <span class="clinic-info">

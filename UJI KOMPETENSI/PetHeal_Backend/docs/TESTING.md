@@ -4,7 +4,9 @@
 - Klinik 1: `PetHeal Pusat` slug `petheal-pusat`, Jakarta, telp 021-xxxx, warna `#18C964`, dokter: Dr. Budi (Umum), Dr. Sari (Bedah); layanan: Checkup 100rb, Vaksin 150rb.
 - Klinik 2: `Happy Paws Bandung` slug `happy-paws`, Bandung, warna `#0EA5A5`, dokter: Dr. Andi (Kulit); layanan: Grooming 80rb.
 - Klinik 3: `MeowCare Surabaya` slug `meowcare`, Surabaya, warna `#F59E0B`, dokter: Dr. Rina (Kucing); layanan: Steril 500rb.
-- Akun: `super@petheal.com` (super_admin), `admin-pusat@...`, `admin-paws@...`, `admin-meow@...` (clinic_admin per klinik, pass `admin123`), user pasien `budi@pusat.com` (klinik 1), `dedi@paws.com` (klinik 2).
+- Akun demo: email mengikuti seeder. **Kata sandi `admin123` sudah tidak berlaku**
+  (diputar oleh `php artisan petheal:secure-credentials`). Gunakan fitur lupa
+  kata sandi atau set ulang lewat command tersebut.
 
 ## Skenario Web
 1. Buka `http://127.0.0.1:8000/admin/login` → login admin-pusat → `/admin/doctors` hanya Dr. Budi/Sari. Coba akses `?clinic_id=<id happy-paws>` → tetap data Pusat (bypass ditolak).
@@ -34,7 +36,8 @@ curl.exe -s -X POST -H "Authorization: Bearer $TOKEN_PUSAT" -H "Content-Type: ap
 
 ## Automated Tests
 
-Backend (173 test Feature) — `phpunit.xml` memakai DB terpisah supaya data demo `pet_heal` tidak pernah tersentuh:
+Backend — `phpunit.xml` memakai DB terpisah (`pet_heal_test`) dan jalur cache
+`*.testing.php` supaya cache konfigurasi produksi tidak menimpa override test:
 
 ```powershell
 # sekali saja

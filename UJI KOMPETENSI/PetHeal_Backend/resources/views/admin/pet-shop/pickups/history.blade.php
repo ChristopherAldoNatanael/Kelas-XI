@@ -26,13 +26,13 @@
                 <table class="w-full text-left text-sm">
                     <thead class="admin-table-head">
                         <tr>
-                            <th class="px-5 py-3">{{ __('petshop.pickup_handed_at') }}</th>
-                            <th class="px-5 py-3">{{ __('petshop.order_number') }}</th>
-                            <th class="px-5 py-3">{{ __('petshop.pickup_customer') }}</th>
-                            <th class="px-5 py-3">{{ __('petshop.pickup_items') }}</th>
-                            <th class="px-5 py-3">{{ __('petshop.pickup_payment') }}</th>
-                            <th class="px-5 py-3">{{ __('petshop.pickup_handed_by') }}</th>
-                            <th class="px-5 py-3">{{ __('petshop.pickup_method') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('petshop.pickup_handed_at') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('petshop.order_number') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('petshop.pickup_customer') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('petshop.pickup_items') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('petshop.pickup_payment') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('petshop.pickup_handed_by') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('petshop.pickup_method') }}</th>
                         </tr>
                     </thead>
                     <tbody>

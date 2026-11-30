@@ -67,6 +67,16 @@ php artisan migrate:fresh
 php artisan db:seed
 ```
 
+> **Akun awal tidak memakai kata sandi default.** `AdminUserSeeder` mengambil
+> `SEED_ADMIN_PASSWORD` dari `.env`, atau membuat kata sandi acak dan
+> menampilkannya sekali di console. Untuk database lama yang masih menyimpan
+> `admin123`, jalankan:
+>
+> ```bash
+> php artisan petheal:secure-credentials          # laporan saja
+> php artisan petheal:secure-credentials --apply  # putar kata sandi + token
+> ```
+
 ### 4. Storage Setup
 
 ```bash

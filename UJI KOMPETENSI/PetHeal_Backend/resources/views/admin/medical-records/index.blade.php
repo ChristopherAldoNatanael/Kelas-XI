@@ -114,12 +114,12 @@ $currency = static fn ($amount) => format_rupiah($amount);
             <table class="w-full min-w-full text-left">
                 <thead class="admin-table-head">
                     <tr>
-                        <th class="px-5 py-3">{{ __('admin.col_patient') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.col_doctor') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.col_clinical_summary') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.col_financials') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.col_timeline') }}</th>
-                        <th class="px-5 py-3 text-right">{{ __('common.actions') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_patient') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_doctor') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_clinical_summary') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_financials') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_timeline') }}</th>
+                        <th scope="col" class="px-5 py-3 text-right">{{ __('common.actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">
@@ -132,7 +132,7 @@ $currency = static fn ($amount) => format_rupiah($amount);
                             <td class="px-5 py-4">
                                 <div class="flex items-start gap-3">
                                     @if($record->pet?->photo_url)
-                                        <img class="h-10 w-10 flex-shrink-0 rounded-xl object-cover ring-1 ring-slate-200"
+                                        <img alt="" class="h-10 w-10 flex-shrink-0 rounded-xl object-cover ring-1 ring-slate-200"
                                              src="{{ \App\Support\ImageVariant::url($record->pet->photo, 96) }}"
                                              srcset="{{ \App\Support\ImageVariant::url($record->pet->photo, 96) }} 1x, {{ \App\Support\ImageVariant::url($record->pet->photo, 192) }} 2x"
                                              sizes="40px" width="40" height="40" loading="lazy" decoding="async"

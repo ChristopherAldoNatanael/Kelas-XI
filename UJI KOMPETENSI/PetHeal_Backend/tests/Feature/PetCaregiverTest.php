@@ -43,6 +43,7 @@ class PetCaregiverTest extends TestCase
             $mock->shouldReceive('sendCaregiverInvitation')->andReturn(true);
             $mock->shouldReceive('sendCaregiverUpdate')->andReturn(true);
             $mock->shouldReceive('sendBookingStatusUpdate')->andReturn(true);
+            $mock->shouldReceive('sendToUser')->andReturn(true);
             $mock->shouldReceive('sendServiceRequestEvent')->andReturn(true);
         });
 
@@ -364,4 +365,31 @@ class PetCaregiverTest extends TestCase
         );
     }
 
+public function test_caregiver_can_cancel_booking_for_shared_pet(): void
+    {
+        $this->acceptInvitation();
+
+        $booking = Booking::create([
+            'user_id' => $this->owner->id,
+            'created_by_user_id' => $this->caregiver->id,
+            'pet_id' => $this->pet->id,
+            'doctor_id' => $this->doctor->id,
+            'service_id' => $this->service->id,
+            'clinic_id' => $this->clinic->id,
+            'booking_date' => now()->next('Monday')->toDateString(),
+            'booking_time' => '09:00',
+            'status' => 'pending',
+            'total_amount' => 150000,
+            'paid_amount' => 0,
+            'remaining_amount' => 150000,
+            'payment_status' => 'unpaid',
+            'payment_type' => 'full',
+        ]);
+
+        $this->api($this->caregiver)
+            ->postJson('/api/bookings/' . $booking->id . '/cancel', ['reason' => 'Pengasuh berhalangan'])
+            ->assertOk();
+
+        $this->assertSame('cancelled', $booking->fresh()->status);
+    }
 }

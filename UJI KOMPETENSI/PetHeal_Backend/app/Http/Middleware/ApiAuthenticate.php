@@ -12,29 +12,41 @@ class ApiAuthenticate
     /**
      * Handle an incoming request.
      *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
+     * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {
         // Check for Bearer token
-        if (!$request->bearerToken()) {
+        if (! $request->bearerToken()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Unauthenticated.'
+                'message' => 'Unauthenticated.',
             ], 401);
         }
 
         // Try to authenticate with Sanctum
-        if (!auth('sanctum')->check()) {
+        if (! auth('sanctum')->check()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Unauthenticated.'
+                'message' => 'Unauthenticated.',
             ], 401);
         }
 
         // Set the user for the request
         $user = auth('sanctum')->user();
         auth()->setUser($user);
+
+        // Akun yang dinonaktifkan klinik harus kehilangan akses API seketika,
+        // bukan hanya di panel web. Token lama bisa saja masih beredar di
+        // perangkat staf, jadi status akun diperiksa pada setiap request.
+        if ($user->disabled_at !== null) {
+            $user->tokens()->delete();
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun ini sudah dinonaktifkan. Hubungi admin klinik Anda.',
+            ], 403);
+        }
 
         // PHASE 1 (D1, fail-closed): tenant roles must be bound to a clinic.
         // Previously a user with clinic_id = NULL silently bypassed every
@@ -66,7 +78,7 @@ class ApiAuthenticate
         // super_admin tetap boleh beroperasi tanpa klinik (overview sistem).
         if (! $this->isPatient($user) && ($user->role ?? null) !== 'super_admin') {
             $clinic = $user->clinic;
-            if (!$user->clinic_id || !$clinic || !$clinic->is_active) {
+            if (! $user->clinic_id || ! $clinic || ! $clinic->is_active) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Akses tidak diizinkan. Akun anda tidak terhubung ke klinik yang aktif.',

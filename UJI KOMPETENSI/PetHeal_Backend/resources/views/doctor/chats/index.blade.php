@@ -25,7 +25,7 @@
                class="flex items-start gap-4 border-b border-slate-100 px-5 py-4 transition hover:bg-slate-50/80 last:border-0 dark:border-slate-800 dark:hover:bg-slate-800/40">
                 <div class="relative flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-primary/10 text-sm font-bold text-primary">
                     @if($conversation->owner?->photo_url)
-                        <img src="{{ $conversation->owner->photo_url }}" alt="" class="h-full w-full object-cover" loading="lazy">
+                        <img alt="" src="{{ $conversation->owner->photo_url }}" alt="" class="h-full w-full object-cover" loading="lazy">
                     @else
                         {{ mb_strtoupper(mb_substr($conversation->owner?->name ?? 'P', 0, 1)) }}
                     @endif

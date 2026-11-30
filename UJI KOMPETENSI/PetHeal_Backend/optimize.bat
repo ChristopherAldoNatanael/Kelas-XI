@@ -1,45 +1,45 @@
 @echo off
+setlocal
 echo ==========================================
 echo  LARAVEL PERFORMANCE OPTIMIZATION
 echo ==========================================
 echo.
-echo [1/6] Clearing old caches...
-php artisan cache:clear
-php artisan config:clear
-php artisan route:clear
-php artisan view:clear
+
+php -v | findstr /i "OPcache" >nul
+if errorlevel 1 (
+    echo [PERINGATAN] OPcache tidak terdeteksi di CLI.
+    echo Aktifkan zend_extension=opcache + opcache.enable_cli=1 di php.ini.
+    echo.
+)
+
+echo [1/5] Membersihkan cache lama...
+php artisan optimize:clear
 
 echo.
-echo [2/6] Caching Configuration...
+echo [2/5] Cache konfigurasi...
 php artisan config:cache
 
 echo.
-echo [3/6] Caching Routes...
+echo [3/5] Cache route...
 php artisan route:cache
 
 echo.
-echo [4/6] Caching Views...
+echo [4/5] Cache view + event...
 php artisan view:cache
+php artisan event:cache
 
 echo.
-echo [5/6] Optimizing Class Loader...
-php artisan optimize
-
-echo.
-echo [6/6] Clearing compiled files...
-php artisan clear-compiled
+echo [5/5] Autoload classmap...
+composer dump-autoload --optimize --no-interaction
 
 echo.
 echo ==========================================
-echo  ✅ OPTIMIZATION COMPLETE!
+echo  SELESAI
 echo ==========================================
 echo.
-echo Your Laravel app is now optimized for:
-echo   - Faster config loading (cached)
-echo   - Faster route matching (cached)
-echo   - Faster view rendering (cached)
-echo   - Optimized class autoloading
-echo.
-echo Response time should be 30-50%% faster!
+echo Catatan:
+echo  - Jalankan ulang file ini SETIAP kali .env / route / view berubah.
+echo  - Untuk produksi, sajikan lewat Apache/Nginx (bukan `php artisan serve`).
+echo  - Pastikan queue worker berjalan: php artisan queue:work --tries=3
 echo.
 pause

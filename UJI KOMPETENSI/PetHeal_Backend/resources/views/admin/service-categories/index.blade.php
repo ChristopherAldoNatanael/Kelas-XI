@@ -29,10 +29,10 @@
                     <table class="w-full min-w-[640px] text-left">
                         <thead class="admin-table-head">
                             <tr>
-                                <th>{{ __('clinics.category_name') }}</th>
-                                <th>{{ __('clinics.category_slug') }}</th>
-                                <th>{{ __('clinics.category_service_count') }}</th>
-                                <th class="text-right">{{ __('clinics.category_edit') }}</th>
+                                <th scope="col">{{ __('clinics.category_name') }}</th>
+                                <th scope="col">{{ __('clinics.category_slug') }}</th>
+                                <th scope="col">{{ __('clinics.category_service_count') }}</th>
+                                <th scope="col" class="text-right">{{ __('clinics.category_edit') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">

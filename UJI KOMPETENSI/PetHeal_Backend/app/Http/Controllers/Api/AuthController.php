@@ -147,6 +147,16 @@ class AuthController extends Controller
             ], 401);
         }
 
+        // Staf yang dinonaktifkan tidak boleh mendapat token baru, meskipun
+        // password-nya benar. Middleware juga menolak token lama (lihat
+        // ApiAuthenticate) — dua lapis ini mencegah akses setelah nonaktif.
+        if ($user->disabled_at !== null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun ini sudah dinonaktifkan. Hubungi admin klinik Anda.',
+            ], 403);
+        }
+
         // MULTI-CLINIC DISCOVERY: pasien memakai akun global, `clinic_slug`
         // tidak lagi memvalidasi kepemilikan klinik. Tenant check hanya untuk
         // staf klinik (clinic_admin/doctor/admin).

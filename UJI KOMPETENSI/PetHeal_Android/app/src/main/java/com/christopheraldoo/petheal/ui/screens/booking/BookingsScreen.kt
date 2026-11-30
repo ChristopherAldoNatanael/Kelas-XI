@@ -2537,9 +2537,10 @@ fun BookingDetailScreen(
                             OutlinedButton(
                                 onClick = {
                                     runCatching {
+                                        if (date == null || time == null) return@OutlinedButton
                                         val start = Calendar.getInstance().apply {
-                                            val d = LocalDate.parse(date!!)
-                                            val t = LocalTime.parse(time!!.take(5))
+                                            val d = LocalDate.parse(date)
+                                            val t = LocalTime.parse(time.take(5))
                                             set(Calendar.YEAR, d.year)
                                             set(Calendar.MONTH, d.monthValue - 1)
                                             set(Calendar.DAY_OF_MONTH, d.dayOfMonth)

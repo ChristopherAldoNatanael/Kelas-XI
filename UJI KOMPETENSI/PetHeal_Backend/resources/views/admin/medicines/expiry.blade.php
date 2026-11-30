@@ -89,12 +89,12 @@
             <table class="w-full min-w-[720px] text-left">
                 <thead class="admin-table-head">
                     <tr>
-                        <th class="px-5 py-3">{{ __('inventory.col_medicine') }}</th>
-                        <th class="px-5 py-3">{{ __('inventory.col_batch') }}</th>
-                        <th class="px-5 py-3">{{ __('inventory.col_expiry') }}</th>
-                        <th class="px-5 py-3">{{ __('inventory.col_quantity') }}</th>
-                        <th class="px-5 py-3">{{ __('inventory.field_status') }}</th>
-                        <th class="px-5 py-3 text-center">{{ __('inventory.col_action') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('inventory.col_medicine') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('inventory.col_batch') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('inventory.col_expiry') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('inventory.col_quantity') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('inventory.field_status') }}</th>
+                        <th scope="col" class="px-5 py-3 text-center">{{ __('inventory.col_action') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">

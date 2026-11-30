@@ -103,8 +103,8 @@
         <table class="data" style="margin-top:8px;">
             <thead>
                 <tr>
-                    <th>Suhu</th><th>Jantung</th><th>Napas</th><th>CRT</th>
-                    <th>Mukosa</th><th>Hidrasi</th><th>BCS</th><th>Nyeri</th>
+                    <th scope="col">Suhu</th><th scope="col">Jantung</th><th scope="col">Napas</th><th scope="col">CRT</th>
+                    <th scope="col">Mukosa</th><th scope="col">Hidrasi</th><th scope="col">BCS</th><th scope="col">Nyeri</th>
                 </tr>
             </thead>
             <tbody>
@@ -149,8 +149,8 @@
         <table class="data">
             <thead>
                 <tr>
-                    <th>Obat</th><th>Dosis</th><th>Rute</th><th>Frekuensi</th>
-                    <th>Jumlah</th><th>Batch / ED</th><th>Biaya</th>
+                    <th scope="col">Obat</th><th scope="col">Dosis</th><th scope="col">Rute</th><th scope="col">Frekuensi</th>
+                    <th scope="col">Jumlah</th><th scope="col">Batch / ED</th><th scope="col">Biaya</th>
                 </tr>
             </thead>
             <tbody>

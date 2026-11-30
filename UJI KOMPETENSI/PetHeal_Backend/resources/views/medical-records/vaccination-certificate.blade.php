@@ -165,12 +165,12 @@
     <table class="data">
         <thead>
             <tr>
-                <th style="width:26%;">Vaksin</th>
-                <th style="width:16%;">Tanggal diberikan</th>
-                <th style="width:16%;">Jatuh tempo berikutnya</th>
-                <th style="width:18%;">Dokter hewan</th>
-                <th style="width:12%;">No. batch</th>
-                <th style="width:12%;">Catatan</th>
+                <th scope="col" style="width:26%;">Vaksin</th>
+                <th scope="col" style="width:16%;">Tanggal diberikan</th>
+                <th scope="col" style="width:16%;">Jatuh tempo berikutnya</th>
+                <th scope="col" style="width:18%;">Dokter hewan</th>
+                <th scope="col" style="width:12%;">No. batch</th>
+                <th scope="col" style="width:12%;">Catatan</th>
             </tr>
         </thead>
         <tbody>

@@ -22,19 +22,19 @@
     <table>
         <thead>
             <tr>
-                <th>{{ __('admin.export_booking') }}</th>
-                <th>{{ __('admin.export_owner') }}</th>
-                <th>{{ __('admin.export_pet') }}</th>
-                <th>{{ __('admin.export_doctor') }}</th>
-                <th>{{ __('admin.export_date') }}</th>
-                <th>{{ __('admin.export_diagnosis') }}</th>
-                <th>{{ __('admin.export_treatment') }}</th>
-                <th>{{ __('admin.export_medicine') }}</th>
-                <th>{{ __('admin.export_consultation') }}</th>
-                <th>{{ __('admin.export_treatment_cost') }}</th>
-                <th>{{ __('admin.export_medicine_cost') }}</th>
-                <th>{{ __('admin.export_total') }}</th>
-                <th>{{ __('admin.export_payment') }}</th>
+                <th scope="col">{{ __('admin.export_booking') }}</th>
+                <th scope="col">{{ __('admin.export_owner') }}</th>
+                <th scope="col">{{ __('admin.export_pet') }}</th>
+                <th scope="col">{{ __('admin.export_doctor') }}</th>
+                <th scope="col">{{ __('admin.export_date') }}</th>
+                <th scope="col">{{ __('admin.export_diagnosis') }}</th>
+                <th scope="col">{{ __('admin.export_treatment') }}</th>
+                <th scope="col">{{ __('admin.export_medicine') }}</th>
+                <th scope="col">{{ __('admin.export_consultation') }}</th>
+                <th scope="col">{{ __('admin.export_treatment_cost') }}</th>
+                <th scope="col">{{ __('admin.export_medicine_cost') }}</th>
+                <th scope="col">{{ __('admin.export_total') }}</th>
+                <th scope="col">{{ __('admin.export_payment') }}</th>
             </tr>
         </thead>
         <tbody>

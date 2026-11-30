@@ -74,13 +74,13 @@
             <table class="w-full min-w-[860px] text-left">
                 <thead class="admin-table-head">
                     <tr>
-                        <th class="px-5 py-3">{{ __('inventory.col_reference') }}</th>
-                        <th class="px-5 py-3">{{ __('inventory.col_medicine') }}</th>
-                        <th class="px-5 py-3">{{ __('inventory.col_type') }}</th>
-                        <th class="px-5 py-3">{{ __('inventory.col_quantity') }}</th>
-                        <th class="hidden px-5 py-3 md:table-cell">{{ __('inventory.col_officer') }}</th>
-                        <th class="px-5 py-3">{{ __('inventory.col_date') }}</th>
-                        <th class="px-5 py-3">{{ __('inventory.col_status') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('inventory.col_reference') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('inventory.col_medicine') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('inventory.col_type') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('inventory.col_quantity') }}</th>
+                        <th scope="col" class="hidden px-5 py-3 md:table-cell">{{ __('inventory.col_officer') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('inventory.col_date') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('inventory.col_status') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">

@@ -130,7 +130,7 @@ class PaymentController extends Controller
 
         $proofPath = null;
         if ($method !== 'midtrans' && $request->hasFile('proof')) {
-            $proofPath = $request->file('proof')->store('refund-proofs', 'public');
+            $proofPath = $request->file('proof')->store('refund-proofs', 'local');
         }
 
         try {

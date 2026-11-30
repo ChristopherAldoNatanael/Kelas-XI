@@ -20,5 +20,12 @@
              demo di `pet_heal`. Buat sekali: CREATE DATABASE pet_heal_test;
              lalu DB_DATABASE=pet_heal_test php artisan migrate. -->
         <env name="DB_DATABASE" value="pet_heal_test"/>
+        <!-- Jangan pakai cache konfigurasi/route produksi saat test: berkas
+             cache mengabaikan override env di atas dan bisa membuat test
+             memakai sesi/database yang salah. Path *.testing.php sengaja tidak
+             dibuat sehingga Laravel membaca env + phpunit.xml. -->
+        <env name="APP_CONFIG_CACHE" value="bootstrap/cache/config.testing.php"/>
+        <env name="APP_ROUTES_CACHE" value="bootstrap/cache/routes.testing.php"/>
+        <env name="APP_EVENTS_CACHE" value="bootstrap/cache/events.testing.php"/>
     </php>
 </phpunit>

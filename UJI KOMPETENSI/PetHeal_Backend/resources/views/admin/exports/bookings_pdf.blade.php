@@ -20,14 +20,14 @@
     <table>
         <thead>
             <tr>
-                <th>#</th>
-                <th>{{ __('admin.export_pet') }}</th>
-                <th>{{ __('admin.export_owner') }}</th>
-                <th>{{ __('admin.export_doctor') }}</th>
-                <th>{{ __('admin.export_date') }}</th>
-                <th>{{ __('admin.export_time') }}</th>
-                <th>{{ __('admin.export_service') }}</th>
-                <th>{{ __('admin.export_status') }}</th>
+                <th scope="col">#</th>
+                <th scope="col">{{ __('admin.export_pet') }}</th>
+                <th scope="col">{{ __('admin.export_owner') }}</th>
+                <th scope="col">{{ __('admin.export_doctor') }}</th>
+                <th scope="col">{{ __('admin.export_date') }}</th>
+                <th scope="col">{{ __('admin.export_time') }}</th>
+                <th scope="col">{{ __('admin.export_service') }}</th>
+                <th scope="col">{{ __('admin.export_status') }}</th>
             </tr>
         </thead>
         <tbody>

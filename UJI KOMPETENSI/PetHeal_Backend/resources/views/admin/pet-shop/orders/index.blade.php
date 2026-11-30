@@ -51,15 +51,15 @@
             <table class="w-full text-left">
                 <thead class="admin-table-head">
                     <tr>
-                        <th class="px-5 py-3">{{ __('petshop.order_number') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.customer') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.items') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.total') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.payment_method_label') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.payment_status_label') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.order_status') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.created_at') }}</th>
-                        <th class="px-5 py-3"></th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.order_number') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.customer') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.items') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.total') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.payment_method_label') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.payment_status_label') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.order_status') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.created_at') }}</th>
+                        <th scope="col" class="px-5 py-3"></th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">

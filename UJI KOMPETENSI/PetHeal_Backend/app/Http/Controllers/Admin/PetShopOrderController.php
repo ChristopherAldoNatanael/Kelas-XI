@@ -211,7 +211,7 @@ class PetShopOrderController extends Controller
         // refund yang gagal.
         if ($validated['result'] === 'succeeded' && $request->hasFile('proof')) {
             $file = $request->file('proof');
-            $path = $file->store('refund-proofs', 'public');
+            $path = $file->store('refund-proofs', 'local');
             $extension = strtolower($file->getClientOriginalExtension());
 
             $refund->refresh()->forceFill([

@@ -394,7 +394,7 @@ private fun ServicePriceRow(
                         color = TextSecondary,
                         modifier = Modifier
                             .clip(RoundedCornerShape(PetHealRadius.pill))
-                            .clickable { onCompare(service.id!!) }
+                            .clickable { service.id?.let(onCompare) }
                             .padding(horizontal = 10.dp, vertical = 6.dp)
                     )
                 }

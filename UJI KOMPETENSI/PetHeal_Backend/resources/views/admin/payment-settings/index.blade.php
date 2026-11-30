@@ -325,12 +325,12 @@
                     <table class="admin-table w-full text-sm">
                         <thead>
                             <tr class="text-left text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                <th class="py-2 pr-4">{{ __('payments.version') }}</th>
-                                <th class="py-2 pr-4">{{ __('payments.environment') }}</th>
-                                <th class="py-2 pr-4">{{ __('payments.merchant_id') }}</th>
-                                <th class="py-2 pr-4">{{ __('payments.status') }}</th>
-                                <th class="py-2 pr-4">{{ __('payments.tested_at') }}</th>
-                                <th class="py-2">{{ __('payments.activation') ?? 'Aksi' }}</th>
+                                <th scope="col" class="py-2 pr-4">{{ __('payments.version') }}</th>
+                                <th scope="col" class="py-2 pr-4">{{ __('payments.environment') }}</th>
+                                <th scope="col" class="py-2 pr-4">{{ __('payments.merchant_id') }}</th>
+                                <th scope="col" class="py-2 pr-4">{{ __('payments.status') }}</th>
+                                <th scope="col" class="py-2 pr-4">{{ __('payments.tested_at') }}</th>
+                                <th scope="col" class="py-2">{{ __('payments.activation') ?? 'Aksi' }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -395,11 +395,11 @@
                     <table class="admin-table w-full text-sm">
                         <thead>
                             <tr class="text-left text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                <th class="py-2 pr-4">{{ __('payments.routing_time') }}</th>
-                                <th class="py-2 pr-4">{{ __('payments.clinic') }}</th>
-                                <th class="py-2 pr-4">{{ __('payments.routing_outcome') }}</th>
-                                <th class="py-2 pr-4">{{ __('payments.environment') }}</th>
-                                <th class="py-2 pr-4">{{ __('payments.reason') }}</th>
+                                <th scope="col" class="py-2 pr-4">{{ __('payments.routing_time') }}</th>
+                                <th scope="col" class="py-2 pr-4">{{ __('payments.clinic') }}</th>
+                                <th scope="col" class="py-2 pr-4">{{ __('payments.routing_outcome') }}</th>
+                                <th scope="col" class="py-2 pr-4">{{ __('payments.environment') }}</th>
+                                <th scope="col" class="py-2 pr-4">{{ __('payments.reason') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
@@ -434,11 +434,11 @@
                     <table class="admin-table w-full text-sm">
                         <thead>
                             <tr class="text-left text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                                <th class="py-2 pr-4">{{ __('payments.routing_time') }}</th>
-                                <th class="py-2 pr-4">{{ __('payments.webhook_order') }}</th>
-                                <th class="py-2 pr-4">{{ __('payments.webhook_status') }}</th>
-                                <th class="py-2 pr-4">{{ __('payments.webhook_note') }}</th>
-                                <th class="py-2 pr-4">{{ __('common.action') }}</th>
+                                <th scope="col" class="py-2 pr-4">{{ __('payments.routing_time') }}</th>
+                                <th scope="col" class="py-2 pr-4">{{ __('payments.webhook_order') }}</th>
+                                <th scope="col" class="py-2 pr-4">{{ __('payments.webhook_status') }}</th>
+                                <th scope="col" class="py-2 pr-4">{{ __('payments.webhook_note') }}</th>
+                                <th scope="col" class="py-2 pr-4">{{ __('common.action') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 dark:divide-slate-800">

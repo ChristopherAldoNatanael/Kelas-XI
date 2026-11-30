@@ -5,22 +5,23 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Booking;
+use App\Models\Clinic;
 use App\Models\Doctor;
 use App\Models\MedicalRecord;
 use App\Models\Payment;
-use App\Models\Pet;
 use App\Models\PaymentMethod;
+use App\Models\Pet;
 use App\Models\Service;
-use App\Support\PetAccess;
 use App\Services\DoctorScheduleService;
 use App\Services\FCMService;
 use App\Services\QueueService;
 use App\Support\Money;
+use App\Support\PetAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class BookingController extends Controller
 {
@@ -45,7 +46,7 @@ class BookingController extends Controller
     private function attachQueueMeta(Booking $booking, ?int $position = null): Booking
     {
         $booking->setAttribute('queue_label', $booking->queue_number
-            ? 'A-' . str_pad((string) $booking->queue_number, 2, '0', STR_PAD_LEFT)
+            ? 'A-'.str_pad((string) $booking->queue_number, 2, '0', STR_PAD_LEFT)
             : null);
         // Posisi bisa dihitung sekaligus untuk satu halaman (positionsFor) atau
         // per baris (positionOf); pemanggil yang menentukan.
@@ -156,19 +157,19 @@ class BookingController extends Controller
     {
         $user = $request->user();
         $booking = Booking::with([
-                'pet.user:id,name',
-                'doctor',
-                'service',
-                'clinic',
-                'medicalRecord',
-                // Bukti transfer hanya dibutuhkan di detail booking, bukan di
-                // daftar. Pemilik memakainya untuk mencocokkan mutasi rekening.
-                'refunds' => fn ($query) => $query->orderByDesc('id'),
-            ])
+            'pet.user:id,name',
+            'doctor',
+            'service',
+            'clinic',
+            'medicalRecord',
+            // Bukti transfer hanya dibutuhkan di detail booking, bukan di
+            // daftar. Pemilik memakainya untuk mencocokkan mutasi rekening.
+            'refunds' => fn ($query) => $query->orderByDesc('id'),
+        ])
             ->withSum('refunds as refunded_total', 'amount')
             ->find($id);
 
-        if (!$booking || !$this->canViewBooking($booking, $user)) {
+        if (! $booking || ! $this->canViewBooking($booking, $user)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Booking not found',
@@ -196,7 +197,6 @@ class BookingController extends Controller
             'data' => $this->attachQueueMeta($booking),
         ]);
     }
-
 
     /**
      * Bukti transfer yang boleh dilihat pemilik.
@@ -254,12 +254,12 @@ class BookingController extends Controller
         $requestClinicSlug = $request->input('clinic_slug');
         $requestClinicId = null;
 
-        if (!$userClinicId && !$isSuperAdmin) {
+        if (! $userClinicId && ! $isSuperAdmin) {
             // User tanpa clinic_id (regular customer): wajib pilih melalui doctor/service
             // clinic_id akan diresole dari doctor setelah validasi
             // Tidak lagi 403 — izinkan lanjut, validasi di bawah.
             if ($requestClinicSlug) {
-                $requestedClinic = \App\Models\Clinic::where('slug', $requestClinicSlug)
+                $requestedClinic = Clinic::where('slug', $requestClinicSlug)
                     ->where('is_active', true)->first();
                 if ($requestedClinic) {
                     $requestClinicId = $requestedClinic->id;
@@ -296,7 +296,7 @@ class BookingController extends Controller
 
         // Verifikasi akses hewan: pemilik atau pengasuh aktif.
         $pet = Pet::whereIn('id', $accessiblePetIds)->find($request->input('pet_id'));
-        if (!$pet) {
+        if (! $pet) {
             return response()->json([
                 'success' => false,
                 'message' => 'Pet not found',
@@ -304,7 +304,7 @@ class BookingController extends Controller
         }
 
         $doctor = Doctor::where('is_active', true)->find($request->input('doctor_id'));
-        if (!$doctor) {
+        if (! $doctor) {
             return response()->json([
                 'success' => false,
                 'message' => 'Doctor not found',
@@ -319,7 +319,7 @@ class BookingController extends Controller
                 ->where('clinic_id', $doctor->clinic_id)
                 ->first();
 
-            if (!$sourceRecord) {
+            if (! $sourceRecord) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Rekam medis rujukan tidak ditemukan untuk hewan ini di klinik tersebut.',
@@ -328,7 +328,7 @@ class BookingController extends Controller
         }
 
         $service = Service::active()->find($request->input('service_id'));
-        if (!$service) {
+        if (! $service) {
             return response()->json([
                 'success' => false,
                 'message' => 'Service not found',
@@ -439,6 +439,11 @@ class BookingController extends Controller
             : (int) $request->user()->id;
 
         $booking = DB::transaction(function () use ($request, $paymentType, $totalAmount, $dpAmount, $paidAmount, $remainingAmount, $paymentStatus, $doctor, $paymentMethodName, $petOwnerId, $createdByUserId) {
+            // Serialisasi per dokter: dua request yang lolos validasi jadwal
+            // pada saat yang sama akan mengantre di baris dokter ini, jadi
+            // pengecekan slot di bawah tidak bisa balapan (AUD-006).
+            Doctor::whereKey($doctor->id)->lockForUpdate()->first();
+
             // Double-book check scoped within the same clinic
             $existingBooking = Booking::where('doctor_id', $request->input('doctor_id'))
                 ->where('clinic_id', $doctor->clinic_id)
@@ -474,7 +479,7 @@ class BookingController extends Controller
             ]);
         });
 
-        if (!$booking) {
+        if (! $booking) {
             return response()->json([
                 'success' => false,
                 'message' => 'This time slot is already booked',
@@ -519,17 +524,17 @@ class BookingController extends Controller
     {
         $booking = Booking::with(['pet', 'doctor', 'service', 'clinic'])->find($id);
 
-        if (!$booking || !$this->canViewBooking($booking, $request->user())) {
+        if (! $booking || ! $this->canViewBooking($booking, $request->user())) {
             return response()->json([
                 'success' => false,
                 'message' => 'Booking tidak ditemukan.',
             ], 404);
         }
 
-        if (!$this->canCheckInBooking($booking, $request->user())) {
+        if (! $this->canCheckInBooking($booking, $request->user())) {
             return response()->json([
                 'success' => false,
-                'message' => 'Hanya pemilik hewan yang dapat melakukan check-in.',
+                'message' => 'Anda tidak memiliki akses untuk check-in booking ini.',
             ], 403);
         }
 
@@ -576,22 +581,22 @@ class BookingController extends Controller
             'reason' => 'nullable|string|max:500',
         ]);
 
-        $userId = (int) $request->user()->id;
+        $user = $request->user();
         // PHASE 3 (B16): NULL instead of '' so reports/queries see one
         // representation of "no reason" (admin side requires a reason).
         $reason = $request->filled('reason') ? $request->input('reason') : null;
 
-        $booking = DB::transaction(function () use ($userId, $id, $reason) {
+        $booking = DB::transaction(function () use ($user, $id, $reason) {
             // Baris dikunci sebelum dibaca. Tanpa lock, admin bisa
             // mengonfirmasi booking yang pada detik yang sama sedang
             // dibatalkan pasien, sehingga pasien menerima notifikasi
             // "dikonfirmasi" dan "dibatalkan" sekaligus.
-            $booking = Booking::where('user_id', $userId)
-                ->whereKey($id)
-                ->lockForUpdate()
-                ->first();
+            // Baris dikunci sebelum dibaca. Pemilik dan pengasuh aktif boleh
+            // membatalkan booking hewan yang mereka kelola; keputusan akses
+            // memakai aturan yang sama dengan halaman detail.
+            $booking = Booking::whereKey($id)->lockForUpdate()->first();
 
-            if (! $booking || ! in_array($booking->status, ['pending', 'confirmed'], true)) {
+            if (! $booking || ! $this->canViewBooking($booking, $user) || ! in_array($booking->status, ['pending', 'confirmed'], true)) {
                 return null;
             }
 
@@ -613,7 +618,7 @@ class BookingController extends Controller
             return $booking->fresh();
         });
 
-        if (!$booking) {
+        if (! $booking) {
             return response()->json([
                 'success' => false,
                 'message' => 'Booking not found or cannot be cancelled',
@@ -639,7 +644,7 @@ class BookingController extends Controller
                     number_format($refundDue, 0, ',', '.')
                 ),
                 $booking,
-                $userId
+                (int) $booking->user_id
             );
 
             Log::warning('Pasien membatalkan booking yang sudah dibayar', [
@@ -651,7 +656,7 @@ class BookingController extends Controller
 
         // Send notification
         $this->fcmService->sendBookingStatusUpdate(
-            $userId,
+            (int) $booking->user_id,
             $booking->pet->name,
             'cancelled',
             $booking->booking_date,
@@ -686,7 +691,7 @@ class BookingController extends Controller
         $result = DB::transaction(function () use ($request, $id) {
             $booking = $request->user()->bookings()->lockForUpdate()->find($id);
 
-            if (!$booking) {
+            if (! $booking) {
                 return ['status' => 404, 'message' => 'Booking tidak ditemukan.'];
             }
 
@@ -742,11 +747,11 @@ class BookingController extends Controller
 
     public function reschedule(Request $request, $id)
     {
-        $booking = $request->user()->bookings()
-            ->where('status', 'pending')
-            ->find($id);
+        // Pemilik dan pengasuh aktif sama-sama boleh memindahkan jadwal.
+        // Status tetap harus `pending` (jadwal belum dikunci klinik).
+        $booking = Booking::where('status', 'pending')->find($id);
 
-        if (!$booking) {
+        if (! $booking || ! $this->canViewBooking($booking, $request->user())) {
             return response()->json([
                 'success' => false,
                 'message' => 'Booking not found or cannot be rescheduled',
@@ -762,7 +767,7 @@ class BookingController extends Controller
         $doctor = Doctor::where('id', $booking->doctor_id)
             ->where('clinic_id', $booking->clinic_id)
             ->first();
-        if (!$doctor) {
+        if (! $doctor) {
             return response()->json([
                 'success' => false,
                 'message' => 'Doctor not found',
@@ -783,6 +788,10 @@ class BookingController extends Controller
         }
 
         $rescheduled = DB::transaction(function () use ($booking, $request, $id) {
+            // Serialisasi per dokter agar dua reschedule bersamaan tidak lolos
+            // pengecekan slot (lihat juga store()).
+            Doctor::whereKey($booking->doctor_id)->lockForUpdate()->first();
+
             // Double-book check scoped within the same clinic
             $existingBooking = Booking::where('doctor_id', $booking->doctor_id)
                 ->where('clinic_id', $booking->clinic_id)
@@ -805,7 +814,7 @@ class BookingController extends Controller
             return true;
         });
 
-        if (!$rescheduled) {
+        if (! $rescheduled) {
             return response()->json([
                 'success' => false,
                 'message' => 'This time slot is already booked',
@@ -840,7 +849,7 @@ class BookingController extends Controller
             ->whereIn('status', ['pending', 'cancelled'])
             ->find($id);
 
-        if (!$booking) {
+        if (! $booking) {
             return response()->json([
                 'success' => false,
                 'message' => 'Booking not found or cannot be deleted',
@@ -883,11 +892,11 @@ class BookingController extends Controller
         $isOwner = (int) $booking->user_id === (int) $user->id;
         $permission = $isOwner ? null : PetAccess::permissionFor($user, (int) $booking->pet_id);
 
-        $booking->setAttribute('is_caregiver_booking', !$isOwner);
+        $booking->setAttribute('is_caregiver_booking', ! $isOwner);
         $booking->setAttribute('caregiver_permission', $permission);
         $booking->setAttribute('owner_name', $isOwner ? null : $booking->pet?->user?->name);
 
-        if (!$isOwner) {
+        if (! $isOwner) {
             $booking->setAttribute('total_amount', null);
             $booking->setAttribute('paid_amount', null);
             $booking->setAttribute('remaining_amount', null);

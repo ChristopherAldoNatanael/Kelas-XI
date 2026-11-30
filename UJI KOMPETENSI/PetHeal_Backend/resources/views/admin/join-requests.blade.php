@@ -57,14 +57,14 @@
             <table class="w-full text-left">
                 <thead class="admin-table-head">
                     <tr>
-                        <th class="px-5 py-3">{{ __('clinics.request_date') }}</th>
-                        <th class="px-5 py-3">{{ __('clinics.request_type') }}</th>
-                        <th class="px-5 py-3">{{ __('clinics.request_name') }}</th>
-                        <th class="px-5 py-3">{{ __('clinics.request_email') }}</th>
-                        <th class="px-5 py-3">{{ __('clinics.request_phone') }}</th>
-                        <th class="px-5 py-3">{{ __('clinics.request_clinic') }}</th>
-                        <th class="px-5 py-3">{{ __('clinics.request_status') }}</th>
-                        <th class="px-5 py-3 text-center">{{ __('clinics.request_action') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('clinics.request_date') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('clinics.request_type') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('clinics.request_name') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('clinics.request_email') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('clinics.request_phone') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('clinics.request_clinic') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('clinics.request_status') }}</th>
+                        <th scope="col" class="px-5 py-3 text-center">{{ __('clinics.request_action') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">

@@ -93,15 +93,15 @@
             <table class="w-full text-left">
                 <thead class="admin-table-head">
                     <tr>
-                        <th class="px-5 py-3">{{ __('clinics.th_clinic') }}</th>
-                        <th class="px-5 py-3">{{ __('dashboard.location') }}</th>
-                        <th class="px-5 py-3 text-center">{{ __('dashboard.doctors') }}</th>
-                        <th class="px-5 py-3 text-center">{{ __('dashboard.services_count') }}</th>
-                        <th class="px-5 py-3 text-center">{{ __('dashboard.bookings') }}</th>
-                        <th class="px-5 py-3 text-center">{{ __('dashboard.users') }}</th>
-                        <th class="px-5 py-3">{{ __('common.color') }}</th>
-                        <th class="px-5 py-3">{{ __('common.status') }}</th>
-                        <th class="px-5 py-3 text-center">{{ __('common.actions') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('clinics.th_clinic') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('dashboard.location') }}</th>
+                        <th scope="col" class="px-5 py-3 text-center">{{ __('dashboard.doctors') }}</th>
+                        <th scope="col" class="px-5 py-3 text-center">{{ __('dashboard.services_count') }}</th>
+                        <th scope="col" class="px-5 py-3 text-center">{{ __('dashboard.bookings') }}</th>
+                        <th scope="col" class="px-5 py-3 text-center">{{ __('dashboard.users') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('common.color') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('common.status') }}</th>
+                        <th scope="col" class="px-5 py-3 text-center">{{ __('common.actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">
@@ -110,7 +110,7 @@
                             <td class="px-5 py-3">
                                 <div class="flex items-center gap-3">
                                     @if($clinic->logo_url)
-                                        <img src="{{ $clinic->logo_url }}" alt="{{ $clinic->name }}"
+                                        <img alt="" src="{{ $clinic->logo_url }}" alt="{{ $clinic->name }}"
                                              class="h-9 w-9 rounded-lg border border-slate-200 object-cover dark:border-slate-700">
                                     @else
                                         <span class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-[11px] font-bold text-white"

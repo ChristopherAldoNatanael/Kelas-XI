@@ -43,58 +43,10 @@ Route::post('/akun/aktivasi/{token}', [\App\Http\Controllers\PatientActivationCo
     ->middleware('throttle:otp-verify')
     ->name('patient.activate');
 
-// Maintenance mode check
-Route::get('/maintenance', function () {
-    return view('maintenance');
-})->name('maintenance');
-
-Route::get('/down.json', function () {
-    return response()->json(['maintenance' => true, 'message' => 'Sedang dalam pemeliharaan'], 503);
-});
-
-// Welcome page
-//
-// Angka dan status server dihitung di sini lalu di-cache 60 detik. Sebelumnya
-// lima query dijalankan langsung dari Blade pada setiap kunjungan (audit web
-// pemilik klinik P2-2), dan label "server menyala" adalah teks statis (P2-1).
-Route::get('/', function () {
-    if (app()->isDownForMaintenance()) {
-        return redirect()->route('maintenance');
-    }
-
-    $stats = \Illuminate\Support\Facades\Cache::remember('landing_stats_v1', 60, function () {
-        $count = function (string $class, ?\Closure $scope = null) {
-            try {
-                $query = $class::query();
-                if ($scope) {
-                    $scope($query);
-                }
-                return $query->count();
-            } catch (\Throwable $e) {
-                return null;
-            }
-        };
-
-        return [
-            'doctors' => $count(\App\Models\Doctor::class, fn ($q) => $q->where('is_active', true)),
-            'todayBookings' => $count(\App\Models\Booking::class, fn ($q) => $q->whereDate('booking_date', today())),
-            'patients' => $count(\App\Models\User::class, fn ($q) => $q->where('role', 'user')),
-            'records' => $count(\App\Models\MedicalRecord::class),
-            'clinics' => $count(\App\Models\Clinic::class, fn ($q) => $q->where('is_active', true)),
-            'services' => $count(\App\Models\Service::class, fn ($q) => $q->where('is_active', true)),
-        ];
-    });
-
-    $healthy = false;
-    try {
-        \Illuminate\Support\Facades\DB::select('select 1');
-        $healthy = true;
-    } catch (\Throwable $e) {
-        $healthy = false;
-    }
-
-    return view('welcome', $stats + ['healthy' => $healthy]);
-});
+// Halaman publik dasar (lihat LandingController agar route bisa di-cache).
+Route::get('/maintenance', [\App\Http\Controllers\LandingController::class, 'maintenance'])->name('maintenance');
+Route::get('/down.json', [\App\Http\Controllers\LandingController::class, 'downJson']);
+Route::get('/', [\App\Http\Controllers\LandingController::class, 'index']);
 
 /*
 |--------------------------------------------------------------------------
@@ -113,6 +65,13 @@ Route::get('/medical-records/{record}/attachments/{attachment}', [MedicalRecordC
 Route::get('/medical-records/{id}/verify', [MedicalRecordController::class, 'verify'])
     ->middleware('signed')
     ->name('medical-records.verify');
+
+// Bukti transfer refund: berkas sensitif, hanya lewat tautan bertanda tangan.
+Route::get('/refund-proofs/{type}/{id}', [\App\Http\Controllers\RefundProofController::class, 'show'])
+    ->whereIn('type', ['booking', 'petshop'])
+    ->whereNumber('id')
+    ->middleware('signed')
+    ->name('refund-proof.show');
 
 // Admin Authentication Routes (Public)
 Route::get('/admin/login', [AdminAuthController::class, 'showLoginForm'])->name('admin.login');

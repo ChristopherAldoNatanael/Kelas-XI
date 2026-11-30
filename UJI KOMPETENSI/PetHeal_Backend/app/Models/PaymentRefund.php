@@ -43,7 +43,11 @@ class PaymentRefund extends Model
             return null;
         }
 
-        return \Illuminate\Support\Facades\Storage::disk('public')->url($this->proof_path);
+        return \Illuminate\Support\Facades\URL::temporarySignedRoute(
+            'refund-proof.show',
+            now()->addMinutes(30),
+            ['type' => 'petshop', 'id' => $this->id]
+        );
     }
 
     public static function generateRefundCode(): string

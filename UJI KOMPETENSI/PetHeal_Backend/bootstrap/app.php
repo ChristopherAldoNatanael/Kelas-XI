@@ -51,16 +51,16 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\SetLocale::class,
         ]);
 
-        // Kompresi JSON untuk Android; OkHttp otomatis men-decompress.
-        $middleware->api(append: [
-            \App\Http\Middleware\CompressJsonResponse::class,
-        ]);
+        // Kompresi gzip untuk HTML/JSON/CSS/SVG (Android OkHttp otomatis
+        // men-decompress). Global agar halaman web ikut ringan.
+        $middleware->append(\App\Http\Middleware\CompressResponse::class);
 
         // Selaraskan origin aset dengan host request saat ASSET_URL masih
         // menunjuk loopback (mis. dibuka lewat ngrok).
         $middleware->append(\App\Http\Middleware\UseRequestAssetOrigin::class);
         $middleware->append(\App\Http\Middleware\CacheStaticAssets::class);
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+        $middleware->append(\App\Http\Middleware\CachePolicy::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Midtrans Server Key tidak boleh ikut ter-flash ke session saat

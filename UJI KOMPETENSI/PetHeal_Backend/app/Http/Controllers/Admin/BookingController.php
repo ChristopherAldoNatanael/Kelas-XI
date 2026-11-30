@@ -8,12 +8,18 @@ use App\Models\Booking;
 use App\Models\Clinic;
 use App\Models\Doctor;
 use App\Models\DoctorScheduleException;
+use App\Models\Pet;
+use App\Models\Service;
+use App\Models\User;
 use App\Services\DoctorScheduleService;
 use App\Services\FCMService;
 use App\Services\QueueService;
+use App\Services\RefundService;
+use App\Support\WhatsApp;
+use Carbon\Carbon;
 use Dompdf\Dompdf;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class BookingController extends Controller
@@ -36,7 +42,7 @@ class BookingController extends Controller
         $clinicId = currentClinicId();
 
         $query = Booking::with(['user', 'pet', 'doctor', 'service'])
-            ->when($clinicId, fn($q) => $q->where('clinic_id', $clinicId));
+            ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId));
 
         // Filter status. PENTING: pakai filled(), bukan has(). Form filter
         // selalu mengirim `status=` dan `date=` walau dikosongkan, sedangkan
@@ -59,7 +65,7 @@ class BookingController extends Controller
         $term = trim((string) $request->input('search'));
         if ($term !== '') {
             $query->where(function ($q) use ($term) {
-                $like = '%' . $term . '%';
+                $like = '%'.$term.'%';
                 $q->where('id', 'like', $like)
                     ->orWhereHas('user', function ($u) use ($like) {
                         $u->where('name', 'like', $like)
@@ -96,14 +102,15 @@ class BookingController extends Controller
 
         // The schedule board is an operational, clinic-scoped screen. A super
         // admin in system-overview mode must choose a clinic first.
-        if (!$clinicId) {
+        if (! $clinicId) {
             $clinics = Clinic::where('is_active', true)->orderBy('name')->get();
+
             return view('admin.schedule.select_clinic', compact('clinics'));
         }
 
         $doctors = Doctor::query()
             ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
-            ->when(!empty($validated['doctor_id']), fn ($q) => $q->whereKey($validated['doctor_id']))
+            ->when(! empty($validated['doctor_id']), fn ($q) => $q->whereKey($validated['doctor_id']))
             // Preload klinik: effectiveSchedule() membaca jam operasional dan
             // libur klinik untuk setiap dokter di papan jadwal.
             ->with('clinic')
@@ -114,7 +121,7 @@ class BookingController extends Controller
         $bookings = Booking::with(['user', 'pet', 'doctor', 'service'])
             ->where('booking_date', $selectedDate)
             ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
-            ->when(!empty($validated['doctor_id']), fn ($q) => $q->where('doctor_id', $validated['doctor_id']))
+            ->when(! empty($validated['doctor_id']), fn ($q) => $q->where('doctor_id', $validated['doctor_id']))
             ->orderBy('booking_time')
             ->get();
 
@@ -145,19 +152,19 @@ class BookingController extends Controller
             $effectiveSchedules[$doctor->id] = $schedule;
 
             foreach ($bookingsByDoctor[$doctor->id] ?? [] as $booking) {
-                if (!in_array($booking->status, ['pending', 'confirmed'], true)) {
+                if (! in_array($booking->status, ['pending', 'confirmed'], true)) {
                     continue;
                 }
-                if (!$this->schedule->isTimeWithinSchedule($schedule, (string) $booking->booking_time)) {
+                if (! $this->schedule->isTimeWithinSchedule($schedule, (string) $booking->booking_time)) {
                     $bookingsNeedingReview[$booking->id] = true;
                 }
             }
         }
 
         $selectedDoctorId = $validated['doctor_id'] ?? null;
-        $previousDate = \Carbon\Carbon::parse($selectedDate)->subDay()->toDateString();
-        $nextDate = \Carbon\Carbon::parse($selectedDate)->addDay()->toDateString();
-        $isToday = \Carbon\Carbon::parse($selectedDate)->isToday();
+        $previousDate = Carbon::parse($selectedDate)->subDay()->toDateString();
+        $nextDate = Carbon::parse($selectedDate)->addDay()->toDateString();
+        $isToday = Carbon::parse($selectedDate)->isToday();
 
         return view('admin.schedule.index', compact(
             'doctors',
@@ -186,7 +193,7 @@ class BookingController extends Controller
     {
         $clinicId = currentClinicId();
 
-        if (!$clinicId) {
+        if (! $clinicId) {
             return redirect()->route('admin.dashboard')->with('error', 'Pilih klinik terlebih dahulu.');
         }
 
@@ -196,7 +203,7 @@ class BookingController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'specialization', 'start_time', 'end_time']);
 
-        $services = \App\Models\Service::query()
+        $services = Service::query()
             ->where('clinic_id', $clinicId)
             ->where('is_active', true)
             ->orderBy('name')
@@ -208,7 +215,7 @@ class BookingController extends Controller
             'selectedDoctorId' => $request->integer('doctor_id') ?: null,
             'selectedDate' => $request->query('date') ?: now()->toDateString(),
             'preselectedOwner' => $request->integer('owner_id')
-                ? \App\Models\User::with('pets:id,user_id,name,species')
+                ? User::with('pets:id,user_id,name,species')
                     ->where('role', 'user')
                     ->find($request->integer('owner_id'))
                 : null,
@@ -232,7 +239,7 @@ class BookingController extends Controller
             ->with('clinic')
             ->find($validated['doctor_id']);
 
-        if (!$doctor) {
+        if (! $doctor) {
             return response()->json(['success' => false, 'message' => 'Dokter tidak ditemukan di klinik ini.'], 404);
         }
 
@@ -250,7 +257,7 @@ class BookingController extends Controller
     {
         $clinicId = currentClinicId();
 
-        if (!$clinicId) {
+        if (! $clinicId) {
             return redirect()->route('admin.dashboard')->with('error', 'Pilih klinik terlebih dahulu.');
         }
 
@@ -265,15 +272,15 @@ class BookingController extends Controller
             'confirm_now' => 'nullable|boolean',
         ]);
 
-        $owner = \App\Models\User::query()
+        $owner = User::query()
             ->where('role', 'user')
             ->find($validated['user_id']);
 
-        $pet = \App\Models\Pet::query()
+        $pet = Pet::query()
             ->where('user_id', $validated['user_id'])
             ->find($validated['pet_id']);
 
-        if (!$owner || !$pet) {
+        if (! $owner || ! $pet) {
             return back()->withInput()->with('error', 'Hewan yang dipilih bukan milik pemilik tersebut.');
         }
 
@@ -282,18 +289,18 @@ class BookingController extends Controller
             ->where('is_active', true)
             ->find($validated['doctor_id']);
 
-        if (!$doctor) {
+        if (! $doctor) {
             return back()->withInput()->with('error', 'Dokter yang dipilih tidak aktif di klinik ini.');
         }
 
         $service = null;
-        if (!empty($validated['service_id'])) {
-            $service = \App\Models\Service::query()
+        if (! empty($validated['service_id'])) {
+            $service = Service::query()
                 ->where('clinic_id', $clinicId)
                 ->where('is_active', true)
                 ->find($validated['service_id']);
 
-            if (!$service) {
+            if (! $service) {
                 return back()->withInput()->with('error', 'Layanan yang dipilih tidak aktif di klinik ini.');
             }
         }
@@ -301,7 +308,7 @@ class BookingController extends Controller
         $clinic = currentClinic();
         $closure = $clinic?->closureOn($validated['booking_date']);
         if ($closure) {
-            return back()->withInput()->with('error', 'Klinik tutup pada tanggal tersebut (' . $closure->reason . '). Pilih tanggal lain.');
+            return back()->withInput()->with('error', 'Klinik tutup pada tanggal tersebut ('.$closure->reason.'). Pilih tanggal lain.');
         }
 
         if ($message = $this->schedule->validateSlot($doctor, $validated['booking_date'], $validated['booking_time'])) {
@@ -312,7 +319,7 @@ class BookingController extends Controller
             ->where('clinic_id', $clinicId)
             ->where('doctor_id', $doctor->id)
             ->whereDate('booking_date', $validated['booking_date'])
-            ->whereTime('booking_time', $validated['booking_time'] . ':00')
+            ->whereTime('booking_time', $validated['booking_time'].':00')
             ->whereIn('status', ['pending', 'confirmed'])
             ->exists();
 
@@ -341,7 +348,6 @@ class BookingController extends Controller
             'clinic_id' => $clinicId,
             'confirmed_at' => $status === 'confirmed' ? now() : null,
         ]);
-
         AuditLog::log(
             'booking.create',
             "Booking #{$booking->id} dibuat dari panel untuk {$pet->name} ({$owner->name}) dengan {$doctor->name} pada {$validated['booking_date']} {$validated['booking_time']}.",
@@ -349,7 +355,7 @@ class BookingController extends Controller
         );
 
         return redirect()->route('admin.bookings.show', $booking->id)
-            ->with('success', 'Janji temu dibuat. ' . ($status === 'confirmed' ? 'Status sudah dikonfirmasi.' : 'Status masih menunggu konfirmasi.'));
+            ->with('success', 'Janji temu dibuat. '.($status === 'confirmed' ? 'Status sudah dikonfirmasi.' : 'Status masih menunggu konfirmasi.'));
     }
 
     /**
@@ -372,17 +378,17 @@ class BookingController extends Controller
             ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
             ->findOrFail($id);
 
-        if (!in_array($booking->status, ['pending', 'confirmed'], true)) {
+        if (! in_array($booking->status, ['pending', 'confirmed'], true)) {
             return back()->with('error', 'Hanya booking yang belum selesai bisa dipindahkan.');
         }
 
-        if (!$booking->doctor) {
+        if (! $booking->doctor) {
             return back()->with('error', 'Booking ini tidak punya dokter, jadi jadwal tidak bisa dipindahkan.');
         }
 
         $closure = currentClinic()?->closureOn($validated['booking_date']);
         if ($closure) {
-            return back()->with('error', 'Klinik tutup pada tanggal tersebut (' . $closure->reason . ').');
+            return back()->with('error', 'Klinik tutup pada tanggal tersebut ('.$closure->reason.').');
         }
 
         if ($message = $this->schedule->validateSlot($booking->doctor, $validated['booking_date'], $validated['booking_time'])) {
@@ -393,7 +399,7 @@ class BookingController extends Controller
             ->where('clinic_id', $booking->clinic_id)
             ->where('doctor_id', $booking->doctor_id)
             ->whereDate('booking_date', $validated['booking_date'])
-            ->whereTime('booking_time', $validated['booking_time'] . ':00')
+            ->whereTime('booking_time', $validated['booking_time'].':00')
             ->whereIn('status', ['pending', 'confirmed'])
             ->whereKeyNot($booking->id)
             ->exists();
@@ -402,7 +408,7 @@ class BookingController extends Controller
             return back()->with('error', 'Slot tujuan sudah terisi. Pilih jam lain.');
         }
 
-        $before = $booking->booking_date . ' ' . $booking->booking_time;
+        $before = $booking->booking_date.' '.$booking->booking_time;
 
         $booking->update([
             'booking_date' => $validated['booking_date'],
@@ -419,20 +425,20 @@ class BookingController extends Controller
         AuditLog::log(
             'booking.reschedule',
             "Booking #{$booking->id} dipindahkan dari {$before} ke {$validated['booking_date']} {$validated['booking_time']}."
-                . (!empty($validated['reason']) ? " Alasan: {$validated['reason']}" : ''),
+                .(! empty($validated['reason']) ? " Alasan: {$validated['reason']}" : ''),
             $booking
         );
 
         $this->fcmService->sendToUser(
             (int) $booking->user_id,
             'Jadwal kunjungan diubah',
-            'Booking #' . $booking->id . ' (' . ($booking->pet?->name ?? 'hewan Anda') . ') dipindahkan ke '
-                . \Carbon\Carbon::parse($validated['booking_date'])->translatedFormat('d F Y') . ' pukul '
-                . $validated['booking_time'] . '. Hubungi klinik bila waktu ini tidak cocok.',
+            'Booking #'.$booking->id.' ('.($booking->pet?->name ?? 'hewan Anda').') dipindahkan ke '
+                .Carbon::parse($validated['booking_date'])->translatedFormat('d F Y').' pukul '
+                .$validated['booking_time'].'. Hubungi klinik bila waktu ini tidak cocok.',
             ['type' => 'booking', 'booking_id' => (string) $booking->id, 'clinic_id' => (string) $booking->clinic_id]
         );
 
-        return back()->with('success', 'Jadwal dipindahkan ke ' . $validated['booking_date'] . ' pukul ' . $validated['booking_time'] . '.');
+        return back()->with('success', 'Jadwal dipindahkan ke '.$validated['booking_date'].' pukul '.$validated['booking_time'].'.');
     }
 
     /**
@@ -450,7 +456,7 @@ class BookingController extends Controller
         // Ringkasan refund: berapa yang sudah dikembalikan dan berapa sisa
         // dana yang masih bisa dikembalikan. Dihitung di server agar form
         // tidak menampilkan batas yang salah.
-        $refundService = app(\App\Services\RefundService::class);
+        $refundService = app(RefundService::class);
         $refunds = $booking->refunds()->latest()->get();
         $refundedTotal = $refundService->refundedTotal($booking);
         $refundable = $refundService->refundableAmount($booking);
@@ -474,7 +480,7 @@ class BookingController extends Controller
             'clinic' => $booking->clinic?->name ?? config('app.name'),
             'amount' => number_format($refundable, 0, ',', '.'),
         ]);
-        $refundWaLink = \App\Support\WhatsApp::link($patientPhone, $refundWaMessage);
+        $refundWaLink = WhatsApp::link($patientPhone, $refundWaMessage);
         $canRefundViaMidtrans = $refundable > 0 && $booking->refundableOnlinePayment() !== null;
 
         return view('admin.bookings.show', compact(
@@ -499,7 +505,7 @@ class BookingController extends Controller
 
         // PHASE 3 (C-01): status transition under row lock so concurrent
         // confirm/cancel/complete cannot interleave (last-write-wins).
-        $booking = \Illuminate\Support\Facades\DB::transaction(function () use ($id, $clinicId) {
+        $booking = DB::transaction(function () use ($id, $clinicId) {
             $query = Booking::with(['pet'])->where('status', 'pending')->where('id', $id);
             if ($clinicId) {
                 $query->where('clinic_id', $clinicId);
@@ -547,7 +553,7 @@ class BookingController extends Controller
         $blockedByNoRecord = null;
 
         // PHASE 3 (C-01): see confirm().
-        $booking = \Illuminate\Support\Facades\DB::transaction(function () use ($id, $clinicId, $request, &$blockedByUnpaid, &$blockedByNoRecord) {
+        $booking = DB::transaction(function () use ($id, $clinicId, $request, &$blockedByUnpaid, &$blockedByNoRecord) {
             $query = Booking::with(['pet'])->whereIn('status', ['pending', 'confirmed'])->where('id', $id);
             if ($clinicId) {
                 $query->where('clinic_id', $clinicId);
@@ -591,7 +597,7 @@ class BookingController extends Controller
         if ($blockedByUnpaid) {
             return redirect()->back()->with('error', __('admin.complete_unpaid_blocked', [
                 'id' => $blockedByUnpaid->id,
-                'amount' => 'Rp ' . number_format((float) $blockedByUnpaid->remaining_amount, 0, ',', '.'),
+                'amount' => 'Rp '.number_format((float) $blockedByUnpaid->remaining_amount, 0, ',', '.'),
             ]));
         }
 
@@ -606,7 +612,7 @@ class BookingController extends Controller
             $booking->clinic_id
         );
 
-        AuditLog::log('booking.complete', "Completed booking #{$id} for {$booking->pet->name}" . ($request->boolean('confirm_no_record') && !$booking->medicalRecord()->exists() ? ' (tanpa rekam medis, disetujui admin)' : ''), $booking);
+        AuditLog::log('booking.complete', "Completed booking #{$id} for {$booking->pet->name}".($request->boolean('confirm_no_record') && ! $booking->medicalRecord()->exists() ? ' (tanpa rekam medis, disetujui admin)' : ''), $booking);
 
         return redirect()->back()->with(
             $sent ? 'success' : 'warning',
@@ -626,7 +632,7 @@ class BookingController extends Controller
         ]);
 
         // PHASE 3 (C-01): see confirm().
-        $booking = \Illuminate\Support\Facades\DB::transaction(function () use ($id, $clinicId, $request) {
+        $booking = DB::transaction(function () use ($id, $clinicId, $request) {
             $query = Booking::with(['pet'])->whereIn('status', ['pending', 'confirmed'])->where('id', $id);
             if ($clinicId) {
                 $query->where('clinic_id', $clinicId);
@@ -695,7 +701,7 @@ class BookingController extends Controller
                 $this->fcmService->sendToUser(
                     (int) $booking->user_id,
                     'Pembatalan diterima',
-                    'Booking ' . $booking->pet->name . ' dibatalkan. Dana yang sudah dibayarkan akan diproses pengembaliannya oleh klinik.',
+                    'Booking '.$booking->pet->name.' dibatalkan. Dana yang sudah dibayarkan akan diproses pengembaliannya oleh klinik.',
                     [
                         'type' => 'payment',
                         'booking_id' => (string) $booking->id,
@@ -715,8 +721,8 @@ class BookingController extends Controller
             : 'Booking cancelled, but push notification could not be delivered.';
 
         if ($paidAmount > 0) {
-            $message .= ' Dana masuk Rp' . number_format($paidAmount, 0, ',', '.')
-                . ' masih perlu direfund melalui halaman pembayaran.';
+            $message .= ' Dana masuk Rp'.number_format($paidAmount, 0, ',', '.')
+                .' masih perlu direfund melalui halaman pembayaran.';
         }
 
         return redirect()->back()->with(
@@ -741,22 +747,22 @@ class BookingController extends Controller
 
         $clinicId = currentClinicId();
         $query = Booking::with(['pet.user', 'doctor', 'service'])
-            ->when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))
+            ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
             ->latest();
 
-        if (!empty($validated['status'])) {
+        if (! empty($validated['status'])) {
             $query->where('status', $validated['status']);
         }
 
-        if (!empty($validated['date'])) {
+        if (! empty($validated['date'])) {
             $query->where('booking_date', $validated['date']);
         }
 
-        if (!empty($validated['from'])) {
+        if (! empty($validated['from'])) {
             $query->where('booking_date', '>=', $validated['from']);
         }
 
-        if (!empty($validated['to'])) {
+        if (! empty($validated['to'])) {
             $query->where('booking_date', '<=', $validated['to']);
         }
 
@@ -764,7 +770,7 @@ class BookingController extends Controller
         // benar-benar berisi baris yang sedang dilihat admin.
         $term = trim((string) ($validated['search'] ?? ''));
         if ($term !== '') {
-            $like = '%' . $term . '%';
+            $like = '%'.$term.'%';
             $query->where(function ($q) use ($like) {
                 $q->where('id', 'like', $like)
                     ->orWhereHas('user', function ($u) use ($like) {
@@ -778,19 +784,20 @@ class BookingController extends Controller
 
         $bookings = $query->get();
         $html = view('admin.exports.bookings_pdf', compact('bookings'))->render();
-        $dompdf = new Dompdf();
+        $dompdf = new Dompdf;
         $dompdf->loadHtml($html);
         $dompdf->setPaper('A4', 'landscape');
         $dompdf->render();
+
         return response($dompdf->output(), 200)
             ->header('Content-Type', 'application/pdf')
-            ->header('Content-Disposition', 'attachment; filename="bookings-export-' . now()->format('Y-m-d') . '.pdf"');
+            ->header('Content-Disposition', 'attachment; filename="bookings-export-'.now()->format('Y-m-d').'.pdf"');
     }
 
     public function sendReminder(Request $request, $id)
     {
         $request->validate([
-            'reminder_type'  => 'required|in:1_hour,tomorrow,custom',
+            'reminder_type' => 'required|in:1_hour,tomorrow,custom',
             'custom_message' => 'nullable|string|max:255|required_if:reminder_type,custom',
         ]);
 
@@ -827,7 +834,7 @@ class BookingController extends Controller
             ->with(
                 $sent ? 'success' : 'warning',
                 $sent
-                    ? 'Reminder sent to ' . $booking->user->name . '\'s device!'
+                    ? 'Reminder sent to '.$booking->user->name.'\'s device!'
                     : 'Reminder request was saved, but push notification could not be delivered to the device.'
             );
     }

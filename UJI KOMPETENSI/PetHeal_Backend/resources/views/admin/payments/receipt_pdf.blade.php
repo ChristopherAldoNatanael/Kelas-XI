@@ -200,9 +200,9 @@
     <table class="items">
         <thead>
             <tr>
-                <th>{{ __('admin.invoice_service') }}</th>
-                <th>{{ __('admin.invoice_schedule') }}</th>
-                <th class="right">{{ __('admin.export_total') }}</th>
+                <th scope="col">{{ __('admin.invoice_service') }}</th>
+                <th scope="col">{{ __('admin.invoice_schedule') }}</th>
+                <th scope="col" class="right">{{ __('admin.export_total') }}</th>
             </tr>
         </thead>
         <tbody>

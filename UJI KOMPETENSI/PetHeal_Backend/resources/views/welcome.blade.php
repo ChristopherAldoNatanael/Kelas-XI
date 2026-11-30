@@ -91,9 +91,7 @@
                 <span class="font-medium text-white">Database belum merespons</span>
             @endif
         </span>
-        <span class="hidden sm:inline text-stone-400">·</span>
-        <span class="font-mono text-stone-300">{{ $baseUrl }}/health</span>
-        <span class="ml-auto text-stone-400">Dikerjakan untuk <span class="text-stone-200 font-medium">Uji Kompetensi XI RPL</span> — Android + Laravel, 100% stack gratis</span>
+        <span class="ml-auto text-stone-400">Booking, rekam medis, dan pembayaran dalam satu alur</span>
     </div>
 </div>
 
@@ -152,7 +150,7 @@
             </div>
             <dl class="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-px bg-[#E7DFCF] rounded-2xl overflow-hidden card max-w-xl">
                 <div class="bg-white px-4 py-3.5"><dt class="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Dokter</dt><dd class="tick font-serif text-2xl font-semibold mt-0.5">{{ $stat($doctors ?? null) }}</dd></div>
-                <div class="bg-white px-4 py-3.5"><dt class="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Booking hari ini</dt><dd class="tick font-serif text-2xl font-semibold mt-0.5">{{ $stat($todayBookings ?? null) }}</dd></div>
+                <div class="bg-white px-4 py-3.5"><dt class="text-[11px] font-semibold uppercase tracking-widest text-stone-500" title="Booking hari ini">Booking</dt><dd class="tick font-serif text-2xl font-semibold mt-0.5">{{ $stat($todayBookings ?? null) }}</dd></div>
                 <div class="bg-white px-4 py-3.5"><dt class="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Pemilik hewan</dt><dd class="tick font-serif text-2xl font-semibold mt-0.5">{{ $stat($patients ?? null) }}</dd></div>
                 <div class="bg-white px-4 py-3.5"><dt class="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Rekam medis</dt><dd class="tick font-serif text-2xl font-semibold mt-0.5">{{ $stat($records ?? null) }}</dd></div>
             </dl>
@@ -194,25 +192,28 @@
         <h2 class="font-serif font-semibold tracking-tight text-[28px] sm:text-[36px] mt-3 max-w-2xl leading-tight">Pencatatan klinik yang biasanya tercecer, dibuat rapi dari awal.</h2>
     </div>
     <div class="mt-7 grid md:grid-cols-2 gap-4">
-        <div class="bg-white card rounded-2xl p-6">
+        <div class="bg-white card rounded-2xl p-6 flex flex-col">
             <p class="text-[12px] font-bold uppercase tracking-widest text-stone-400">Cara yang sering terjadi</p>
-            <ul class="mt-4 space-y-3.5 text-[14.5px] text-stone-600">
+            <ul class="mt-4 space-y-3.5 text-[14.5px] text-stone-600 flex-1">
                 <li class="flex gap-3"><span class="text-stone-300 font-serif text-lg leading-none">×</span>Jadwal ditulis di buku / chat, gampang bentrok dan kelewat.</li>
                 <li class="flex gap-3"><span class="text-stone-300 font-serif text-lg leading-none">×</span>Pengingat kontrol dikirim manual lewat WA satu per satu.</li>
                 <li class="flex gap-3"><span class="text-stone-300 font-serif text-lg leading-none">×</span>Riwayat berobat menumpuk di kertas — hilang saat dibutuhkan.</li>
                 <li class="flex gap-3"><span class="text-stone-300 font-serif text-lg leading-none">×</span>Uang muka dicatat terpisah, sisa pembayaran mudah lupa.</li>
+                <li class="flex gap-3"><span class="text-stone-300 font-serif text-lg leading-none">×</span>Saat pemilik menelepon, staf harus mencari data di beberapa tempat.</li>
             </ul>
+            <p class="mt-6 pt-4 border-t border-stone-100 text-[13.5px] text-stone-500">Hasil akhirnya: antrean tidak pasti dan riwayat sulit ditelusuri saat dibutuhkan.</p>
         </div>
-        <div class="bg-pine-950 text-stone-100 rounded-2xl p-6 relative overflow-hidden">
+        <div class="bg-pine-950 text-stone-100 rounded-2xl p-6 relative overflow-hidden flex flex-col">
             <div class="dotgrid-light absolute inset-0 opacity-40 pointer-events-none"></div>
             <div class="relative">
                 <p class="text-[12px] font-bold uppercase tracking-widest text-emerald-300/80">Yang dikerjakan PetHeal</p>
-                <ul class="mt-4 space-y-3.5 text-[14.5px] text-stone-200">
-                    <li class="flex gap-3"><span class="text-emerald-300 font-bold">✓</span>Slot 30 menit dikunci per dokter + tanggal (<span class="font-mono text-[13px]">lockForUpdate</span>) — jadwal ganda tertolak otomatis (409).</li>
+                <ul class="mt-4 space-y-3.5 text-[14.5px] text-stone-200 flex-1">
+                    <li class="flex gap-3"><span class="text-emerald-300 font-bold">✓</span>Slot 30 menit dikunci per dokter dan tanggal, jadi jadwal ganda tertolak otomatis.</li>
                     <li class="flex gap-3"><span class="text-emerald-300 font-bold">✓</span>Konfirmasi, pengingat vaksin, dan kontrol dikirim sebagai push notification.</li>
                     <li class="flex gap-3"><span class="text-emerald-300 font-bold">✓</span>Setiap kunjungan jadi rekam medis digital per hewan, lengkap dengan berat & vaksinasi.</li>
                     <li class="flex gap-3"><span class="text-emerald-300 font-bold">✓</span>Skema DP / lunas / sisa tercatat di satu tempat, terhubung ke Midtrans.</li>
                 </ul>
+                <p class="mt-6 pt-4 border-t border-emerald-300/20 text-[13.5px] text-emerald-100/80">Hasil akhirnya: satu catatan per hewan, bisa dibuka kapan saja oleh pemilik dan dokter.</p>
             </div>
         </div>
     </div>
@@ -230,7 +231,7 @@
     <ol class="mt-7 grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
         @php
             $steps = [
-                ['n' => '01', 't' => 'Daftar & pilih klinik', 'd' => 'Login email atau Google (Firebase). 1 akun terikat 1 klinik — pindah klinik tinggal ganti slug, tanpa install ulang.'],
+                ['n' => '01', 't' => 'Daftar & pilih klinik', 'd' => 'Login email atau Google. Satu akun bisa memakai layanan beberapa klinik; pilih klinik saat booking.'],
                 ['n' => '02', 't' => 'Pilih dokter + slot', 'd' => 'Slot harian 30 menit, dihitung dari jadwal praktik. Tanggal libur otomatis kosong.'],
                 ['n' => '03', 't' => 'Bayar DP / lunas', 'd' => 'Snap token Midtrans. Order ID jelas: BOOKING-{id}-{waktu}. Sisa bisa dibayar menyusul.'],
                 ['n' => '04', 't' => 'Datang & diperiksa', 'd' => 'Admin konfirmasi → selesai. Pemilik dapat notifikasi di tiap perubahan status.'],
@@ -477,8 +478,7 @@
             <div class="flex items-center">
                 <img src="/logo-320.png" alt="PetHeal — Veterinary Clinic System" class="h-9 w-auto bg-white rounded-lg px-2 py-1 border border-[#E7DFCF]" loading="lazy">
             </div>
-            <p class="mt-3 text-[13.5px] text-stone-600 leading-relaxed max-w-sm">Sistem booking klinik hewan multi-klinik: aplikasi Android (Kotlin, Jetpack Compose) + backend Laravel + panel admin web. Dibuat sebagai bahan Uji Kompetensi — didokumentasikan, diuji, dan bisa didemo.</p>
-            <p class="mt-4 font-mono text-[12px] text-stone-500">{{ $baseUrl }}/ · /admin · /api/health</p>
+            <p class="mt-3 text-[13.5px] text-stone-600 leading-relaxed max-w-sm">Sistem klinik hewan multi-klinik untuk pemilik hewan, dokter, dan admin: booking dokter, rekam medis digital, antrian, dan pembayaran dalam satu alur.</p>
         </div>
         <div>
             <p class="text-[12px] font-bold uppercase tracking-widest text-stone-500">Jelajah</p>

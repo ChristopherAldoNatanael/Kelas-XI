@@ -30,14 +30,13 @@ class AppServiceProvider extends ServiceProvider
         // Transport email verifikasi lewat Brevo REST API (bukan SMTP relay).
         Mail::extend('brevo-api', fn () => new BrevoApiTransport((string) config('services.brevo.key')));
 
-        // Force HTTPS hanya di production, atau kalau APP_URL pakai ngrok/https
-        // Di local dengan APP_URL=http://127.0.0.1:8000 → TIDAK force HTTPS
+        // Skema URL mengikuti APP_URL. Jika APP_ENV=production tetapi APP_URL
+        // masih http, memaksa https akan membuat tautan bertanda tangan
+        // menunjuk porta TLS yang tidak dilayani server lokal.
         $appUrl = config('app.url', '');
-        $isProduction = config('app.env') === 'production';
-        $isNgrok = str_contains($appUrl, 'ngrok');
         $isHttpsUrl = str_starts_with($appUrl, 'https://');
 
-        if ($isProduction || ($isNgrok && $isHttpsUrl)) {
+        if ($isHttpsUrl) {
             URL::forceScheme('https');
         }
         

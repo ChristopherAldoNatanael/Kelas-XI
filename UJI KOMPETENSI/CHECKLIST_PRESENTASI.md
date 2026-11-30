@@ -42,8 +42,9 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 ```powershell
 cd "c:\Kelas XI RPL\UJI KOMPETENSI\PetHeal_Backend"
-php health_check.php
-# Harus: PASSED: 32   FAILED: 0
+php artisan about
+# lalu buka http://127.0.0.1:8000/api/health
+# status database/firebase/midtrans harus "ok"
 ```
 
 ### 4. Buka Admin Dashboard di Browser

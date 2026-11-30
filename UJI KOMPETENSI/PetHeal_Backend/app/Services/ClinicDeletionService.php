@@ -59,7 +59,7 @@ class ClinicDeletionService
             if ($history['payments'] > 0 || $history['orders'] > 0 || $history['records'] > 0) {
                 throw new RuntimeException(sprintf(
                     'Klinik "%s" masih menyimpan riwayat: %d pembayaran, %d pesanan Pet Shop, %d rekam medis. '
-                    . 'Nonaktifkan klinik ini alih-alih menghapusnya, atau ulangi dengan persetujuan hapus riwayat.',
+                    .'Nonaktifkan klinik ini alih-alih menghapusnya, atau ulangi dengan persetujuan hapus riwayat.',
                     $clinicName,
                     $history['payments'],
                     $history['orders'],
@@ -68,10 +68,27 @@ class ClinicDeletionService
             }
         }
 
+        // Legal hold berlaku mutlak: rekam medis yang sedang dipakai untuk
+        // sengketa/audit tidak boleh ikut terhapus meskipun super admin memilih
+        // hapus riwayat. Nonaktifkan klinik sampai hold dilepas.
+        $heldRecords = (int) DB::table('medical_records')
+            ->where('clinic_id', $clinicId)
+            ->where('legal_hold', true)
+            ->count();
+
+        if ($heldRecords > 0) {
+            throw new RuntimeException(sprintf(
+                'Klinik "%s" tidak dapat dihapus: %d rekam medis sedang berada dalam legal hold. '
+                .'Lepaskan legal hold terlebih dahulu atau nonaktifkan klinik.',
+                $clinicName,
+                $heldRecords
+            ));
+        }
+
         [$counts, $files] = DB::transaction(function () use ($clinicId, $clinicName, $clinicSlug) {
             // Kunci baris klinik supaya dua request hapus bersamaan tidak
             // menjalankan purge dua kali.
-            if (!Clinic::whereKey($clinicId)->lockForUpdate()->exists()) {
+            if (! Clinic::whereKey($clinicId)->lockForUpdate()->exists()) {
                 abort(404);
             }
 
@@ -301,7 +318,7 @@ class ClinicDeletionService
             $paths,
             fn ($path) => is_string($path)
                 && $path !== ''
-                && !filter_var($path, FILTER_VALIDATE_URL)
+                && ! filter_var($path, FILTER_VALIDATE_URL)
         )));
     }
 }

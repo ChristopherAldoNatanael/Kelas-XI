@@ -144,7 +144,7 @@
                 <div class="bg-emerald-950 p-4">
                     <div class="mb-5 flex items-center gap-3">
                         <span class="block rounded-lg bg-white p-1.5">
-                            <img id="preview_sidebar_logo" src="{{ $clinic->logo_url ?? '' }}" alt=""
+                            <img alt="" id="preview_sidebar_logo" src="{{ $clinic->logo_url ?? '' }}" alt=""
                                  class="block h-6 w-auto {{ $clinic->logo_url ? '' : 'hidden' }}">
                             <span id="preview_sidebar_initials"
                                   class="flex h-6 w-6 items-center justify-center rounded text-[10px] font-bold text-white {{ $clinic->logo_url ? 'hidden' : '' }}"
@@ -166,7 +166,7 @@
             <div class="rounded-xl border border-slate-200/70 p-4 dark:border-slate-800">
                 <p class="mb-3 text-[10px] font-bold uppercase tracking-widest text-slate-500">{{ __('clinics.preview_card') }}</p>
                 <div class="flex items-center gap-3">
-                    <img id="preview_card_img" src="{{ $clinic->logo_url ?? '' }}" alt=""
+                    <img alt="" id="preview_card_img" src="{{ $clinic->logo_url ?? '' }}" alt=""
                          class="h-12 w-12 rounded-xl border border-slate-200 object-cover {{ $clinic->logo_url ? '' : 'hidden' }}">
                     <span id="preview_card_avatar"
                           class="flex h-12 w-12 items-center justify-center rounded-xl text-base font-bold text-white {{ $clinic->logo_url ? 'hidden' : '' }}"

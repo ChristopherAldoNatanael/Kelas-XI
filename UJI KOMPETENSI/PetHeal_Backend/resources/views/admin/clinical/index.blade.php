@@ -67,13 +67,13 @@ $formatBytes = static fn ($bytes) => $bytes ? number_format(((int) $bytes) / 102
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[900px] text-left">
                     <thead class="admin-table-head"><tr>
-                        <th class="px-5 py-3">Waktu</th>
-                        <th class="px-5 py-3">Hewan</th>
-                        <th class="px-5 py-3">Pemeriksaan</th>
-                        <th class="px-5 py-3">Prioritas</th>
-                        <th class="px-5 py-3">Spesimen</th>
-                        <th class="px-5 py-3">Status</th>
-                        <th class="px-5 py-3">Rekam Medis</th>
+                        <th scope="col" class="px-5 py-3">Waktu</th>
+                        <th scope="col" class="px-5 py-3">Hewan</th>
+                        <th scope="col" class="px-5 py-3">Pemeriksaan</th>
+                        <th scope="col" class="px-5 py-3">Prioritas</th>
+                        <th scope="col" class="px-5 py-3">Spesimen</th>
+                        <th scope="col" class="px-5 py-3">Status</th>
+                        <th scope="col" class="px-5 py-3">Rekam Medis</th>
                     </tr></thead>
                     <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">
                         @forelse($labOrders as $order)
@@ -112,12 +112,12 @@ $formatBytes = static fn ($bytes) => $bytes ? number_format(((int) $bytes) / 102
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[940px] text-left">
                     <thead class="admin-table-head"><tr>
-                        <th class="px-5 py-3">Hewan</th>
-                        <th class="px-5 py-3">Lokasi</th>
-                        <th class="px-5 py-3">Dokter</th>
-                        <th class="px-5 py-3">Masuk</th>
-                        <th class="px-5 py-3">Status</th>
-                        <th class="px-5 py-3">Tindakan</th>
+                        <th scope="col" class="px-5 py-3">Hewan</th>
+                        <th scope="col" class="px-5 py-3">Lokasi</th>
+                        <th scope="col" class="px-5 py-3">Dokter</th>
+                        <th scope="col" class="px-5 py-3">Masuk</th>
+                        <th scope="col" class="px-5 py-3">Status</th>
+                        <th scope="col" class="px-5 py-3">Tindakan</th>
                     </tr></thead>
                     <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">
                         @forelse($inpatients as $stay)
@@ -159,13 +159,13 @@ $formatBytes = static fn ($bytes) => $bytes ? number_format(((int) $bytes) / 102
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[900px] text-left">
                     <thead class="admin-table-head"><tr>
-                        <th class="px-5 py-3">Nomor</th>
-                        <th class="px-5 py-3">Hewan</th>
-                        <th class="px-5 py-3">Tujuan</th>
-                        <th class="px-5 py-3">Arah</th>
-                        <th class="px-5 py-3">Status</th>
-                        <th class="px-5 py-3">Tanggal</th>
-                        <th class="px-5 py-3">Tindakan</th>
+                        <th scope="col" class="px-5 py-3">Nomor</th>
+                        <th scope="col" class="px-5 py-3">Hewan</th>
+                        <th scope="col" class="px-5 py-3">Tujuan</th>
+                        <th scope="col" class="px-5 py-3">Arah</th>
+                        <th scope="col" class="px-5 py-3">Status</th>
+                        <th scope="col" class="px-5 py-3">Tanggal</th>
+                        <th scope="col" class="px-5 py-3">Tindakan</th>
                     </tr></thead>
                     <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">
                         @forelse($referrals as $referral)
@@ -207,12 +207,12 @@ $formatBytes = static fn ($bytes) => $bytes ? number_format(((int) $bytes) / 102
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[880px] text-left">
                     <thead class="admin-table-head"><tr>
-                        <th class="px-5 py-3">Penyakit</th>
-                        <th class="px-5 py-3">Hewan</th>
-                        <th class="px-5 py-3">Klasifikasi</th>
-                        <th class="px-5 py-3">Tenggat</th>
-                        <th class="px-5 py-3">Status</th>
-                        <th class="px-5 py-3">Verifikasi</th>
+                        <th scope="col" class="px-5 py-3">Penyakit</th>
+                        <th scope="col" class="px-5 py-3">Hewan</th>
+                        <th scope="col" class="px-5 py-3">Klasifikasi</th>
+                        <th scope="col" class="px-5 py-3">Tenggat</th>
+                        <th scope="col" class="px-5 py-3">Status</th>
+                        <th scope="col" class="px-5 py-3">Verifikasi</th>
                     </tr></thead>
                     <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">
                         @forelse($diseaseReports as $report)
@@ -309,12 +309,12 @@ $formatBytes = static fn ($bytes) => $bytes ? number_format(((int) $bytes) / 102
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[900px] text-left">
                     <thead class="admin-table-head"><tr>
-                        <th class="px-5 py-3">Hewan</th>
-                        <th class="px-5 py-3">Format</th>
-                        <th class="px-5 py-3">Tujuan</th>
-                        <th class="px-5 py-3">Penerima</th>
-                        <th class="px-5 py-3">Kedaluwarsa</th>
-                        <th class="px-5 py-3">Status</th>
+                        <th scope="col" class="px-5 py-3">Hewan</th>
+                        <th scope="col" class="px-5 py-3">Format</th>
+                        <th scope="col" class="px-5 py-3">Tujuan</th>
+                        <th scope="col" class="px-5 py-3">Penerima</th>
+                        <th scope="col" class="px-5 py-3">Kedaluwarsa</th>
+                        <th scope="col" class="px-5 py-3">Status</th>
                     </tr></thead>
                     <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">
                         @forelse($exports as $export)
@@ -350,11 +350,11 @@ $formatBytes = static fn ($bytes) => $bytes ? number_format(((int) $bytes) / 102
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[760px] text-left">
                     <thead class="admin-table-head"><tr>
-                        <th class="px-5 py-3">Hewan</th>
-                        <th class="px-5 py-3">Skor rata-rata</th>
-                        <th class="px-5 py-3">Dinilai oleh</th>
-                        <th class="px-5 py-3">Waktu</th>
-                        <th class="px-5 py-3">Catatan</th>
+                        <th scope="col" class="px-5 py-3">Hewan</th>
+                        <th scope="col" class="px-5 py-3">Skor rata-rata</th>
+                        <th scope="col" class="px-5 py-3">Dinilai oleh</th>
+                        <th scope="col" class="px-5 py-3">Waktu</th>
+                        <th scope="col" class="px-5 py-3">Catatan</th>
                     </tr></thead>
                     <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">
                         @forelse($welfare as $assessment)

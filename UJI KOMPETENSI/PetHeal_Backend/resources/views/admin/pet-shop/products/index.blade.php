@@ -115,13 +115,13 @@
             <table class="w-full text-left">
                 <thead class="admin-table-head">
                     <tr>
-                        <th class="px-5 py-3">{{ __('petshop.product_name') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.category') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.variants_count') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.price_range') }}</th>
-                        <th class="px-5 py-3">{{ __('petshop.stock_total') }}</th>
-                        <th class="px-5 py-3">{{ __('common.status') }}</th>
-                        <th class="px-5 py-3 text-center">{{ __('petshop.actions') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.product_name') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.category') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.variants_count') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.price_range') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('petshop.stock_total') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('common.status') }}</th>
+                        <th scope="col" class="px-5 py-3 text-center">{{ __('petshop.actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">
@@ -136,7 +136,7 @@
                                 <div class="flex items-center gap-3">
                                     <span class="flex h-11 w-11 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800">
                                         @if($product->image_url)
-                                            <img src="{{ $product->image_url }}" alt="" class="h-full w-full object-cover">
+                                            <img alt="" src="{{ $product->image_url }}" alt="" class="h-full w-full object-cover">
                                         @else
                                             <span class="material-symbols-outlined text-[20px] text-slate-500" aria-hidden="true">shopping_bag</span>
                                         @endif

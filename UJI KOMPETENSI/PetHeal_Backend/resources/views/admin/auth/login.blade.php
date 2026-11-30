@@ -405,8 +405,8 @@
             </ul>
 
             <div class="brand-quote">
-                <p>"Sejak pakai dasbor ini, antrian klinik jauh lebih tertib dan catatan pasien tidak pernah hilang lagi."</p>
-                <span>— Admin Klinik, Bandung</span>
+                <p>"Satu dasbor untuk jadwal, rekam medis, antrian, dan pembayaran — tanpa berpindah aplikasi."</p>
+                <span>PetHeal · panel klinik</span>
             </div>
             @endif
         </div>

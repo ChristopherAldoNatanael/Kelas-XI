@@ -518,7 +518,9 @@ class PetShopTest extends TestCase
             ->assertJsonPath('data.refund_proofs.0.reference', $refund->refund_code);
 
         $proof = $response->json('data.refund_proofs.0');
-        $this->assertStringContainsString('/storage/refund-proofs/petshop-qa.jpg', $proof['proof_url']);
+        $this->assertStringContainsString('/refund-proofs/petshop/' . $refund->id, $proof['proof_url']);
+        $this->assertStringContainsString('signature=', $proof['proof_url']);
+        $this->assertStringNotContainsString('/storage/', $proof['proof_url']);
         $this->assertArrayNotHasKey('proof_path', $proof);
     }
 

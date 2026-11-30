@@ -74,7 +74,7 @@
         <div class="card">
             <table>
                 <thead>
-                    <tr><th>Layanan</th><th>Kategori</th><th>Tarif</th></tr>
+                    <tr><th scope="col">Layanan</th><th scope="col">Kategori</th><th scope="col">Tarif</th></tr>
                 </thead>
                 <tbody>
                     @foreach($services as $service)

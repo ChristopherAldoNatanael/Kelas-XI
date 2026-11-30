@@ -40,12 +40,12 @@
             <table class="w-full text-left">
                 <thead class="admin-table-head">
                     <tr>
-                        <th class="px-5 py-3">{{ __('common.date') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.medicine_movement_type') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.medicine_quantity') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.medicine_stock_after') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.medicine_reason') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.medicine_movement_by') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('common.date') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.medicine_movement_type') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.medicine_quantity') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.medicine_stock_after') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.medicine_reason') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.medicine_movement_by') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">

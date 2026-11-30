@@ -434,10 +434,10 @@
                 <table class="w-full text-left">
                     <thead class="admin-table-head">
                         <tr>
-                            <th class="px-5 py-3">{{ __('admin.col_customer') }}</th>
-                            <th class="px-5 py-3">{{ __('crud.total_amount') }}</th>
-                            <th class="px-5 py-3">{{ __('common.status') }}</th>
-                            <th class="px-5 py-3 text-center">{{ __('common.actions') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('admin.col_customer') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('crud.total_amount') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('common.status') }}</th>
+                            <th scope="col" class="px-5 py-3 text-center">{{ __('common.actions') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">
@@ -493,10 +493,10 @@
                 <table class="w-full text-left">
                     <thead class="admin-table-head">
                         <tr>
-                            <th class="px-5 py-3">{{ __('admin.col_customer') }}</th>
-                            <th class="px-5 py-3">{{ __('admin.col_remaining') }}</th>
-                            <th class="px-5 py-3">{{ __('crud.payment_type') }}</th>
-                            <th class="px-5 py-3 text-center">{{ __('common.actions') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('admin.col_customer') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('admin.col_remaining') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('crud.payment_type') }}</th>
+                            <th scope="col" class="px-5 py-3 text-center">{{ __('common.actions') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">
@@ -555,10 +555,10 @@
                 <table class="w-full text-left">
                     <thead class="admin-table-head">
                         <tr>
-                            <th class="px-5 py-3">{{ __('dashboard.patient_profile') }}</th>
-                            <th class="px-5 py-3">{{ __('dashboard.clinician') }}</th>
-                            <th class="px-5 py-3">{{ __('common.status') }}</th>
-                            <th class="px-5 py-3 text-center">{{ __('common.actions') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('dashboard.patient_profile') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('dashboard.clinician') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('common.status') }}</th>
+                            <th scope="col" class="px-5 py-3 text-center">{{ __('common.actions') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">
@@ -577,7 +577,7 @@
                                 </td>
                                 <td class="px-5 py-3">
                                     @if($booking->doctor->photo_url)
-                                        <img class="h-8 w-8 rounded-full object-cover" src="{{ \App\Support\ImageVariant::url($booking->doctor->photo, 96) }}" width="32" height="32" loading="lazy" decoding="async" alt="{{ $booking->doctor->name }}">
+                                        <img alt="" class="h-8 w-8 rounded-full object-cover" src="{{ \App\Support\ImageVariant::url($booking->doctor->photo, 96) }}" width="32" height="32" loading="lazy" decoding="async" alt="{{ $booking->doctor->name }}">
                                     @else
                                         <span class="flex h-8 w-8 items-center justify-center rounded-full border border-blue-100 bg-blue-50 text-[10px] font-bold text-blue-700 dark:border-blue-900/60 dark:bg-blue-900/30 dark:text-blue-400">
                                             {{ \Illuminate\Support\Str::substr($booking->doctor->name, 0, 1) }}

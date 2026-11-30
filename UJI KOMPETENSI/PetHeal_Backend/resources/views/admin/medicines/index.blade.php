@@ -206,17 +206,17 @@
                 <table class="w-full min-w-[560px] text-left md:min-w-[880px]">
                     <thead class="admin-table-head">
                         <tr>
-                            <th class="w-10 px-3 py-3">
+                            <th scope="col" class="w-10 px-3 py-3">
                                 <input type="checkbox" id="medicine-select-all"
                                        class="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
                                        aria-label="{{ __('admin.medicine_select_all') }}">
                             </th>
-                            <th class="px-5 py-3">{{ __('admin.medicine_name') }}</th>
-                            <th class="px-5 py-3">{{ __('admin.medicine_stock') }}</th>
-                            <th class="hidden px-5 py-3 md:table-cell">{{ __('admin.medicine_min_stock') }}</th>
-                            <th class="hidden px-5 py-3 md:table-cell">{{ __('admin.price') }}</th>
-                            <th class="px-5 py-3">{{ __('admin.medicine_expiry') }}</th>
-                            <th class="px-5 py-3 text-center">{{ __('common.actions') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('admin.medicine_name') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('admin.medicine_stock') }}</th>
+                            <th scope="col" class="hidden px-5 py-3 md:table-cell">{{ __('admin.medicine_min_stock') }}</th>
+                            <th scope="col" class="hidden px-5 py-3 md:table-cell">{{ __('admin.price') }}</th>
+                            <th scope="col" class="px-5 py-3">{{ __('admin.medicine_expiry') }}</th>
+                            <th scope="col" class="px-5 py-3 text-center">{{ __('common.actions') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">

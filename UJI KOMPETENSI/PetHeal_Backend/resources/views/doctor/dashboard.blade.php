@@ -57,11 +57,11 @@
                         <table class="w-full min-w-[620px] text-left">
                             <thead class="admin-table-head">
                                 <tr>
-                                    <th class="px-5 py-3">{{ __('doctor.time') }}</th>
-                                    <th class="px-5 py-3">{{ __('doctor.patient') }}</th>
-                                    <th class="px-5 py-3">{{ __('doctor.service') }}</th>
-                                    <th class="px-5 py-3">{{ __('doctor.status') }}</th>
-                                    <th class="px-5 py-3 text-right">{{ __('doctor.actions') }}</th>
+                                    <th scope="col" class="px-5 py-3">{{ __('doctor.time') }}</th>
+                                    <th scope="col" class="px-5 py-3">{{ __('doctor.patient') }}</th>
+                                    <th scope="col" class="px-5 py-3">{{ __('doctor.service') }}</th>
+                                    <th scope="col" class="px-5 py-3">{{ __('doctor.status') }}</th>
+                                    <th scope="col" class="px-5 py-3 text-right">{{ __('doctor.actions') }}</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">

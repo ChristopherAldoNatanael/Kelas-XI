@@ -83,8 +83,9 @@ class MainActivity : FragmentActivity() {
         val nav = navController ?: return
 
         // petheal://open/booking/123, petheal://open/record/45, ...
-        if (intent?.data != null) {
-            handleDeepLink(nav, intent.data!!)
+        val deepLink = intent?.data
+        if (deepLink != null) {
+            handleDeepLink(nav, deepLink)
             clearNotificationIntent(intent)
             return
         }

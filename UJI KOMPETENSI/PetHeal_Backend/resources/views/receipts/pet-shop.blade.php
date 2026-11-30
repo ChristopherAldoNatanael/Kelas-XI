@@ -129,11 +129,11 @@
         <table class="items">
             <thead>
                 <tr>
-                    <th style="width:44%;">Produk</th>
-                    <th style="width:20%;">Varian</th>
-                    <th class="right" style="width:12%;">Qty</th>
-                    <th class="right" style="width:12%;">Harga</th>
-                    <th class="right" style="width:12%;">Subtotal</th>
+                    <th scope="col" style="width:44%;">Produk</th>
+                    <th scope="col" style="width:20%;">Varian</th>
+                    <th scope="col" class="right" style="width:12%;">Qty</th>
+                    <th scope="col" class="right" style="width:12%;">Harga</th>
+                    <th scope="col" class="right" style="width:12%;">Subtotal</th>
                 </tr>
             </thead>
             <tbody>

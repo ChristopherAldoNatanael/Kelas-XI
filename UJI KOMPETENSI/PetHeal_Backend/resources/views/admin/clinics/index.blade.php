@@ -58,12 +58,12 @@
             <table class="w-full text-left">
                 <thead class="admin-table-head">
                     <tr>
-                        <th class="px-5 py-3">{{ __('clinics.th_clinic') }}</th>
-                        <th class="px-5 py-3">{{ __('clinics.contact') }}</th>
-                        <th class="px-5 py-3">{{ __('clinics.stats') }}</th>
-                        <th class="px-5 py-3">{{ __('clinics.color') }}</th>
-                        <th class="px-5 py-3">{{ __('clinics.th_status') }}</th>
-                        <th class="px-5 py-3 text-center">{{ __('clinics.th_actions') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('clinics.th_clinic') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('clinics.contact') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('clinics.stats') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('clinics.color') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('clinics.th_status') }}</th>
+                        <th scope="col" class="px-5 py-3 text-center">{{ __('clinics.th_actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">
@@ -72,7 +72,7 @@
                             <td class="px-5 py-3">
                                 <div class="flex items-center gap-3">
                                     @if($clinic->logo_url)
-                                        <img src="{{ $clinic->logo_url }}" alt="{{ $clinic->name }}"
+                                        <img alt="" src="{{ $clinic->logo_url }}" alt="{{ $clinic->name }}"
                                              class="h-9 w-9 rounded-lg border border-slate-200 object-cover dark:border-slate-700">
                                     @else
                                         <span class="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-[11px] font-bold text-white"

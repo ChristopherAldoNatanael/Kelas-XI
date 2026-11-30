@@ -178,14 +178,14 @@
             <table class="w-full text-left">
                 <thead class="admin-table-head">
                     <tr>
-                        <th class="px-5 py-3">{{ __('admin.col_invoice') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.col_customer') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.col_total_amount') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.col_paid') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.col_remaining') }}</th>
-                        <th class="px-5 py-3">{{ __('admin.col_type') }}</th>
-                        <th class="px-5 py-3">{{ __('common.status') }}</th>
-                        <th class="px-5 py-3 text-center">{{ __('common.actions') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_invoice') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_customer') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_total_amount') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_paid') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_remaining') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('admin.col_type') }}</th>
+                        <th scope="col" class="px-5 py-3">{{ __('common.status') }}</th>
+                        <th scope="col" class="px-5 py-3 text-center">{{ __('common.actions') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100/60 dark:divide-slate-800/60">
