@@ -15,6 +15,59 @@
     <string name="splash_offline_continue">Lanjutkan</string>
     <string name="splash_retry">Coba lagi</string>
 
+    <!-- Onboarding: tampil sekali saat aplikasi pertama kali dibuka -->
+    <string name="onboarding_skip">Lewati</string>
+    <string name="onboarding_next">Lanjut</string>
+    <string name="onboarding_back">Kembali</string>
+    <string name="onboarding_start">Mulai Sekarang</string>
+    <string name="onboarding_step_of">Langkah %1$d dari %2$d</string>
+    <string name="onboarding_brand_tagline">Kesehatan hewan kesayangan</string>
+
+    <string name="onboarding_welcome_eyebrow">Selamat datang</string>
+    <string name="onboarding_welcome_title">Satu aplikasi untuk seluruh</string>
+    <string name="onboarding_welcome_highlight">kesehatan hewan</string>
+    <string name="onboarding_welcome_tail">Anda</string>
+    <string name="onboarding_welcome_desc">Dari mencari klinik sampai menyimpan rekam medis — semuanya tersusun rapi, cepat, dan mudah dipakai setiap hari.</string>
+    <string name="onboarding_welcome_chip_1">Klinik &amp; dokter</string>
+    <string name="onboarding_welcome_chip_2">Booking</string>
+    <string name="onboarding_welcome_chip_3">Rekam medis</string>
+
+    <string name="onboarding_discover_eyebrow">Temukan klinik</string>
+    <string name="onboarding_discover_title">Temukan</string>
+    <string name="onboarding_discover_highlight">klinik &amp; dokter</string>
+    <string name="onboarding_discover_tail">terdekat</string>
+    <string name="onboarding_discover_desc">Lihat profil klinik, jadwal praktik, dan rating dokter. Bandingkan estimasi biaya lebih dulu supaya tidak ada kejutan.</string>
+    <string name="onboarding_discover_chip_1">Peta klinik</string>
+    <string name="onboarding_discover_chip_2">Jadwal dokter</string>
+    <string name="onboarding_discover_chip_3">Banding harga</string>
+
+    <string name="onboarding_booking_eyebrow">Pesan jadwal</string>
+    <string name="onboarding_booking_title">Pesan jadwal dalam</string>
+    <string name="onboarding_booking_highlight">hitungan detik</string>
+    <string name="onboarding_booking_tail"></string>
+    <string name="onboarding_booking_desc">Pilih tanggal, jam, dan dokter hewan favorit. Bayar DP atau lunas, lalu tunjukkan kode check-in saat tiba di klinik.</string>
+    <string name="onboarding_booking_chip_1">Pilih jadwal</string>
+    <string name="onboarding_booking_chip_2">DP atau lunas</string>
+    <string name="onboarding_booking_chip_3">Check-in</string>
+
+    <string name="onboarding_records_eyebrow">Simpan riwayat</string>
+    <string name="onboarding_records_title">Riwayat kesehatan</string>
+    <string name="onboarding_records_highlight">selalu tersimpan</string>
+    <string name="onboarding_records_tail"></string>
+    <string name="onboarding_records_desc">Vaksinasi, resep, hasil laboratorium, dan catatan dokter tersusun kronologis — siap dibuka kapan pun Anda kontrol.</string>
+    <string name="onboarding_records_chip_1">Rekam medis</string>
+    <string name="onboarding_records_chip_2">Hasil lab</string>
+    <string name="onboarding_records_chip_3">Grafik berat</string>
+
+    <string name="onboarding_connect_eyebrow">Tetap terhubung</string>
+    <string name="onboarding_connect_title">Tetap terhubung,</string>
+    <string name="onboarding_connect_highlight">tanpa lupa</string>
+    <string name="onboarding_connect_tail">.</string>
+    <string name="onboarding_connect_desc">Chat dokter hewan, terima pengingat vaksin, dan belanja kebutuhan di Petshop — semua dari satu akun.</string>
+    <string name="onboarding_connect_chip_1">Chat dokter</string>
+    <string name="onboarding_connect_chip_2">Pengingat</string>
+    <string name="onboarding_connect_chip_3">Petshop</string>
+
     <!-- Payment / error umum -->
     <string name="error_payment_load_title">Gagal Memuat Pembayaran</string>
     <string name="error_payment_load_message">Data pembayaran tidak bisa dibuka saat ini. Periksa koneksi Anda lalu coba lagi.</string>
