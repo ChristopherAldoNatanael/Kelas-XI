@@ -66,7 +66,7 @@ return [
     'reset_code_digit_aria' => 'Digit kode ke-:position',
     'reset_code_validity' => 'Kode hanya berlaku :minutes menit dan sekali pakai.',
     'reset_new_password' => 'Kata sandi baru',
-    'reset_password_placeholder' => 'Minimal 8 karakter',
+    'reset_password_placeholder' => 'Minimal 8 karakter, ada huruf besar, huruf kecil, dan angka',
     'reset_confirm_password' => 'Ulangi kata sandi baru',
     'reset_confirm_placeholder' => 'Ketik ulang kata sandi',
     'reset_submit' => 'Simpan kata sandi baru',

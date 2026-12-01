@@ -25,7 +25,14 @@ sealed class Result<out T> {
      *             atau fallback `http_<status>` — dipakai penentuan apakah
      *             login Google boleh dicoba ulang dengan token baru.
      */
-    data class Error(val message: String, val code: String? = null) : Result<Nothing>()
+    data class Error(
+        val message: String,
+        val code: String? = null,
+        // Audit A1: backend bisa meminta captcha (login setelah 3x gagal).
+        val captcha: com.christopheraldoo.petheal.data.model.CaptchaChallenge? = null,
+        // Kunci perangkat: sisa detik dari `retry_after` (429 device_locked).
+        val retryAfterSeconds: Int? = null
+    ) : Result<Nothing>()
     object Loading : Result<Nothing>()
 }
 
@@ -146,7 +153,12 @@ class AuthRepository @Inject constructor(
         return Result.Success(authData)
     }
 
-    private data class ApiErrorDetails(val message: String, val code: String?)
+    private data class ApiErrorDetails(
+        val message: String,
+        val code: String?,
+        val captcha: com.christopheraldoo.petheal.data.model.CaptchaChallenge? = null,
+        val retryAfterSeconds: Int? = null
+    )
 
     /**
      * Parse errorBody SEKALI (stream hanya bisa dibaca sekali) menjadi
@@ -193,6 +205,17 @@ class AuthRepository @Inject constructor(
 
         if (message.isNullOrBlank()) message = fallback
 
+        // Captcha yang diminta server ikut diteruskan ke UI.
+        val captcha = runCatching {
+            val json = JSONObject(rawErrorBody)
+            val node = json.optJSONObject("data")?.optJSONObject("captcha") ?: return@runCatching null
+            com.christopheraldoo.petheal.data.model.CaptchaChallenge(
+                captchaId = node.optString("captcha_id"),
+                prompt = node.optString("prompt"),
+                expiresIn = node.optInt("expires_in", 300)
+            )
+        }.getOrNull()?.takeIf { it.captchaId.isNotBlank() }
+
         // Throttle Laravel (429) memakai teks framework → ganti pesan ramah.
         // Pesan 429 yang spesifik dari backend (mis. "sisa percobaan OTP" atau
         // "minta kode baru") DIPERTAHANKAN supaya user tahu langkah berikutnya;
@@ -207,14 +230,21 @@ class AuthRepository @Inject constructor(
             ?.takeIf { it in 400..599 }
             ?.let { "http_$it" }
 
-        return ApiErrorDetails(message, code)
+        // Kunci perangkat: 429 device_locked membawa sisa detik.
+        val retryAfter = runCatching {
+            JSONObject(rawErrorBody).optInt("retry_after", 0)
+        }.getOrDefault(0).takeIf { it > 0 }
+
+        return ApiErrorDetails(message, code, captcha, retryAfter)
     }
 
     private fun errorMessageFrom(response: retrofit2.Response<*>?, fallback: String): String =
         errorDetailsFrom(response, fallback).message
 
     private fun errorResultFrom(response: retrofit2.Response<*>?, fallback: String): Result.Error =
-        errorDetailsFrom(response, fallback).let { Result.Error(it.message, it.code) }
+        errorDetailsFrom(response, fallback).let {
+            Result.Error(it.message, it.code, it.captcha, it.retryAfterSeconds)
+        }
 
     private fun networkError(e: Exception): Result.Error {
         // Detail teknis hanya ke log; UI dapat pesan terpusat yang
@@ -262,7 +292,10 @@ class AuthRepository @Inject constructor(
         email: String,
         password: String,
         fcmToken: String?,
-        clinicSlug: String? = null
+        clinicSlug: String? = null,
+        captchaId: String? = null,
+        captchaAnswer: String? = null,
+        turnstileToken: String? = null
     ): Result<AuthData> {
         return try {
             val response = apiService.login(
@@ -271,7 +304,10 @@ class AuthRepository @Inject constructor(
                     password = password,
                     fcmToken = fcmToken,
                     deviceType = "android",
-                    clinicSlug = clinicSlug
+                    clinicSlug = clinicSlug,
+                    captchaId = captchaId,
+                    captchaAnswer = captchaAnswer,
+                    turnstileToken = turnstileToken
                 )
             )
             if (response.isSuccessful && response.body()?.success == true) {
@@ -304,7 +340,10 @@ class AuthRepository @Inject constructor(
         email: String,
         password: String,
         phone: String? = null,
-        clinicSlug: String? = null
+        clinicSlug: String? = null,
+        captchaId: String? = null,
+        captchaAnswer: String? = null,
+        turnstileToken: String? = null
     ): Result<OtpSentResponse> {
         return try {
             val response = apiService.requestRegisterOtp(
@@ -313,7 +352,10 @@ class AuthRepository @Inject constructor(
                     email = email,
                     password = password,
                     phone = phone,
-                    clinicSlug = clinicSlug
+                    clinicSlug = clinicSlug,
+                    captchaId = captchaId,
+                    captchaAnswer = captchaAnswer,
+                    turnstileToken = turnstileToken
                 )
             )
             val body = response.body()
@@ -327,7 +369,39 @@ class AuthRepository @Inject constructor(
         }
     }
 
+    /** Konfigurasi provider verifikasi (Turnstile atau captcha mandiri). */
+    suspend fun fetchCaptchaConfig(): Result<com.christopheraldoo.petheal.data.model.CaptchaConfig> {
+        return try {
+            val response = apiService.captchaConfig()
+            val body = response.body()
+
+            if (response.isSuccessful && body?.success == true && body.data != null) {
+                Result.Success(body.data)
+            } else {
+                // Jangan blokir pendaftaran karena endpoint konfigurasi gagal:
+                // anggap captcha mandiri yang tersedia.
+                Result.Success(com.christopheraldoo.petheal.data.model.CaptchaConfig())
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+            Result.Success(com.christopheraldoo.petheal.data.model.CaptchaConfig())
+        }
+    }
+
     /** Kirim ulang kode pendaftaran (payload form masih tersimpan server). */
+    suspend fun fetchCaptcha(): Result<com.christopheraldoo.petheal.data.model.CaptchaChallenge> {
+        return try {
+            val response = apiService.captcha()
+            val body = response.body()
+
+            if (response.isSuccessful && body?.success == true && body.data != null) {
+                Result.Success(body.data)
+            } else {
+                errorResultFrom(response, "Gagal memuat verifikasi keamanan")
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+            networkError(e)
+        }
+    }
     suspend fun resendRegisterOtp(email: String): Result<OtpSentResponse> {
         return try {
             val response = apiService.resendRegisterOtp(ResendOtpRequest(email = email))
@@ -379,17 +453,30 @@ class AuthRepository @Inject constructor(
      * Login Google. Bila server menolak ID token (401 / kedaluwarsa /
      * selisih jam), token dipaksa-refresh lalu dicoba ulang SEKALI.
      */
-    suspend fun loginWithGoogle(idToken: String, fcmToken: String?, clinicSlug: String? = null): Result<AuthData> =
-        withFreshTokenRetry(idToken) { token -> attemptFirebaseLogin(token, fcmToken, clinicSlug) }
+    suspend fun loginWithGoogle(
+        idToken: String,
+        fcmToken: String?,
+        clinicSlug: String? = null,
+        turnstileToken: String? = null
+    ): Result<AuthData> =
+        withFreshTokenRetry(idToken) { token ->
+            attemptFirebaseLogin(token, fcmToken, clinicSlug, turnstileToken)
+        }
 
-    private suspend fun attemptFirebaseLogin(idToken: String, fcmToken: String?, clinicSlug: String?): Result<AuthData> {
+    private suspend fun attemptFirebaseLogin(
+        idToken: String,
+        fcmToken: String?,
+        clinicSlug: String?,
+        turnstileToken: String? = null
+    ): Result<AuthData> {
         return try {
             val response = apiService.firebaseLogin(
                 LoginRequest(
                     idToken = idToken,
                     fcmToken = fcmToken,
                     deviceType = "android",
-                    clinicSlug = clinicSlug
+                    clinicSlug = clinicSlug,
+                    turnstileToken = turnstileToken
                 )
             )
             if (response.isSuccessful && response.body()?.success == true) {
@@ -410,10 +497,26 @@ class AuthRepository @Inject constructor(
     /**
      * Register Google — retry token-baru yang sama dengan [loginWithGoogle].
      */
-    suspend fun registerWithGoogle(idToken: String, name: String, phone: String?, fcmToken: String?, clinicSlug: String? = null): Result<AuthData> =
-        withFreshTokenRetry(idToken) { token -> attemptFirebaseRegister(token, name, phone, fcmToken, clinicSlug) }
+    suspend fun registerWithGoogle(
+        idToken: String,
+        name: String,
+        phone: String?,
+        fcmToken: String?,
+        clinicSlug: String? = null,
+        turnstileToken: String? = null
+    ): Result<AuthData> =
+        withFreshTokenRetry(idToken) { token ->
+            attemptFirebaseRegister(token, name, phone, fcmToken, clinicSlug, turnstileToken)
+        }
 
-    private suspend fun attemptFirebaseRegister(idToken: String, name: String, phone: String?, fcmToken: String?, clinicSlug: String?): Result<AuthData> {
+    private suspend fun attemptFirebaseRegister(
+        idToken: String,
+        name: String,
+        phone: String?,
+        fcmToken: String?,
+        clinicSlug: String?,
+        turnstileToken: String? = null
+    ): Result<AuthData> {
         return try {
             val response = apiService.firebaseRegister(
                 FirebaseRegisterRequest(
@@ -422,7 +525,8 @@ class AuthRepository @Inject constructor(
                     phone = phone,
                     fcmToken = fcmToken,
                     deviceType = "android",
-                    clinicSlug = clinicSlug
+                    clinicSlug = clinicSlug,
+                    turnstileToken = turnstileToken
                 )
             )
             if (response.isSuccessful && response.body()?.success == true) {
@@ -725,8 +829,11 @@ class AuthRepository @Inject constructor(
     // mendaftar ulang — destruktif dan tidak perlu lagi karena akun pasien
     // global tidak memerlukan klinik. Riwayat ada di docs/PHASE_MULTI_CLINIC.md.
 
-    suspend fun requestForgotPassword(email: String): Result<Unit> {        return try {
-            val response = apiService.forgotPassword(ForgotPasswordRequest(email = email))
+    suspend fun requestForgotPassword(email: String, turnstileToken: String? = null): Result<Unit> {
+        return try {
+            val response = apiService.forgotPassword(
+                ForgotPasswordRequest(email = email, turnstileToken = turnstileToken)
+            )
             if (response.isSuccessful && response.body()?.success == true) {
                 Result.Success(Unit)
             } else {

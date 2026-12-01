@@ -45,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,8 +63,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.christopheraldoo.petheal.R
+import com.christopheraldoo.petheal.data.model.CaptchaConfig
 import com.christopheraldoo.petheal.data.repository.Result
 import com.christopheraldoo.petheal.ui.components.OtpInput
+import com.christopheraldoo.petheal.ui.components.TurnstileBox
+import com.christopheraldoo.petheal.util.SecurityInputs
 import com.christopheraldoo.petheal.ui.theme.Error
 import com.christopheraldoo.petheal.ui.theme.ErrorSoft
 import com.christopheraldoo.petheal.ui.theme.ErrorStrong
@@ -89,7 +93,7 @@ import kotlinx.coroutines.delay
  * punya kata sandi).
  */
 private const val CODE_LENGTH = 6
-private const val MIN_PASSWORD_LENGTH = 8
+private const val MIN_PASSWORD_LENGTH = SecurityInputs.MIN_PASSWORD_LENGTH
 private const val RESEND_SECONDS = 60
 
 private const val STEP_EMAIL = 0
@@ -115,6 +119,14 @@ internal fun ResetPasswordSheet(
     var codeRejected by rememberSaveable { mutableStateOf(false) }
     var resendLeft by rememberSaveable { mutableStateOf(0) }
 
+    // Verifikasi manusia untuk langkah kirim kode (mengirim email = target spam).
+    var captchaConfig by remember { mutableStateOf(CaptchaConfig()) }
+    var turnstileToken by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        viewModel.loadVerificationConfig { captchaConfig = it }
+    }
+
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val focusManager = LocalFocusManager.current
 
@@ -133,8 +145,9 @@ internal fun ResetPasswordSheet(
         trimmed.contains('@') && trimmed.substringAfter('@').contains('.')
     }
     val canSubmit = when (step) {
-        STEP_EMAIL -> emailValid && !busy
-        STEP_CODE -> code.length == CODE_LENGTH && password.length >= MIN_PASSWORD_LENGTH && !busy
+        STEP_EMAIL -> emailValid && !busy &&
+            (!captchaConfig.isTurnstile || !turnstileToken.isNullOrBlank())
+        STEP_CODE -> code.length == CODE_LENGTH && SecurityInputs.isPasswordStrong(password) && !busy
         else -> true
     }
 
@@ -143,9 +156,13 @@ internal fun ResetPasswordSheet(
             error = hintEmailInvalid
             return
         }
+        if (captchaConfig.isTurnstile && turnstileToken.isNullOrBlank()) {
+            error = "Selesaikan verifikasi keamanan terlebih dahulu."
+            return
+        }
         busy = true
         error = null
-        viewModel.requestForgotPassword(email.trim()) { result ->
+        viewModel.requestForgotPassword(email.trim(), turnstileToken) { result ->
             busy = false
             when (result) {
                 is Result.Success -> {
@@ -153,8 +170,13 @@ internal fun ResetPasswordSheet(
                     code = ""
                     codeRejected = false
                     resendLeft = RESEND_SECONDS
+                    turnstileToken = null
                 }
-                is Result.Error -> error = result.message
+                is Result.Error -> {
+                    // Token Turnstile sekali pakai: minta widget mengeluarkan token baru.
+                    turnstileToken = null
+                    error = result.message
+                }
                 else -> Unit
             }
         }
@@ -162,24 +184,36 @@ internal fun ResetPasswordSheet(
 
     fun resendCode() {
         if (resendLeft > 0 || busy || resending) return
+        if (captchaConfig.isTurnstile && turnstileToken.isNullOrBlank()) {
+            error = "Selesaikan verifikasi keamanan terlebih dahulu."
+            return
+        }
         resending = true
         error = null
-        viewModel.requestForgotPassword(email.trim()) { result ->
+        viewModel.requestForgotPassword(email.trim(), turnstileToken) { result ->
             resending = false
             when (result) {
                 is Result.Success -> {
                     resendLeft = RESEND_SECONDS
                     codeRejected = false
+                    turnstileToken = null
                 }
-                is Result.Error -> error = result.message
+                is Result.Error -> {
+                    turnstileToken = null
+                    error = result.message
+                }
                 else -> Unit
             }
         }
     }
 
     fun submitCode() {
-        if (password.length < MIN_PASSWORD_LENGTH) {
-            error = hintPasswordShort
+        // Kebijakan sandi disamakan dengan server (audit A2): minimal 8
+        // karakter, huruf besar + kecil + angka, bukan kata sandi umum.
+        val policyIssue = SecurityInputs.passwordError(password)
+
+        if (policyIssue != null) {
+            error = policyIssue
             return
         }
         busy = true
@@ -369,6 +403,20 @@ internal fun ResetPasswordSheet(
                             lineHeight = 16.sp,
                             color = TextTertiary
                         )
+
+                        if (captchaConfig.isTurnstile) {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            TurnstileBox(
+                                siteKey = captchaConfig.siteKey.orEmpty(),
+                                token = turnstileToken,
+                                onToken = { turnstileToken = it },
+                                onError = {
+                                    turnstileToken = null
+                                    error = "Verifikasi keamanan gagal dimuat. Coba lagi."
+                                },
+                                enabled = !busy
+                            )
+                        }
                     }
 
                     STEP_CODE -> Column(modifier = Modifier.fillMaxWidth()) {
@@ -619,9 +667,10 @@ internal fun ResetPasswordSheet(
  */
 @Composable
 private fun PasswordStrength(password: String) {
-    val hasLength = password.length >= MIN_PASSWORD_LENGTH
-    val hasMixedCase = password.any { it.isUpperCase() } && password.any { it.isLowerCase() }
-    val hasDigitOrSymbol = password.any { it.isDigit() } || password.any { !it.isLetterOrDigit() }
+    val rules = SecurityInputs.passwordRules(password)
+    val hasLength = rules[0].satisfied
+    val hasMixedCase = rules[1].satisfied && rules[2].satisfied
+    val hasDigitOrSymbol = rules[3].satisfied && rules[4].satisfied
     val score = listOf(hasLength, hasMixedCase, hasDigitOrSymbol).count { it }
 
     val caption = when {

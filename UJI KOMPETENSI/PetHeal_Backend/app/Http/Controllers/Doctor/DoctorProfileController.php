@@ -104,7 +104,7 @@ class DoctorProfileController extends DoctorPortalController
             $hash = $pending['hash'];
         } else {
             $data = $request->validate([
-                'password' => 'required|string|min:8|confirmed',
+                'password' => ['required', 'string', 'confirmed', new \App\Rules\StrongPassword()],
             ], [
                 'password.required' => __('doctor.new_password_required'),
                 'password.min' => __('doctor.new_password_min'),
@@ -175,6 +175,7 @@ class DoctorProfileController extends DoctorPortalController
         }
 
         $user->update(['password' => $pending['hash']]);
+        $user->forceFill(['password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION])->save();
 
         $this->forgetPasswordState($request);
         $request->session()->regenerate();

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\MedicalRecord;
 use App\Services\PaymentGatewayException;
 use App\Services\PaymentRoutingException;
@@ -343,6 +344,18 @@ class MedicalRecordController extends Controller
                     'message' => 'Medical record not found',
                 ], 404);
             }
+
+            // Audit E3: catat setiap kali PEMILIK membuka rekam medis, supaya
+            // riwayat "siapa membuka data saya" bisa ditampilkan.
+            AuditLog::create([
+                'user_id' => $request->user()->id,
+                'action' => 'medical_record.viewed',
+                'model_type' => MedicalRecord::class,
+                'model_id' => $record->id,
+                'description' => 'Pemilik hewan membuka rekam medis',
+                'ip_address' => $request->ip(),
+                'user_agent' => mb_substr((string) $request->userAgent(), 0, 500),
+            ]);
 
             return response()->json([
                 'success' => true,

@@ -92,6 +92,10 @@ class NetworkInterceptor @Inject constructor(
             builder.header("Authorization", "Bearer $token")
         }
 
+        // Kunci percobaan login per perangkat: server mengunci perangkat ini
+        // setelah kata sandi salah berulang (salah ke-3 = 1 menit, menaik).
+        builder.header("X-Device-Id", preferencesManager.deviceId())
+
         // PHASE 7: tenant hint. Backend memvalidasi bila ada (403 saat tidak
         // cocok); katalog anonim juga mengirim ?clinic_slug=.
         val skipSlugHeader = NO_SLUG_HEADER_PATHS.any { path.contains(it) }

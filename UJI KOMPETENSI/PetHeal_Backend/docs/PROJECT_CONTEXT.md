@@ -9,7 +9,9 @@
 - Serve: `php artisan serve --host=127.0.0.1 --port=8000` + `ngrok http 8000`. Web UI ngrok: `http://127.0.0.1:4040`.
 - `AppServiceProvider.php:28-35`: force `https` jika `APP_ENV=production` ATAU (`APP_URL` mengandung `ngrok` + diawali `https://`). Konsekuensi: akses lokal via `http://127.0.0.1:8000` bisa redirect ke `https://...` — akses via ngrok untuk hasil benar.
 - ABAIKAN `start-https.bat` / `ssl/ssl-router.php` (klaim HTTPS palsu, `php -S` tak support TLS). JANGAN buka `https://127.0.0.1:8000` (error `Unsupported SSL request`).
-- Admin demo `admin@petheal.com` / `admin123`.
+- Admin: buat akun lewat `php artisan db:seed --class=AdminSeeder` (bila ada) atau undangan staf.
+  Kredensial demo sudah DIHAPUS dari dokumen (audit D1). Verifikasi dengan
+  `php artisan petheal:security-check` — perintah ini gagal bila akun demo masih ada.
 
 ## Struktur Folder Penting
 ```

@@ -2,6 +2,8 @@ package com.christopheraldoo.petheal.ui.screens.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.christopheraldoo.petheal.data.model.CaptchaChallenge
+import com.christopheraldoo.petheal.data.model.CaptchaConfig
 import com.christopheraldoo.petheal.data.repository.AuthRepository
 import com.christopheraldoo.petheal.data.repository.Result
 import com.google.firebase.messaging.FirebaseMessaging
@@ -31,7 +33,16 @@ data class RegisterUiState(
      * sampai admin klinik menyadarinya saat memproses refund.
      */
     val needsPhone: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    /** Soal captcha aktif (audit A1). Null = belum dimuat / tidak diperlukan. */
+    val captcha: CaptchaChallenge? = null,
+    val captchaError: String? = null,
+    val isRefreshingCaptcha: Boolean = false,
+    /** Provider aktif: Turnstile (Cloudflare) atau captcha mandiri. */
+    val captchaConfig: CaptchaConfig = CaptchaConfig(),
+    val turnstileToken: String? = null,
+    val turnstileError: String? = null,
+    val showNativeFallback: Boolean = false
 )
 
 @HiltViewModel
@@ -41,6 +52,64 @@ class RegisterViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(RegisterUiState())
     val uiState: StateFlow<RegisterUiState> = _uiState.asStateFlow()
+
+    init {
+        refreshCaptcha()
+    }
+
+    /** Ambil provider verifikasi + soal cadangan (juga untuk tombol "soal lain"). */
+    fun refreshCaptcha() {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                isRefreshingCaptcha = true,
+                captchaError = null,
+                turnstileError = null
+            )
+
+            // Provider dan soal diambil bersamaan: bila Cloudflare diblokir
+            // jaringan, tombol "verifikasi alternatif" sudah siap dipakai.
+            val config = when (val result = authRepository.fetchCaptchaConfig()) {
+                is Result.Success -> result.data
+                else -> CaptchaConfig()
+            }
+
+            val challenge = when (val result = authRepository.fetchCaptcha()) {
+                is Result.Success -> result.data
+                else -> null
+            }
+
+            _uiState.value = _uiState.value.copy(
+                captchaConfig = config,
+                captcha = challenge,
+                turnstileToken = null,
+                showNativeFallback = !config.isTurnstile,
+                isRefreshingCaptcha = false,
+                captchaError = if (!config.isTurnstile && challenge == null) {
+                    "Verifikasi keamanan gagal dimuat. Periksa koneksi lalu coba lagi."
+                } else null
+            )
+        }
+    }
+
+    fun onTurnstileToken(token: String) {
+        _uiState.value = _uiState.value.copy(turnstileToken = token, turnstileError = null)
+    }
+
+    fun onTurnstileError(reason: String) {
+        _uiState.value = _uiState.value.copy(
+            turnstileToken = null,
+            turnstileError = if (reason == "unreachable") {
+                "Verifikasi Cloudflare tidak dapat dimuat. Pakai verifikasi alternatif di bawah."
+            } else {
+                "Verifikasi Cloudflare gagal. Coba lagi atau pakai verifikasi alternatif."
+            },
+            showNativeFallback = true
+        )
+    }
+
+    fun useNativeFallback() {
+        _uiState.value = _uiState.value.copy(showNativeFallback = true, turnstileError = null)
+    }
 
     /**
      * Langkah 1 pendaftaran email: minta kode OTP. Akun baru dibuat backend
@@ -54,39 +123,103 @@ class RegisterViewModel @Inject constructor(
         email: String,
         password: String,
         phone: String? = null,
-        clinicSlug: String? = null
+        clinicSlug: String? = null,
+        captchaAnswer: String = "",
+        turnstileToken: String? = null
     ) {
+        val state = _uiState.value
+        val config = state.captchaConfig
+
+        if (!config.isTurnstile) {
+            if (state.captcha == null) {
+                _uiState.value = state.copy(
+                    error = "Verifikasi keamanan belum siap. Muat ulang lalu coba lagi.",
+                    captchaError = "Verifikasi keamanan belum dimuat."
+                )
+                refreshCaptcha()
+                return
+            }
+
+            if (captchaAnswer.isBlank()) {
+                _uiState.value = state.copy(captchaError = "Jawab soal verifikasi terlebih dahulu.")
+                return
+            }
+        } else if (!state.showNativeFallback && turnstileToken.isNullOrBlank()) {
+            _uiState.value = state.copy(turnstileError = "Selesaikan verifikasi Cloudflare terlebih dahulu.")
+            return
+        } else if (state.showNativeFallback && captchaAnswer.isBlank()) {
+            _uiState.value = state.copy(captchaError = "Jawab soal verifikasi terlebih dahulu.")
+            return
+        }
+
         viewModelScope.launch {
-            _uiState.value = RegisterUiState(isLoading = true)
-            when (val result = authRepository.requestRegisterOtp(name, email, password, phone, clinicSlug)) {
+            _uiState.value = state.copy(
+                isLoading = true,
+                error = null,
+                captchaError = null,
+                turnstileError = null
+            )
+
+            when (
+                val result = authRepository.requestRegisterOtp(
+                    name = name,
+                    email = email,
+                    password = password,
+                    phone = phone,
+                    clinicSlug = clinicSlug,
+                    captchaId = state.captcha?.captchaId,
+                    captchaAnswer = captchaAnswer.ifBlank { null },
+                    turnstileToken = turnstileToken
+                )
+            ) {
                 is Result.Success -> {
                     val body = result.data
-                    // `mail_sent = false` berarti kode terbit di server tetapi email
-                    // tidak keluar. Jangan pindah ke layar OTP: user akan menunggu
-                    // email yang tidak pernah datang. Tampilkan pesan server dan
-                    // biarkan form tetap terisi untuk dicoba lagi.
                     if (body.mailSent == false) {
                         _uiState.value = RegisterUiState(
                             error = body.message
-                                ?: "Kode sudah dibuat, tetapi email gagal dikirim. Coba lagi beberapa saat lagi."
+                                ?: "Kode sudah dibuat, tetapi email gagal dikirim. Coba lagi beberapa saat lagi.",
+                            captcha = state.captcha,
+                            captchaConfig = config
                         )
+                        refreshCaptcha()
                     } else {
-                        _uiState.value = RegisterUiState(
-                            otpSentEmail = body.data?.email ?: email
-                        )
+                        _uiState.value = RegisterUiState(otpSentEmail = body.data?.email ?: email)
                     }
                 }
-                is Result.Error  -> _uiState.value = RegisterUiState(error = result.message)
-                else             -> Unit
+                is Result.Error -> {
+                    // Token Turnstile & soal captcha hanya berlaku sekali.
+                    val isCaptchaIssue = result.code?.startsWith("captcha") == true
+                    val isTurnstileIssue = result.code?.startsWith("turnstile") == true
+
+                    _uiState.value = state.copy(
+                        isLoading = false,
+                        error = if (isCaptchaIssue || isTurnstileIssue) null else result.message,
+                        captchaError = if (isCaptchaIssue) result.message else null,
+                        turnstileError = if (isTurnstileIssue) result.message else null,
+                        captcha = result.captcha ?: state.captcha,
+                        turnstileToken = null,
+                        showNativeFallback = if (result.captcha != null) true else state.showNativeFallback
+                    )
+                }
+                else -> Unit
             }
         }
     }
 
-    fun registerWithGoogleIdToken(idToken: String, name: String, clinicSlug: String? = null) {
+    fun registerWithGoogleIdToken(
+        idToken: String,
+        name: String,
+        clinicSlug: String? = null,
+        turnstileToken: String? = null
+    ) {
         viewModelScope.launch {
             _uiState.value = RegisterUiState(isLoading = true)
             val fcmToken = try { FirebaseMessaging.getInstance().token.await() } catch (e: Exception) { null }
-            when (val result = authRepository.registerWithGoogle(idToken, name, null, fcmToken, clinicSlug)) {
+            when (
+                val result = authRepository.registerWithGoogle(
+                    idToken, name, null, fcmToken, clinicSlug, turnstileToken
+                )
+            ) {
                 // MULTI-CLINIC DISCOVERY: akun Google tanpa klinik langsung valid.
                 // Nomor WhatsApp tetap diminta sekali bila Google tidak membawa
                 // nomor — lihat [RegisterScreen] → `onNavigateToPhoneSetup`.

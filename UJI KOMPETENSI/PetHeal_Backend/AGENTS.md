@@ -123,3 +123,13 @@ Kalau ada laporan "kode OTP tidak masuk", urutannya:
 Detail lengkap: `docs/OTP_EMAIL_AUDIT.md` (diagnosa) dan `docs/EMAIL_BREVO.md` (setup Brevo, gejala → penyebab, rollback).
 
 Saat demo lewat ngrok, samakan URL aset lebih dulu: `php artisan petheal:tunnel-url` (mengubah hanya `APP_URL` + `ASSET_URL`). Tanpa itu dashboard dibuka lewat tunnel akan memuat CSS/JS dari `127.0.0.1` perangkat pengunjung dan tampil rusak. Pengiriman email OTP tidak dipengaruhi host/URL sama sekali.
+
+## Verifikasi manusia (Cloudflare Turnstile / captcha mandiri)
+- **Baca dulu:** `docs/VERIFIKASI_MANUSIA.md`. Dokumen itu sumber kebenaran: daftar titik yang dijaga, aturan tombol terkunci, dan resep menambah form baru.
+- Jangan memanggil `TurnstileService`/`CaptchaService` langsung dari controller — selalu lewat `HumanVerificationGate::verify($request, '<purpose>')` + `viewData('<purpose>')`.
+- Form web: `@include('partials.human-verification', ['purpose' => '...'])` di dalam `<form>` sebelum tombol submit. Partial itu juga mengunci submit sampai verifikasi selesai.
+
+## Kunci perangkat setelah salah sandi
+- `app/Services/DeviceLockout.php` + bagian 8 `docs/VERIFIKASI_MANUSIA.md`. Tangga: salah ke-3 = 1 menit, ke-4 = 2, ke-5 = 5, ke-6 = 10, ke-7+ = 15.
+- Jangan menambah hitungan saat captcha gagal — hanya saat kata sandi salah. Reset hanya lewat `clear()` setelah login sukses.
+- Android mengirim `X-Device-Id` dari `NetworkInterceptor`; web memakai cookie `petheal_device`.

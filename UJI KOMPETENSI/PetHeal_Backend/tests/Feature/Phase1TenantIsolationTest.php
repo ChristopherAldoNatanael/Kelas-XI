@@ -364,6 +364,13 @@ class Phase1TenantIsolationTest extends TestCase
             'clinic_id' => $this->clinicA->id,
         ]);
 
+        // Sudah memenuhi kebijakan sandi terbaru; yang diuji di sini adalah
+        // binding klinik, bukan rotasi sandi (audit A8). Atribut ini tidak
+        // fillable, jadi ditulis eksplisit.
+        $admin->forceFill([
+            'password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION,
+        ])->save();
+
         // Pakai token web (admin.auth memakai guard web + session), bukan
         // perilaku 403 dari middleware API yang diuji di file lain.
         $this->actingAs($admin)->get('/admin')->assertOk();

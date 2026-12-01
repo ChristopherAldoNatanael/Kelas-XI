@@ -29,6 +29,15 @@ Route::middleware('throttle:auth')->group(function () {
     Route::post('/auth/register-direct', [AuthController::class, 'registerDirect']);
 });
 
+Route::middleware('throttle:public-catalog')->group(function () {
+    // Konfigurasi provider verifikasi (Turnstile atau captcha mandiri).
+    Route::get('/auth/captcha/config', [\App\Http\Controllers\Api\CaptchaController::class, 'config']);
+
+    // Soal captcha mandiri. Dimuat lebih awal oleh klien agar pengguna tidak
+    // menunggu saat menekan tombol kirim.
+    Route::get('/auth/captcha', [\App\Http\Controllers\Api\CaptchaController::class, 'show']);
+});
+
 // Password reset (public)
 Route::middleware('throttle:password-reset')->group(function () {
     Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
@@ -94,6 +103,10 @@ Route::get('/chat/stream', [\App\Http\Controllers\ChatSseController::class, 'api
 Route::middleware(['throttle:api', \App\Http\Middleware\ApiAuthenticate::class])->group(function () {
     // Auth routes
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+    // Cabut seluruh sesi di semua perangkat (audit B4). Dipakai setelah ganti
+    // kata sandi dan saat pengguna mencurigai akunnya dipakai orang lain.
+    Route::delete('/auth/sessions', [AuthController::class, 'revokeSessions']);
     Route::get('/auth/profile', [AuthController::class, 'profile']);
     Route::put('/auth/profile', [AuthController::class, 'updateProfile']);
     Route::post('/auth/profile/photo', [AuthController::class, 'uploadProfilePhoto'])->middleware('throttle:uploads');

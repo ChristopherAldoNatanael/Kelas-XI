@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -41,6 +42,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.christopheraldoo.petheal.BuildConfig
 import com.christopheraldoo.petheal.R
+import com.christopheraldoo.petheal.ui.components.CaptchaField
+import com.christopheraldoo.petheal.ui.components.TurnstileBox
 import com.christopheraldoo.petheal.ui.components.Dimens
 import com.christopheraldoo.petheal.ui.theme.OnBackground
 import com.christopheraldoo.petheal.ui.theme.Outline
@@ -48,7 +51,9 @@ import com.christopheraldoo.petheal.ui.theme.PrimaryWash
 import com.christopheraldoo.petheal.ui.theme.Secondary
 import com.christopheraldoo.petheal.ui.theme.TextSecondary
 import com.christopheraldoo.petheal.ui.util.collectAsStateLifecycleAware
+import com.christopheraldoo.petheal.util.SecurityInputs
 import com.christopheraldoo.petheal.util.canonicalPhoneInput
+import com.christopheraldoo.petheal.ui.theme.Brand
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
@@ -80,6 +85,13 @@ fun RegisterScreen(
     var phone by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     var confirmPassword by rememberSaveable { mutableStateOf("") }
+    var captchaAnswer by rememberSaveable { mutableStateOf("" ) }
+    // Pesan lokal saat pengguna menekan Daftar tanpa menjawab captcha: kolom
+    // captcha berada di bawah formulir, jadi tombol yang mati tanpa penjelasan
+    // membuat layar terasa rusak.
+    var captchaHint by remember { mutableStateOf<String?>(null) }
+    val registerScroll = rememberScrollState()
+    val uiScope = rememberCoroutineScope()
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var isGoogleSigningIn by rememberSaveable { mutableStateOf(false) }
     // MULTI-CLINIC DISCOVERY: tidak ada lagi pemilihan klinik di form daftar.
@@ -114,7 +126,8 @@ fun RegisterScreen(
                                 viewModel.registerWithGoogleIdToken(
                                     firebaseIdToken,
                                     name.trim().ifBlank { account.displayName.orEmpty() },
-                                    null
+                                    null,
+                                    uiState.turnstileToken
                                 )
                             } else {
                                 viewModel.setError("Token Firebase tidak berhasil diambil")
@@ -131,6 +144,14 @@ fun RegisterScreen(
     }
 
     val passwordsMatch = password == confirmPassword || confirmPassword.isEmpty()
+
+    // Validasi yang sama dengan server (audit A2/A5/A6) — hanya menentukan
+    // tombol bisa ditekan, tidak menggantikan pemeriksaan backend.
+    val nameIssue = if (name.isBlank()) null else SecurityInputs.nameError(name)
+    val emailIssue = if (email.isBlank()) null else SecurityInputs.emailError(email)
+    val passwordIssue = if (password.isBlank()) null else SecurityInputs.passwordError(password)
+    val passwordRules = SecurityInputs.passwordRules(password)
+    val passwordStrength = SecurityInputs.passwordStrength(password)
     // Nomor dinormalkan ke bentuk 08… sebelum dikirim, jadi data pasien di sisi
     // admin selalu satu format dan tautan WhatsApp-nya tidak perlu ditebak.
     val normalizedPhone = canonicalPhoneInput(phone)
@@ -183,7 +204,7 @@ fun RegisterScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(registerScroll)
                 .statusBarsPadding()
                 .imePadding()
                 .navigationBarsPadding()
@@ -273,6 +294,19 @@ fun RegisterScreen(
                 keyboardActions = KeyboardActions(
                     onNext = { focusManager.moveFocus(FocusDirection.Down) }),
             )
+
+            // A1: aksi terkunci sampai verifikasi manusia selesai.
+            val turnstileMode = uiState.captchaConfig.isTurnstile && !uiState.showNativeFallback
+            val verificationDone = if (turnstileMode) {
+                !uiState.turnstileToken.isNullOrBlank()
+            } else {
+                captchaAnswer.isNotBlank()
+            }
+            val googleVerificationDone = if (turnstileMode) {
+                !uiState.turnstileToken.isNullOrBlank()
+            } else {
+                true
+            }
 
             Spacer(modifier = Modifier.height(20.dp))
 
@@ -409,17 +443,165 @@ fun RegisterScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(28.dp))
+            if (nameIssue != null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    nameIssue,
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(start = 4.dp)
+                )
+            }
+
+            if (emailIssue != null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    emailIssue,
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(start = 4.dp)
+                )
+            }
+
+            if (password.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Indikator kekuatan: memberi alasan, bukan sekadar "lemah".
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Outline)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(passwordStrength)
+                            .clip(RoundedCornerShape(50))
+                            .background(
+                                when {
+                                    passwordStrength >= 0.85f -> AuthPrimary
+                                    passwordStrength >= 0.55f -> Brand.amber
+                                    else -> Brand.rose
+                                }
+                            )
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    passwordRules.forEach { rule ->
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = if (rule.satisfied) Icons.Filled.CheckCircle
+                                              else Icons.Outlined.RadioButtonUnchecked,
+                                contentDescription = null,
+                                tint = if (rule.satisfied) AuthPrimary else Outline,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = rule.label,
+                                fontSize = 11.5.sp,
+                                color = if (rule.satisfied) AuthTextSecondary else AuthTextSecondary
+                            )
+                        }
+                    }
+                }
+
+                if (passwordIssue != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        passwordIssue,
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(start = 2.dp)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // ── Verifikasi keamanan (audit A1) ────────────────────────
+            // ── Verifikasi manusia (audit A1) ──────────────────────
+            // Provider Turnstile → widget Cloudflare. Provider native → soal
+            // aritmetika. Fallback native tetap tersedia lewat tautan kecil di
+            // bawah widget agar pendaftaran tidak pernah terkunci.
+            if (uiState.captchaConfig.isTurnstile && !uiState.showNativeFallback) {
+                TurnstileBox(
+                    siteKey = uiState.captchaConfig.siteKey.orEmpty(),
+                    token = uiState.turnstileToken,
+                    onToken = viewModel::onTurnstileToken,
+                    onError = viewModel::onTurnstileError,
+                    enabled = !uiState.isLoading,
+                    showFallbackAction = uiState.captchaConfig.nativeFallback,
+                    onUseNativeFallback = viewModel::useNativeFallback
+                )
+
+                val turnstileIssue = uiState.turnstileError
+                if (turnstileIssue != null) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = turnstileIssue,
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(start = 2.dp)
+                    )
+                }
+            } else {
+                CaptchaField(
+                    challenge = uiState.captcha,
+                    value = captchaAnswer,
+                    onValueChange = {
+                        captchaAnswer = it
+                        captchaHint = null
+                    },
+                    onRefresh = {
+                        captchaAnswer = ""
+                        captchaHint = null
+                        viewModel.refreshCaptcha()
+                    },
+                    error = captchaHint ?: uiState.captchaError,
+                    isRefreshing = uiState.isRefreshingCaptcha,
+                    enabled = !uiState.isLoading
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
 
             // ── Register button ───────────────────────────────────────
+            // Tombol tetap bisa ditekan (tidak abu-abu) agar pengguna mendapat
+            // arahan, bukan layar yang terlihat macet. Bila captcha belum
+            // dijawab, layar menggulir ke kolom verifikasi.
             Button(
                 onClick = {
                     focusManager.clearFocus()
+
+                    val needsTurnstile = uiState.captchaConfig.isTurnstile
+                        && !uiState.showNativeFallback
+                        && uiState.turnstileToken.isNullOrBlank()
+
+                    if (needsTurnstile) {
+                        uiScope.launch { registerScroll.animateScrollTo(registerScroll.maxValue) }
+                        return@Button
+                    }
+
+                    val needsCaptcha = !uiState.captchaConfig.isTurnstile && captchaAnswer.isBlank()
+                    if (needsCaptcha) {
+                        captchaHint = "Jawab soal verifikasi keamanan di bawah ini."
+                        uiScope.launch { registerScroll.animateScrollTo(registerScroll.maxValue) }
+                        return@Button
+                    }
+
                     viewModel.requestOtp(
-                        name = name.trim(),
-                        email = email.trim(),
+                        name = SecurityInputs.normalizeName(name),
+                        email = SecurityInputs.normalizeEmail(email),
                         password = password,
-                        phone = normalizedPhone
+                        phone = normalizedPhone,
+                        captchaAnswer = captchaAnswer,
+                        turnstileToken = uiState.turnstileToken
                     )
                 },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -427,8 +609,10 @@ fun RegisterScreen(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = AuthPrimary, contentColor = Color.White),
                 enabled = !uiState.isLoading && name.isNotBlank()
-                        && email.isNotBlank() && phoneIsValid && password.length >= 8
-                        && passwordsMatch && confirmPassword.isNotBlank(),
+                        && email.isNotBlank() && phoneIsValid
+                        && nameIssue == null && emailIssue == null && passwordIssue == null
+                        && passwordsMatch && confirmPassword.isNotBlank()
+                        && verificationDone,
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
             ) {
                 if (uiState.isLoading) {
@@ -497,7 +681,7 @@ fun RegisterScreen(
                     containerColor = Color.White,
                     contentColor = OnBackground
                 ),
-                enabled = !uiState.isLoading && !isGoogleSigningIn
+                enabled = !uiState.isLoading && !isGoogleSigningIn && googleVerificationDone
             ) {
                 if (isGoogleSigningIn) {
                     CircularProgressIndicator(

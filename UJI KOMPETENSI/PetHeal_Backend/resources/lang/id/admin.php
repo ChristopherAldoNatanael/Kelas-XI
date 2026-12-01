@@ -582,7 +582,7 @@ return [
     'code_sent_to' => 'Kode dikirim ke :email. Berlaku sampai :time.',
     'admin_otp_label' => 'Kode akses admin',
     'digit_n_of_total' => 'Digit :n dari :total',
-    'password_min_8' => 'Minimal 8 karakter',
+    'password_min_8' => 'Minimal 8 karakter, ada huruf besar, huruf kecil, dan angka',
     'save_new_password' => 'Simpan password baru',
     'password_active_after_code' => 'Password baru aktif setelah kode cocok.',
     'resend_in_seconds' => 'Kirim ulang dalam :seconds dtk',

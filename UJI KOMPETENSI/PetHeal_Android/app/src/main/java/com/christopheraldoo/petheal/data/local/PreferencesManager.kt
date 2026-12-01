@@ -94,8 +94,29 @@ class PreferencesManager @Inject constructor(
         Context.MODE_PRIVATE
     )
 
+    /**
+     * Identitas perangkat untuk kunci percobaan login (meniru PIN ponsel).
+     * Dibuat sekali, disimpan lokal, bukan data pribadi, dan dikirim sebagai
+     * header `X-Device-Id`. Server memakainya untuk mengunci perangkat ini
+     * setelah kata sandi salah berulang, walau email yang dicoba berganti.
+     */
+    private val deviceIdentityPrefs = context.getSharedPreferences(
+        "petheal_device_identity",
+        Context.MODE_PRIVATE
+    )
+
+    fun deviceId(): String {
+        val existing = deviceIdentityPrefs.getString("device_id", null)
+        if (!existing.isNullOrBlank()) return existing
+
+        val generated = java.util.UUID.randomUUID().toString()
+        deviceIdentityPrefs.edit().putString("device_id", generated).apply()
+        return generated
+    }
+
     val authToken: Flow<String?> = context.dataStore.data.map { preferences ->
-        preferences[KEY_AUTH_TOKEN]
+        // Audit B1: token disimpan terenkripsi (AES/GCM + Android Keystore).
+        TokenCipher.decrypt(preferences[KEY_AUTH_TOKEN])
     }
 
     val isLoggedIn: Flow<Boolean> = context.dataStore.data.map { preferences ->
@@ -219,17 +240,17 @@ class PreferencesManager @Inject constructor(
 
     suspend fun saveAuthToken(token: String) {
         context.dataStore.edit { preferences ->
-            preferences[KEY_AUTH_TOKEN] = token
+            preferences[KEY_AUTH_TOKEN] = TokenCipher.encrypt(token) ?: token
         }
         sessionSnapshotPrefs.edit()
-            .putString(KEY_SESSION_TOKEN_SYNC, token)
+            .putString(KEY_SESSION_TOKEN_SYNC, TokenCipher.encrypt(token))
             .putBoolean(KEY_SESSION_READY, true)
             .apply()
     }
 
     /** Snapshot sinkron untuk interceptor. Tidak boleh berisi data pengguna lain. */
     fun cachedSessionTokenNow(): String? =
-        sessionSnapshotPrefs.getString(KEY_SESSION_TOKEN_SYNC, null)
+        TokenCipher.decrypt(sessionSnapshotPrefs.getString(KEY_SESSION_TOKEN_SYNC, null))
 
     fun cachedClinicSlugNow(): String? =
         sessionSnapshotPrefs.getString(KEY_SESSION_CLINIC_SYNC, null)

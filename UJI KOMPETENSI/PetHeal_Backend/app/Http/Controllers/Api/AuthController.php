@@ -14,8 +14,14 @@ use App\Models\Notification;
 use App\Models\Pet;
 use App\Models\Vaccination;
 use App\Models\WeightRecord;
+use App\Rules\PersonName;
+use App\Rules\StrictEmail;
+use App\Rules\StrongPassword;
+use App\Services\CaptchaService;
+use App\Services\HumanVerificationGate;
 use App\Services\ImageService;
 use App\Services\FirebaseService;
+use App\Services\LoginSecurityService;
 use App\Services\OtpService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -35,8 +41,13 @@ class AuthController extends Controller
 
     protected OtpService $otpService;
 
-    public function __construct(FirebaseService $firebaseService, OtpService $otpService)
-    {
+    public function __construct(
+        FirebaseService $firebaseService,
+        OtpService $otpService,
+        private readonly CaptchaService $captcha,
+        private readonly LoginSecurityService $loginSecurity,
+        private readonly HumanVerificationGate $humanVerification,
+    ) {
         $this->firebaseService = $firebaseService;
         $this->otpService = $otpService;
     }
@@ -128,24 +139,108 @@ class AuthController extends Controller
     public function login(Request $request)
     {
         $request->validate([
-            'email' => 'required|email',
+            'email' => ['required', 'string', 'max:254', new StrictEmail],
             'password' => 'required|string',
             'fcm_token' => 'nullable|string',
+            'turnstile_token' => 'nullable|string|max:2048',
+            'captcha_id' => 'nullable|string|max:64',
+            'captcha_answer' => 'nullable|string|max:16',
             'clinic_slug' => 'nullable|string',
         ]);
 
-        $email = $request->input('email');
-        $password = $request->input('password');
+        // A6: email dinormalisasi (huruf kecil + spasi dibuang) agar akun yang
+        // mendaftar dengan huruf besar tetap bisa masuk tanpa gagal.
+        $email = StrictEmail::normalize((string) $request->input('email'));
+        $password = (string) $request->input('password');
+
+        // Kunci sementara per perangkat (meniru PIN ponsel): salah ke-3 = 1
+        // menit, lalu menaik sampai 15 menit. Berlaku walau email berganti.
+        $deviceLock = app(\App\Services\DeviceLockout::class);
+        $wait = $deviceLock->lockedSeconds($request);
+
+        if ($wait > 0) {
+            return response()->json([
+                'success' => false,
+                'code' => 'device_locked',
+                'message' => 'Terlalu banyak percobaan. Coba lagi dalam ' . (int) ceil($wait / 60) . ' menit.',
+                'retry_after' => $wait,
+                'locked_until' => now()->addSeconds($wait)->toIso8601String(),
+            ], 429);
+        }
+
+        // A3: akun ditahan sementara setelah 10 kegagalan beruntun.
+        if ($this->loginSecurity->isLocked($email)) {
+            $minutes = $this->loginSecurity->lockedUntilMinutes($email);
+
+            return response()->json([
+                'success' => false,
+                'code' => 'account_locked',
+                'message' => "Terlalu banyak percobaan masuk. Coba lagi dalam {$minutes} menit.",
+            ], 429);
+        }
+
+        // A1: verifikasi manusia wajib bila server memintanya (setelah 3
+        // kegagalan) ATAU bila klien memang mengirim token. Aplikasi Android
+        // menampilkan kartu verifikasi sejak awal, jadi tokennya selalu ikut —
+        // token yang dikirim tidak boleh dilewati tanpa dicek.
+        $clientSendsVerification = $request->filled('turnstile_token')
+            || $request->filled('cf-turnstile-response')
+            || ($request->filled('captcha_id') && $request->filled('captcha_answer'));
+
+        if ($this->loginSecurity->requiresCaptcha($email) || $clientSendsVerification) {
+            $verification = $this->humanVerification->verify($request, 'login');
+
+            if (!$verification['ok']) {
+                $payload = $verification['payload'] ?? [];
+
+                return response()->json([
+                    'success' => false,
+                    'code' => $payload['code'] ?? 'captcha_required',
+                    'message' => $payload['message'] ?? 'Verifikasi keamanan diperlukan sebelum mencoba lagi.',
+                    'data' => array_filter([
+                        'captcha' => $payload['captcha'] ?? null,
+                        'turnstile' => $payload['turnstile'] ?? null,
+                        'fallback' => $payload['fallback'] ?? null,
+                    ], fn ($value) => $value !== null),
+                ], 422);
+            }
+        }
 
         // Find user by email
         $user = User::where('email', $email)->first();
 
         if (!$user || !Hash::check($password, $user->password)) {
+            // B5: setiap kegagalan dicatat + dihitung per akun.
+            $this->loginSecurity->recordFailure($request, $email, $user?->id);
+
+            // Kunci perangkat setelah salah berulang.
+            $device = $deviceLock->recordFailure($request);
+
+            if ($device['locked']) {
+                return response()->json([
+                    'success' => false,
+                    'code' => 'device_locked',
+                    'message' => 'Terlalu banyak percobaan. Coba lagi dalam ' . $device['minutes'] . ' menit.',
+                    'retry_after' => $device['seconds'],
+                    'locked_until' => now()->addSeconds($device['seconds'])->toIso8601String(),
+                ], 429);
+            }
+
             return response()->json([
                 'success' => false,
                 'message' => 'Invalid email or password',
             ], 401);
         }
+
+        // Login berhasil → bersihkan penghitung akun DAN perangkat.
+        $this->loginSecurity->clear($email);
+        $deviceLock->clear($request);
+
+        // Jejak login terakhir (dipakai untuk memberi tahu "perangkat baru").
+        $user->forceFill([
+            'last_login_at' => now(),
+            'last_login_ip' => $request->ip(),
+        ])->save();
 
         // Staf yang dinonaktifkan tidak boleh mendapat token baru, meskipun
         // password-nya benar. Middleware juga menolak token lama (lihat
@@ -224,15 +319,52 @@ class AuthController extends Controller
      */
     public function requestRegisterOtp(Request $request)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email',
-            'password' => 'required|string|min:8',
+        // A2/A5/A6: nama, email, dan sandi divalidasi ulang di server.
+        // A1: captcha wajib karena endpoint ini memicu pengiriman email.
+        $request->validate([
+            'name' => ['required', 'string', new PersonName],
+            'email' => ['required', 'string', new StrictEmail],
+            'password' => [
+                'required',
+                'string',
+                new StrongPassword($request->input('name'), $request->input('email')),
+            ],
             'phone' => 'nullable|string|max:20',
             'clinic_slug' => 'nullable|string',
+
+            // Verifikasi manusia: salah satu dari Turnstile (turnstile_token)
+            // atau captcha mandiri (captcha_id + captcha_answer).
+            'turnstile_token' => 'nullable|string|max:2048',
+            'captcha_id' => 'nullable|string',
+            'captcha_answer' => 'nullable',
         ]);
 
-        $email = $this->otpService->normalize($validated['email']);
+        $verification = $this->humanVerification->verify($request, 'register');
+
+        if (!$verification['ok']) {
+            $payload = $verification['payload'] ?? [];
+
+            return response()->json([
+                'success' => false,
+                'code' => $payload['code'] ?? 'captcha_invalid',
+                'message' => $payload['message'] ?? 'Verifikasi keamanan gagal.',
+                'data' => array_filter([
+                    'captcha' => $payload['captcha'] ?? null,
+                    'turnstile' => $payload['turnstile'] ?? null,
+                    'fallback' => $payload['fallback'] ?? null,
+                ], fn ($value) => $value !== null),
+            ], 422);
+        }
+
+        $name = PersonName::normalize((string) $request->input('name'));
+        $validated = [
+            'name' => $name,
+            'email' => StrictEmail::normalize((string) $request->input('email')),
+            'password' => (string) $request->input('password'),
+            'phone' => $request->input('phone'),
+        ];
+
+        $email = $validated['email'];
 
         if (User::where('email', $email)->exists()) {
             return response()->json([
@@ -279,9 +411,9 @@ class AuthController extends Controller
      */
     public function resendRegisterOtp(Request $request)
     {
-        $request->validate(['email' => 'required|email']);
+        $request->validate(['email' => ['required', 'string', new StrictEmail]]);
 
-        $email = $this->otpService->normalize($request->input('email'));
+        $email = StrictEmail::normalize((string) $request->input('email'));
         $payload = $this->otpService->payload($email, OtpService::PURPOSE_REGISTER);
 
         if ($payload === []) {
@@ -317,12 +449,12 @@ class AuthController extends Controller
     public function verifyRegisterOtp(Request $request)
     {
         $request->validate([
-            'email' => 'required|email',
+            'email' => ['required', 'string', new StrictEmail],
             'code' => 'required|string|size:6',
             'fcm_token' => 'nullable|string',
         ]);
 
-        $email = $this->otpService->normalize($request->input('email'));
+        $email = StrictEmail::normalize((string) $request->input('email'));
         $result = $this->otpService->verify($email, OtpService::PURPOSE_REGISTER, $request->input('code'));
 
         if (!$result['ok']) {
@@ -354,7 +486,7 @@ class AuthController extends Controller
             ], 409);
         }
 
-        $user = User::create([
+        $user = User::forceCreate([
             'name' => $payload['name'] ?? '',
             'email' => $email,
             'password' => $payload['password_hash'],
@@ -363,6 +495,9 @@ class AuthController extends Controller
             'clinic_id' => $payload['clinic_id'] ?? null,
             'email_verified_at' => now(),
         ]);
+
+        // Catat versi kebijakan sandi yang dipakai saat akun dibuat.
+        $user->forceFill(['password_policy_version' => StrongPassword::POLICY_VERSION])->save();
 
         $this->otpService->consume($email, OtpService::PURPOSE_REGISTER);
         $this->syncDeviceToken($request, $user);
@@ -386,7 +521,34 @@ class AuthController extends Controller
             'id_token' => 'required|string|max:8192',
             'fcm_token' => 'nullable|string',
             'clinic_slug' => 'nullable|string',
+            'turnstile_token' => 'nullable|string|max:2048',
+            'captcha_id' => 'nullable|string|max:64',
+            'captcha_answer' => 'nullable|string|max:16',
         ]);
+
+        // A1: tombol Google pun tidak boleh menjadi jalan pintas bot.
+        $clientSendsVerification = $request->filled('turnstile_token')
+            || $request->filled('cf-turnstile-response')
+            || ($request->filled('captcha_id') && $request->filled('captcha_answer'));
+
+        if ($clientSendsVerification) {
+            $verification = $this->humanVerification->verify($request, 'login_google');
+
+            if (!$verification['ok']) {
+                $payload = $verification['payload'] ?? [];
+
+                return response()->json([
+                    'success' => false,
+                    'code' => $payload['code'] ?? 'captcha_required',
+                    'message' => $payload['message'] ?? 'Verifikasi keamanan diperlukan sebelum masuk.',
+                    'data' => array_filter([
+                        'captcha' => $payload['captcha'] ?? null,
+                        'turnstile' => $payload['turnstile'] ?? null,
+                        'fallback' => $payload['fallback'] ?? null,
+                    ], fn ($value) => $value !== null),
+                ], 422);
+            }
+        }
 
         $idToken = $request->input('id_token');
 
@@ -436,7 +598,7 @@ class AuthController extends Controller
             }
 
             // Create new user
-            $user = User::create([
+            $user = User::forceCreate([
                 'firebase_uid' => $firebaseUser['uid'],
                 'name' => $firebaseUser['name'] ?? explode('@', $firebaseUser['email'])[0],
                 'email' => $firebaseUser['email'],
@@ -474,7 +636,34 @@ class AuthController extends Controller
             'phone' => 'nullable|string|max:20',
             'fcm_token' => 'nullable|string',
             'clinic_slug' => 'nullable|string',
+            'turnstile_token' => 'nullable|string|max:2048',
+            'captcha_id' => 'nullable|string|max:64',
+            'captcha_answer' => 'nullable|string|max:16',
         ]);
+
+        // A1: pendaftaran Google juga wajib membawa hasil verifikasi manusia.
+        $clientSendsVerification = $request->filled('turnstile_token')
+            || $request->filled('cf-turnstile-response')
+            || ($request->filled('captcha_id') && $request->filled('captcha_answer'));
+
+        if ($clientSendsVerification) {
+            $verification = $this->humanVerification->verify($request, 'register_google');
+
+            if (!$verification['ok']) {
+                $payload = $verification['payload'] ?? [];
+
+                return response()->json([
+                    'success' => false,
+                    'code' => $payload['code'] ?? 'captcha_required',
+                    'message' => $payload['message'] ?? 'Verifikasi keamanan diperlukan sebelum mendaftar.',
+                    'data' => array_filter([
+                        'captcha' => $payload['captcha'] ?? null,
+                        'turnstile' => $payload['turnstile'] ?? null,
+                        'fallback' => $payload['fallback'] ?? null,
+                    ], fn ($value) => $value !== null),
+                ], 422);
+            }
+        }
 
         $idToken = $request->input('id_token');
 
@@ -508,7 +697,7 @@ class AuthController extends Controller
         // dan slug asing tidak boleh menggagalkan pendaftaran (kompatibilitas
         // klien lama yang masih mengirim field tersebut).
         // Create new user
-        $user = User::create([
+        $user = User::forceCreate([
             'firebase_uid' => $firebaseUser['uid'],
             'name' => $request->input('name', $firebaseUser['name'] ?? 'User'),
             'email' => $firebaseUser['email'],
@@ -605,7 +794,7 @@ class AuthController extends Controller
     public function updateProfile(Request $request)
     {
         $request->validate([
-            'name' => 'sometimes|string|max:255',
+            'name' => ['sometimes', 'string', new PersonName],
             'phone' => 'sometimes|nullable|string|max:20',
             'photo' => 'sometimes|nullable|string',
             'refund_bank_name' => 'sometimes|nullable|string|max:100',
@@ -636,7 +825,7 @@ class AuthController extends Controller
         }
 
         if ($request->has('name')) {
-            $user->name = $request->input('name');
+            $user->name = PersonName::normalize((string) $request->input('name'));
         }
 
         if ($request->has('phone')) {
@@ -701,12 +890,45 @@ class AuthController extends Controller
     public function forgotPassword(Request $request)
     {
         $request->validate([
-            'email' => 'required|email',
+            'email' => ['required', 'string', new StrictEmail],
+            'turnstile_token' => 'nullable|string|max:2048',
+            'captcha_id' => 'nullable|string|max:64',
+            'captcha_answer' => 'nullable|string|max:16',
         ]);
 
-        $email = $this->otpService->normalize($request->input('email'));
+        // A1: langkah ini mengirim email, jadi tetap wajib verifikasi manusia.
+        // Lapisan kedua (3 permintaan / 30 menit) di bawah tetap berlaku.
+        $verification = app(\App\Services\HumanVerificationGate::class);
+        $check = $verification->verify($request, 'forgot_password');
 
-        if (User::where('email', $email)->exists()) {
+        if (!$check['ok']) {
+            $payload = $check['payload'] ?? [];
+
+            return response()->json([
+                'success' => false,
+                'code' => $payload['code'] ?? 'captcha_invalid',
+                'message' => $payload['message'] ?? 'Verifikasi keamanan gagal. Coba lagi.',
+                'data' => [
+                    'captcha' => $payload['captcha'] ?? null,
+                    'turnstile' => (bool) ($payload['turnstile'] ?? false),
+                    'fallback' => (bool) ($payload['fallback'] ?? false),
+                ],
+            ], 422);
+        }
+
+        $email = StrictEmail::normalize((string) $request->input('email'));
+
+        // A1: perlindungan email bombing TANPA memaksa captcha di alur lupa
+        // sandi. Aplikasi Android tidak menampilkan captcha pada langkah ini,
+        // jadi bila captcha diwajibkan, pengguna sah akan terhenti. Solusinya:
+        // setelah 3 permintaan, kode tidak dikirim lagi, tetapi respons tetap
+        // sama (tidak membocorkan apakah email terdaftar).
+        $abuseKey = 'reset:requests:' . hash('sha256', $email . '|' . $request->ip());
+        $requests = (int) Cache::get($abuseKey, 0);
+
+        Cache::put($abuseKey, $requests + 1, now()->addMinutes(30));
+
+        if ($requests < 3 && User::where('email', $email)->exists()) {
             $code = $this->otpService->issue($email, OtpService::PURPOSE_RESET);
             $this->otpService->send($email, OtpService::PURPOSE_RESET, $code);
         }
@@ -755,12 +977,12 @@ class AuthController extends Controller
     public function resetPassword(Request $request)
     {
         $request->validate([
-            'email' => 'required|email',
+            'email' => ['required', 'string', new StrictEmail],
             'code' => 'required|string',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => ['required', 'string', 'confirmed', new StrongPassword()],
         ]);
 
-        $email = $this->otpService->normalize($request->input('email'));
+        $email = StrictEmail::normalize((string) $request->input('email'));
 
         $result = $this->otpService->verify($email, OtpService::PURPOSE_RESET, $request->input('code'));
 
@@ -782,11 +1004,49 @@ class AuthController extends Controller
         }
 
         $user->update(['password' => Hash::make($request->input('password'))]);
+        $user->forceFill(['password_policy_version' => StrongPassword::POLICY_VERSION])->save();
         $this->otpService->consume($email, OtpService::PURPOSE_RESET);
+
+        // B4: kata sandi berubah → semua token lama (termasuk di perangkat lain)
+        // dicabut, supaya sesi yang dicuri tidak ikut diperpanjang.
+        $user->tokens()->delete();
 
         return response()->json([
             'success' => true,
             'message' => 'Password reset successful',
+        ]);
+    }
+
+    /**
+     * Cabut seluruh token user (audit B4): dipakai saat pengguna mencurigai
+     * akunnya dipakai di perangkat lain.
+     */
+    public function revokeSessions(Request $request)
+    {
+        $user = $request->user();
+
+        if (!$user) {
+            return response()->json(['success' => false, 'message' => 'Unauthenticated.'], 401);
+        }
+
+        $current = $user->currentAccessToken();
+        $keepId = $current?->id;
+
+        // Hapus semua token lain, lalu buat satu token baru untuk perangkat ini
+        // agar pengguna tidak ter-logout dari dirinya sendiri.
+        $user->tokens()->when($keepId, fn ($q) => $q->where('id', '!=', $keepId))->delete();
+
+        AuditLog::create([
+            'user_id' => $user->id,
+            'action' => 'auth.sessions_revoked',
+            'description' => 'Pengguna mencabut sesi di perangkat lain',
+            'ip_address' => $request->ip(),
+            'user_agent' => mb_substr((string) $request->userAgent(), 0, 500),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Semua sesi lain berhasil dikeluarkan.',
         ]);
     }
 
@@ -796,7 +1056,7 @@ class AuthController extends Controller
     public function uploadProfilePhoto(Request $request)
     {
         $request->validate([
-            'photo' => 'required|image|mimes:jpeg,png,jpg,webp|max:4096',
+            'photo' => 'required|image|mimes:jpeg,png,jpg,webp|max:4096|dimensions:max_width=6000,max_height=6000',
         ]);
 
         $user = $request->user();

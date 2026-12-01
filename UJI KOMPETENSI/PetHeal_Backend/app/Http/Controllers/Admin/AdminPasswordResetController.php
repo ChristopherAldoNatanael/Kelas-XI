@@ -45,11 +45,22 @@ class AdminPasswordResetController extends Controller
             }
         }
 
-        return view('admin.auth.forgot-password');
+        return view('admin.auth.forgot-password', app(\App\Services\HumanVerificationGate::class)
+            ->viewData('admin_password_send'));
     }
 
     public function sendCode(Request $request)
     {
+        $verification = app(\App\Services\HumanVerificationGate::class);
+        $check = $verification->verify($request, 'admin_password_send');
+
+        if (!$check['ok']) {
+            return back()
+                ->withErrors(['captcha_answer' => $check['payload']['message'] ?? 'Verifikasi keamanan gagal.'])
+                ->withInput($request->only('email'))
+                ->with($verification->viewData('admin_password_send'));
+        }
+
         $validated = $request->validate([
             'email' => 'required|email',
         ]);
@@ -111,7 +122,7 @@ class AdminPasswordResetController extends Controller
             'email' => 'required|email',
             'code' => ['required', 'array', 'size:6'],
             'code.*' => ['required', 'digits:1'],
-            'password' => 'required|string|min:8|confirmed',
+            'password' => ['required', 'string', 'confirmed', new \App\Rules\StrongPassword()],
         ], [
             'code.required' => __('auth.reset_code_required'),
             'code.size' => __('auth.reset_code_size'),
@@ -139,6 +150,7 @@ class AdminPasswordResetController extends Controller
 
         $staff->forceFill([
             'password' => Hash::make($validated['password']),
+            'password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION,
             // Tautan "ingat saya" lama tidak boleh tetap berlaku setelah sandi
             // diganti dari jalur pemulihan.
             'remember_token' => Str::random(60),

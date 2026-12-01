@@ -81,3 +81,15 @@ Schedule::command('reports:escalate-overdue')
     ->everyFifteenMinutes()
     ->withoutOverlapping()
     ->name('escalate-overdue-disease-reports');
+
+// Audit E2: retensi data sesuai UU PDP — audit log lama & OTP kedaluwarsa.
+Schedule::command('petheal:prune-security-data')
+    ->dailyAt('03:15')
+    ->name('prune-security-data')
+    ->withoutOverlapping();
+
+// Audit D5: backup terenkripsi harian. Butuh BACKUP_KEY di .env.
+Schedule::command('petheal:backup --keep=14')
+    ->dailyAt('02:30')
+    ->name('encrypted-backup')
+    ->withoutOverlapping();

@@ -46,26 +46,30 @@ class SeedQueueTestData extends Command
             return self::FAILURE;
         }
 
-        $owner = User::updateOrCreate(
-            ['email' => (string) $this->option('owner-email')],
-            [
-                'name' => 'QA Pemilik Antrian',
-                'password' => Hash::make((string) $this->option('owner-password')),
-                'role' => 'user',
-                'email_verified_at' => now(),
-            ]
-        );
+        // Atribut istimewa (role/clinic_id) tidak ada di $fillable lagi.
+        // Ditulis eksplisit lewat forceFill() agar mass-assignment tidak bisa
+        // menaikkan hak akses (audit C1).
+        $makeUser = function (string $email, array $attributes): User {
+            $user = User::firstOrNew(['email' => $email]);
+            $user->forceFill($attributes)->save();
 
-        User::updateOrCreate(
-            ['email' => (string) $this->option('admin-email')],
-            [
-                'name' => 'QA Admin Antrian',
-                'password' => Hash::make((string) $this->option('admin-password')),
-                'role' => 'clinic_admin',
-                'clinic_id' => $clinic->id,
-                'email_verified_at' => now(),
-            ]
-        );
+            return $user;
+        };
+
+        $owner = $makeUser((string) $this->option('owner-email'), [
+            'name' => 'QA Pemilik Antrian',
+            'password' => Hash::make((string) $this->option('owner-password')),
+            'role' => 'user',
+            'email_verified_at' => now(),
+        ]);
+
+        $makeUser((string) $this->option('admin-email'), [
+            'name' => 'QA Admin Antrian',
+            'password' => Hash::make((string) $this->option('admin-password')),
+            'role' => 'clinic_admin',
+            'clinic_id' => $clinic->id,
+            'email_verified_at' => now(),
+        ]);
 
         $pet = Pet::firstOrCreate(
             ['user_id' => $owner->id, 'name' => 'Mochi QA'],

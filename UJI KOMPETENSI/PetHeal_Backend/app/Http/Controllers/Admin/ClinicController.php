@@ -175,7 +175,7 @@ class ClinicController extends Controller
         $defaultEmail = 'admin@' . $clinic->slug . '.com';
         if (!User::where('email', $defaultEmail)->exists()) {
             $defaultPassword = Str::random(12);
-            User::create([
+            User::forceCreate([
                 'name' => 'Admin ' . $clinic->name,
                 'email' => $defaultEmail,
                 'password' => Hash::make($defaultPassword),

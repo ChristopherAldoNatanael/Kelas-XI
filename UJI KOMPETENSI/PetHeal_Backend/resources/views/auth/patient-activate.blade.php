@@ -46,7 +46,7 @@
         <div class="field">
             <label for="password">Kata sandi</label>
             <input id="password" type="password" name="password" required minlength="8"
-                   autocomplete="new-password" placeholder="Minimal 8 karakter">
+                   autocomplete="new-password" placeholder="Minimal 8 karakter, ada huruf besar, huruf kecil, dan angka">
         </div>
 
         <div class="field">
@@ -54,6 +54,8 @@
             <input id="password_confirmation" type="password" name="password_confirmation" required
                    minlength="8" autocomplete="new-password" placeholder="Ketik ulang kata sandi">
         </div>
+
+        @include('partials.human-verification', ['purpose' => 'patient_activate'])
 
         <button type="submit" class="btn">Aktifkan akun saya</button>
     </form>

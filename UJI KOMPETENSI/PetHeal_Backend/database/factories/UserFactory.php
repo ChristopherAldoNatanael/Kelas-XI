@@ -28,6 +28,9 @@ class UserFactory extends Factory
             'email' => fake()->unique()->safeEmail(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            // Fixture dianggap sudah memenuhi kebijakan sandi terbaru supaya
+            // middleware A8 hanya menguji akun lama, bukan semua akun uji.
+            'password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION,
         ];
     }
 

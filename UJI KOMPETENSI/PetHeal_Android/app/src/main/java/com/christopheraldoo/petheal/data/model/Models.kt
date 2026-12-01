@@ -110,7 +110,9 @@ data class LoginRequest(
     @SerializedName("fcm_token") val fcmToken: String? = null,
     @SerializedName("device_type") val deviceType: String = "android",
     // PHASE 7: tenant binding for fresh accounts (backend: optional, validated).
-    @SerializedName("clinic_slug") val clinicSlug: String? = null
+    @SerializedName("clinic_slug") val clinicSlug: String? = null,
+    // A1: tombol Google pun wajib membawa hasil verifikasi manusia.
+    @SerializedName("turnstile_token") val turnstileToken: String? = null
 )
 
 data class EmailPasswordRequest(
@@ -120,7 +122,12 @@ data class EmailPasswordRequest(
     @SerializedName("device_type") val deviceType: String = "android",
     // Tenant guard: backend 403s when the account belongs to another clinic.
     // Null = no pre-check (server binding still synced from the response).
-    @SerializedName("clinic_slug") val clinicSlug: String? = null
+    @SerializedName("clinic_slug") val clinicSlug: String? = null,
+    // Audit A1: hanya dikirim setelah backend meminta (3x gagal).
+    @SerializedName("captcha_id") val captchaId: String? = null,
+    @SerializedName("captcha_answer") val captchaAnswer: String? = null,
+    // Turnstile: token dari widget Cloudflare (diverifikasi ulang di server).
+    @SerializedName("turnstile_token") val turnstileToken: String? = null
 )
 
 // ── Pendaftaran email via kode OTP ─────────────────────────────────────────
@@ -131,7 +138,45 @@ data class RegisterOtpRequest(
     val email: String,
     val password: String,
     val phone: String? = null,
-    @SerializedName("clinic_slug") val clinicSlug: String? = null
+    @SerializedName("clinic_slug") val clinicSlug: String? = null,
+    // Audit A1: diisi bila memakai captcha mandiri; boleh kosong bila
+    // klien memakai Turnstile.
+    @SerializedName("captcha_id") val captchaId: String? = null,
+    @SerializedName("captcha_answer") val captchaAnswer: String? = null,
+    // Turnstile: dikirim bila provider aktif; server memverifikasi ke Cloudflare.
+    @SerializedName("turnstile_token") val turnstileToken: String? = null
+)
+
+// ── Captcha mandiri (audit A1) ──────────────────────────────────────────────
+data class CaptchaChallenge(
+    @SerializedName("captcha_id") val captchaId: String,
+    val prompt: String,
+    @SerializedName("expires_in") val expiresIn: Int = 300
+)
+
+/**
+ * Provider verifikasi manusia (audit A1).
+ *
+ * `provider` = "turnstile" → tampilkan widget Cloudflare.
+ * `provider` = "native"    → tampilkan soal aritmetika dari server.
+ */
+data class CaptchaConfig(
+    val provider: String = "native",
+    @SerializedName("site_key") val siteKey: String? = null,
+    @SerializedName("native_available") val nativeAvailable: Boolean = true,
+    @SerializedName("native_fallback") val nativeFallback: Boolean = true
+) {
+    val isTurnstile: Boolean get() = provider == "turnstile" && !siteKey.isNullOrBlank()
+}
+
+data class CaptchaConfigResponse(
+    val success: Boolean,
+    val data: CaptchaConfig? = null
+)
+
+data class CaptchaResponse(
+    val success: Boolean,
+    val data: CaptchaChallenge? = null
 )
 
 data class VerifyRegisterOtpRequest(
@@ -183,7 +228,9 @@ data class FirebaseRegisterRequest(
     val phone: String? = null,
     @SerializedName("fcm_token") val fcmToken: String? = null,
     @SerializedName("device_type") val deviceType: String = "android",
-    @SerializedName("clinic_slug") val clinicSlug: String? = null
+    @SerializedName("clinic_slug") val clinicSlug: String? = null,
+    // A1: pendaftaran Google wajib membawa hasil verifikasi manusia.
+    @SerializedName("turnstile_token") val turnstileToken: String? = null
 )
 
 // ============= PET MODELS =============
@@ -1044,7 +1091,8 @@ data class PaymentMethodsResponse(
 
 // ============= FORGOT PASSWORD MODELS =============
 data class ForgotPasswordRequest(
-    val email: String
+    val email: String,
+    @SerializedName("turnstile_token") val turnstileToken: String? = null
 )
 
 data class VerifyResetCodeRequest(

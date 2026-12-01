@@ -20,6 +20,15 @@ interface ApiService {
     @POST("auth/login")
     suspend fun login(@Body request: EmailPasswordRequest): Response<AuthResponse>
 
+    // Soal captcha (audit A1). Dimuat lebih awal agar pengguna tidak menunggu
+    // saat menekan tombol kirim.
+    @GET("auth/captcha")
+    suspend fun captcha(): Response<CaptchaResponse>
+
+    // Provider verifikasi: Turnstile (Cloudflare) atau captcha mandiri.
+    @GET("auth/captcha/config")
+    suspend fun captchaConfig(): Response<CaptchaConfigResponse>
+
     // Pendaftaran email = minta kode OTP → verifikasi kode (akun dibuat di
     // langkah verifikasi). Endpoint lama auth/register-direct menjawab 410.
     @POST("auth/register/request-otp")

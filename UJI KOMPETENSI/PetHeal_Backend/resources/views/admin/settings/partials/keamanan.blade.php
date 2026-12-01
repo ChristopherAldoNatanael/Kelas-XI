@@ -95,8 +95,43 @@
                             <div>
                                 <label for="new_password" class="admin-label">{{ __('common.new_password') }}</label>
                                 <input id="new_password" type="password" name="new_password" required autocomplete="new-password"
+                                       minlength="8"
                                        placeholder="{{ __('admin.password_min_8') }}"
+                                       aria-describedby="password-strength-status password-rules"
                                        class="admin-input @error('new_password') admin-input-error @enderror">
+
+                                {{-- Indikator kekuatan sandi (audit A2). Nilainya dihitung
+                                     di peramban agar pengguna langsung tahu sebelum menekan
+                                     simpan; server tetap menjadi penentu akhir. --}}
+                                <div class="mt-2.5" data-password-meter>
+                                    <div class="flex items-center gap-2">
+                                        <div class="flex flex-1 gap-1" aria-hidden="true">
+                                            <span data-bar class="h-1.5 flex-1 rounded-full transition-colors duration-300"></span>
+                                            <span data-bar class="h-1.5 flex-1 rounded-full transition-colors duration-300"></span>
+                                            <span data-bar class="h-1.5 flex-1 rounded-full transition-colors duration-300"></span>
+                                        </div>
+                                        <span id="password-strength-status"
+                                              data-strength-label
+                                              aria-live="polite"
+                                              class="text-[11px] font-bold uppercase tracking-wide"
+                                              style="color:#94A3B8">Belum diisi</span>
+                                    </div>
+
+                                    <ul id="password-rules" class="mt-2 grid grid-cols-1 gap-1 text-[11.5px] leading-tight sm:grid-cols-2">
+                                        @foreach ([
+                                            'length' => 'Minimal 8 karakter',
+                                            'upper'  => 'Ada huruf besar',
+                                            'lower'  => 'Ada huruf kecil',
+                                            'digit'  => 'Ada angka',
+                                            'common' => 'Bukan kata sandi umum',
+                                        ] as $ruleKey => $ruleLabel)
+                                            <li data-rule="{{ $ruleKey }}" class="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                                                <span class="material-symbols-outlined" style="font-size:13px;line-height:1;color:#CBD5E1" aria-hidden="true">radio_button_unchecked</span>
+                                                <span>{{ $ruleLabel }}</span>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
                             </div>
                             <div>
                                 <label for="new_password_confirmation" class="admin-label">{{ __('common.confirm_password') }}</label>
@@ -107,7 +142,7 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-5 dark:border-slate-800">
-                        <button type="submit" class="admin-btn-primary">
+                        <button type="submit" class="admin-btn-primary" data-password-submit>
                             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">lock_reset</span>
                             {{ __('admin.save_new_password') }}
                         </button>
@@ -258,3 +293,106 @@
     })();
 </script>
 @endif
+
+<script>
+    /* Indikator kekuatan kata sandi (audit A2).
+       Semua penilaian di sini hanya untuk umpan balik cepat; server memakai
+       App\Rules\StrongPassword sebagai penentu akhir. */
+    (function () {
+        const input = document.getElementById('new_password');
+        const meter = document.querySelector('[data-password-meter]');
+        if (!input || !meter) return;
+
+        const bars = meter.querySelectorAll('[data-bar]');
+        const label = meter.querySelector('[data-strength-label]');
+        const rules = meter.querySelectorAll('[data-rule]');
+        const form = document.getElementById('password-otp-form');
+
+        const COMMON = ['password','passw0rd','qwerty','123456','1234567','12345678','123456789','iloveyou','admin','letmein','welcome','petheal','klinik','dokter','hewan','kucing','anjing','rahasia','sayang','indonesia','jakarta','bismillah'];
+
+        const checks = {
+            length: function (v) { return v.length >= 8; },
+            upper: function (v) { return /[A-Z]/.test(v); },
+            lower: function (v) { return /[a-z]/.test(v); },
+            digit: function (v) { return /[0-9]/.test(v); },
+            common: function (v) { return v.length > 0 && !COMMON.some(function (c) { return v.toLowerCase().indexOf(c) !== -1; }); }
+        };
+
+        const LEVELS = [
+            { color: '#CBD5E1', label: 'Belum diisi', text: '#94A3B8' },
+            { color: '#DC2626', label: 'Lemah', text: '#B42318' },
+            { color: '#D97706', label: 'Sedang', text: '#B45309' },
+            { color: '#16A34A', label: 'Aman', text: '#047857' }
+        ];
+
+        function evaluate(value) {
+            const state = {};
+            let passed = 0;
+
+            Object.keys(checks).forEach(function (key) {
+                const ok = checks[key](value);
+                state[key] = ok;
+                if (ok) passed += 1;
+            });
+
+            const valid = state.length && state.upper && state.lower && state.digit && state.common;
+            return { state: state, passed: passed, valid: valid };
+        }
+
+        function render() {
+            const value = input.value;
+            const result = evaluate(value);
+
+            rules.forEach(function (item) {
+                const ok = result.state[item.dataset.rule];
+                const icon = item.querySelector('.material-symbols-outlined');
+
+                item.style.color = ok ? '#047857' : '';
+                if (icon) {
+                    icon.textContent = ok ? 'check_circle' : 'radio_button_unchecked';
+                    icon.style.color = ok ? '#16A34A' : '#CBD5E1';
+                }
+            });
+
+            let level = 0;
+            if (value.length > 0) {
+                if (result.passed <= 3) level = 1;
+                else if (result.passed === 4) level = 2;
+                else level = (value.length >= 14 ? 3 : 2);
+            }
+
+            const meta = LEVELS[level];
+            label.textContent = meta.label;
+            label.style.color = meta.text;
+
+            bars.forEach(function (bar, index) {
+                bar.style.backgroundColor = index < level ? meta.color : '#E2E8F0';
+            });
+        }
+
+        input.addEventListener('input', render);
+        render();
+
+        if (!form) return;
+
+        form.addEventListener('submit', function (event) {
+            const result = evaluate(input.value);
+            if (result.valid) return;
+
+            event.preventDefault();
+            input.focus();
+
+            let error = form.querySelector('[data-password-error]');
+            if (!error) {
+                error = document.createElement('p');
+                error.setAttribute('data-password-error', '');
+                error.style.cssText = 'margin-top:.5rem;font-size:.75rem;color:#B42318;';
+                input.parentElement.appendChild(error);
+            }
+
+            error.textContent = result.state.length
+                ? 'Kata sandi belum memenuhi semua syarat di atas.'
+                : 'Kata sandi minimal 8 karakter.';
+        });
+    })();
+</script>

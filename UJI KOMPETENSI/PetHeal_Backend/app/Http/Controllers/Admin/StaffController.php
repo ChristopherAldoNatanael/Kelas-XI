@@ -121,7 +121,7 @@ class StaffController extends Controller
                 ]);
             }
 
-            User::create([
+            User::forceCreate([
                 'name' => $joinRequest->name,
                 'email' => $joinRequest->email,
                 'phone' => $joinRequest->phone,
@@ -340,7 +340,7 @@ class StaffController extends Controller
         }
 
         $before = $staff->role;
-        $staff->update(['role' => $validated['role']]);
+        $staff->forceFill(['role' => $validated['role']])->save();
 
         AuditLog::log(
             'staff.role.update',
@@ -372,12 +372,12 @@ class StaffController extends Controller
                 return back()->with('error', 'Klinik harus punya minimal satu admin aktif. Nonaktifkan staf ini setelah menambah admin lain.');
             }
 
-            $staff->update(['disabled_at' => now()]);
+            $staff->forceFill(['disabled_at' => now()])->save();
             $this->revokeAccess($staff);
             $message = "Akses {$staff->name} dinonaktifkan dan sesi aktifnya dicabut.";
             $action = 'staff.disable';
         } else {
-            $staff->update(['disabled_at' => null]);
+            $staff->forceFill(['disabled_at' => null])->save();
             $message = "Akses {$staff->name} diaktifkan kembali.";
             $action = 'staff.enable';
         }
@@ -420,7 +420,7 @@ class StaffController extends Controller
         $hasHistory = AuditLog::where('user_id', $staff->id)->exists();
 
         if ($hasHistory) {
-            $staff->update(['disabled_at' => now()]);
+            $staff->forceFill(['disabled_at' => now()])->save();
             $this->revokeAccess($staff);
             AuditLog::log('staff.archive', "Akun {$staff->name} tidak dihapus karena punya jejak audit; akses dinonaktifkan.", $staff);
 
@@ -516,11 +516,21 @@ class StaffController extends Controller
             return $invitation;
         }
 
-        return view('admin.auth.staff-activate', compact('invitation', 'token'));
+        return view('admin.auth.staff-activate', app(\App\Services\HumanVerificationGate::class)
+            ->viewData('staff_activate') + compact('invitation', 'token'));
     }
 
     public function activate(Request $request, string $token)
     {
+        $verification = app(\App\Services\HumanVerificationGate::class);
+        $check = $verification->verify($request, 'staff_activate');
+
+        if (!$check['ok']) {
+            return back()->withErrors([
+                'captcha_answer' => $check['payload']['message'] ?? 'Verifikasi keamanan gagal.',
+            ])->with($verification->viewData('staff_activate'));
+        }
+
         $invitation = $this->findInvitation($token);
 
         if (!$invitation instanceof StaffInvitation) {
@@ -528,7 +538,7 @@ class StaffController extends Controller
         }
 
         $validated = $request->validate([
-            'password' => ['required', 'string', 'min:8', 'max:72', 'confirmed'],
+            'password' => ['required', 'string', 'max:72', 'confirmed', new \App\Rules\StrongPassword()],
         ]);
 
         if (User::where('email', $invitation->email)->exists()) {
@@ -539,10 +549,11 @@ class StaffController extends Controller
         }
 
         $user = DB::transaction(function () use ($invitation, $validated) {
-            $user = User::create([
+            $user = User::forceCreate([
                 'name' => $invitation->name,
                 'email' => $invitation->email,
                 'password' => Hash::make($validated['password']),
+                'password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION,
                 'role' => $invitation->role,
                 'clinic_id' => $invitation->clinic_id,
                 'email_verified_at' => now(),

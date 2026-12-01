@@ -42,6 +42,8 @@
             <p class="hint">{{ __('auth.forgot_hint') }}</p>
         </div>
 
+        @include('partials.human-verification', ['purpose' => 'admin_password_send'])
+
         <button type="submit" class="btn">{{ __('auth.forgot_send') }}</button>
     </form>
 

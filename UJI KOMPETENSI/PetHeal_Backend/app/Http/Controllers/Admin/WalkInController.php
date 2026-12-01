@@ -195,7 +195,7 @@ class WalkInController extends Controller
                 }
 
                 if (! $owner) {
-                    $owner = User::create([
+                    $owner = User::forceCreate([
                         'name' => $validated['owner_name'],
                         'email' => $email !== '' ? $email : 'walkin.' . Str::lower(Str::random(10)) . '@petheal.local',
                         'phone' => $validated['owner_phone'] ?? null,

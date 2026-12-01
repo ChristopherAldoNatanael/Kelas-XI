@@ -113,7 +113,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'phone' => 'nullable|string|max:20',
-            'password' => 'required|string|min:8',
+            'password' => ['required', 'string', new \App\Rules\StrongPassword()],
         ]);
 
         // PHASE 3 (F-06 orphan guard): refuse clinic-less rows in overview mode.
@@ -123,11 +123,12 @@ class UserController extends Controller
                 ->with('error', __('clinics.select_clinic_first'));
         }
 
-        $user = User::create([
+        $user = User::forceCreate([
             'name' => $request->input('name'),
             'email' => $request->input('email'),
             'phone' => $request->input('phone'),
             'password' => Hash::make($request->input('password')),
+            'password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION,
             'role' => 'user',
             'clinic_id' => $contextClinicId,
             'firebase_uid' => 'local_' . Str::uuid()->toString(),
@@ -195,7 +196,7 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,' . $id,
             'phone' => 'nullable|string|max:20',
-            'password' => 'nullable|string|min:8',
+            'password' => ['nullable', 'string', new \App\Rules\StrongPassword()],
         ]);
 
         $data = $request->only(['name', 'email', 'phone']);
@@ -205,6 +206,11 @@ class UserController extends Controller
         }
 
         $user->update($data);
+
+        // Sandi baru dari panel admin ikut menandai versi kebijakan.
+        if (isset($data['password'])) {
+            $user->forceFill(['password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION])->save();
+        }
         AuditLog::log('user.update', "Updated account #{$user->id} ({$user->email})", $user);
 
         return redirect()->route('admin.users.index')->with('success', __('admin.user_updated'));

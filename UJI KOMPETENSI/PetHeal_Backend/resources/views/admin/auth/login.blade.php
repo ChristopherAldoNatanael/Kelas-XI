@@ -199,6 +199,31 @@
         .session-box .session-action:hover { background: #FFEDD5; }
         .session-box .session-note { margin-top: 0.55rem; color: #9A3412; opacity: 0.85; }
         .field-error { font-size: 0.75rem; color: #DC2626; margin-top: 0.35rem; }
+        .device-lock {
+            margin-bottom: 0.9rem; padding: 0.65rem 0.8rem;
+            background: #FEF3C7; border: 1px solid #FCD34D; border-radius: 10px;
+            font-size: 0.8rem; color: #92400E; line-height: 1.45;
+        }
+        .device-lock strong { font-variant-numeric: tabular-nums; }
+
+        /* Captcha (audit A1) */
+        .captcha-question {
+            display: inline-flex; align-items: center; gap: .5rem;
+            padding: .55rem .9rem; border-radius: 10px;
+            background: #F1FAF4; border: 1px dashed #BFDCCB;
+            font-family: ui-monospace, 'JetBrains Mono', monospace;
+            font-size: 1rem; font-weight: 700; letter-spacing: .04em;
+            color: #0B5F2E; margin-bottom: .25rem;
+        }
+        .captcha-hint { font-size: .72rem; color: #6B7280; margin: .35rem 0 1rem; line-height: 1.5; }
+        .captcha-fallback { margin: .25rem 0 .9rem; }
+        .captcha-fallback summary {
+            font-size: .72rem; font-weight: 600; color: #6B7280;
+            cursor: pointer; list-style: none; padding: .3rem 0;
+        }
+        .captcha-fallback summary::-webkit-details-marker { display: none; }
+        .captcha-fallback summary::before { content: '↳ '; }
+        .captcha-fallback[open] summary { color: #374151; }
         .input-wrap.invalid input { border-color: #FCA5A5; background: #FEF2F2; }
         .input-wrap.invalid input:focus { border-color: #DC2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1); }
 
@@ -470,6 +495,14 @@
             <form method="POST" action="{{ $isDoctorPortal ? route('doctor.login.post') : route('admin.login.post') }}" id="loginForm">
                 @csrf
 
+                @if (session('deviceLockedSeconds'))
+                    {{-- Kunci perangkat: tampil sampai hitungan selesai. --}}
+                    <div id="deviceLock" data-seconds="{{ (int) session('deviceLockedSeconds') }}" class="device-lock" role="alert">
+                        Terlalu banyak percobaan dari perangkat ini. Coba lagi dalam
+                        <strong data-countdown>—</strong>.
+                    </div>
+                @endif
+
                 <div class="input-wrap @error('email') invalid @enderror">
                     <label for="email" class="field-label">Email</label>
                     <input type="email"
@@ -500,6 +533,9 @@
                     </div>
                     @error('password')<div class="field-error">{{ $message }}</div>@enderror
                 </div>
+
+                @include('partials.human-verification', ['purpose' => 'login'])
+
 
                 <div class="remember-row">
                     <label>
@@ -556,6 +592,45 @@
             btn.classList.add('loading');
             btn.disabled = true;
         });
+    </script>
+
+    <script>
+        // Kunci perangkat (salah sandi berulang): tombol mati sampai hitungan habis.
+        (function () {
+            var box = document.getElementById('deviceLock');
+            if (!box) return;
+
+            var left = parseInt(box.getAttribute('data-seconds'), 10) || 0;
+            var label = box.querySelector('[data-countdown]');
+            var buttons = document.querySelectorAll('form button[type="submit"]');
+
+            buttons.forEach(function (b) {
+                b.disabled = true;
+                b.classList.add('hv-disabled');
+            });
+
+            function paint() {
+                var m = Math.floor(left / 60);
+                var sec = left % 60;
+                if (label) label.textContent = m + ':' + (sec < 10 ? '0' + sec : sec);
+            }
+
+            paint();
+
+            var timer = setInterval(function () {
+                left -= 1;
+                if (left <= 0) {
+                    clearInterval(timer);
+                    box.remove();
+                    buttons.forEach(function (b) {
+                        b.disabled = false;
+                        b.classList.remove('hv-disabled');
+                    });
+                    return;
+                }
+                paint();
+            }, 1000);
+        })();
     </script>
 </body>
 </html>

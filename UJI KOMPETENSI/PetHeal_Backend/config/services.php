@@ -168,4 +168,34 @@ return [
         'key' => env('BREVO_API_KEY'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Cloudflare Turnstile — verifikasi manusia (audit A1)
+    |--------------------------------------------------------------------------
+    |
+    | Diisi → aplikasi memakai Turnstile sebagai verifikasi utama.
+    | Kosong → otomatis kembali ke captcha mandiri (CaptchaService), sehingga
+    | pendaftaran tetap bisa dilakukan di lingkungan demo tanpa domain tetap.
+    |
+    | Kunci uji resmi Cloudflare (aman untuk lokal/CI):
+    |   site key 1x00000000000000000000AA (selalu lolos, tampil)
+    |   secret   1x0000000000000000000000000000000AA (selalu lolos)
+    |
+    */
+    'turnstile' => [
+        'site_key' => env('TURNSTILE_SITE_KEY'),
+        'secret' => env('TURNSTILE_SECRET_KEY'),
+        'verify_url' => env('TURNSTILE_VERIFY_URL', 'https://challenges.cloudflare.com/turnstile/v0/siteverify'),
+        'timeout' => (int) env('TURNSTILE_TIMEOUT', 5),
+
+        // Bila Cloudflare tidak bisa dihubungi, izinkan captcha mandiri agar
+        // pengguna tidak terkunci karena gangguan pihak ketiga.
+        'allow_native_fallback' => (bool) env('TURNSTILE_ALLOW_NATIVE_FALLBACK', true),
+
+        // Kunci uji resmi Cloudflare (1x../2x../3x..) selalu menampilkan banner
+        // "hanya untuk pengujian" di widget dan tidak memverifikasi apa pun.
+        // Default: ditolak, apa pun environment-nya.
+        'allow_test_keys' => (bool) env('TURNSTILE_ALLOW_TEST_KEYS', false),
+    ],
+
 ];

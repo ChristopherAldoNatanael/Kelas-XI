@@ -38,8 +38,11 @@ class AdminAuthController extends Controller
     /**
      * Show login form
      */
-    public function showLoginForm()
+    public function showLoginForm(Request $request)
     {
+        // Identitas perangkat untuk kunci percobaan salah (cookie, bukan data pribadi).
+        app(\App\Services\DeviceLockout::class)->ensureWebDeviceCookie($request);
+
         if (Auth::check() && in_array(Auth::user()->role, ['super_admin', 'clinic_admin', 'admin'])) {
             return redirect()->route('admin.dashboard');
         }
@@ -48,7 +51,23 @@ class AdminAuthController extends Controller
             return redirect()->route('doctor.dashboard');
         }
 
-        return view('admin.auth.login', ['portal' => 'admin']);
+        // Verifikasi manusia: tampilkan provider yang sedang aktif. Bila cloud
+        // gagal di percobaan sebelumnya, session menyimpan mode cadangannya.
+        $gate = app(\App\Services\HumanVerificationGate::class);
+        $mode = session('captchaMode') ?: $gate->provider();
+        // Soal mandiri selalu disiapkan (murah, 5 menit TTL) supaya tautan
+        // "verifikasi alternatif" di halaman langsung bisa dipakai walau
+        // widget Cloudflare gagal dimuat di browser pengguna.
+        $captcha = session('captcha') ?: app(\App\Services\CaptchaService::class)->issue('admin_login');
+
+        return view('admin.auth.login', [
+            'portal' => 'admin',
+            'turnstileSiteKey' => config('services.turnstile.site_key'),
+            'captchaMode' => $mode,
+            'captcha' => $captcha,
+            'captchaFallback' => session('captchaFallback')
+                ?? (bool) config('services.turnstile.allow_native_fallback', true),
+        ]);
     }
 
     /**
@@ -57,17 +76,61 @@ class AdminAuthController extends Controller
      */
     public function login(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => 'required|email',
+        $request->validate([
+            'email' => ['required', 'string', 'max:254', new \App\Rules\StrictEmail],
             'password' => 'required|min:6',
             'remember' => 'nullable|boolean',
+            'captcha_id' => 'nullable|string',
+            'captcha_answer' => 'nullable',
         ]);
 
-        $user = \App\Models\User::where('email', $credentials['email'])
+        $loginSecurity = app(\App\Services\LoginSecurityService::class);
+        $verification = app(\App\Services\HumanVerificationGate::class);
+
+        $email = \App\Rules\StrictEmail::normalize((string) $request->input('email'));
+
+        // A3: akun ditahan sementara setelah gagal berulang.
+        if ($loginSecurity->isLocked($email)) {
+            $minutes = $loginSecurity->lockedUntilMinutes($email);
+
+            return back()
+                ->withErrors(['email' => "Terlalu banyak percobaan masuk. Coba lagi dalam {$minutes} menit."])
+                ->onlyInput('email');
+        }
+
+        // A1: captcha/Turnstile diminta setelah beberapa kegagalan (panel admin
+        // adalah pintu paling berharga, jadi ambangnya lebih rendah).
+        if ($loginSecurity->requiresCaptcha($email)) {
+            $check = $verification->verify($request, 'admin_login');
+
+            if (!$check['ok']) {
+                $payload = $check['payload'] ?? [];
+
+                return back()
+                    ->withErrors(['captcha_answer' => $payload['message'] ?? 'Verifikasi keamanan gagal.'])
+                    ->onlyInput('email')
+                    ->with('captchaMode', ($payload['turnstile'] ?? false) ? 'turnstile' : 'native')
+                    ->with('captcha', $payload['captcha'] ?? null)
+                    ->with('captchaFallback', $payload['fallback'] ?? false);
+            }
+        }
+
+        // Kunci perangkat: salah ke-3 = 1 menit, lalu menaik sampai 15 menit.
+        $deviceLock = app(\App\Services\DeviceLockout::class);
+        $deviceWait = $deviceLock->lockedSeconds($request);
+
+        if ($deviceWait > 0) {
+            return back()
+                ->withErrors(['email' => 'Terlalu banyak percobaan dari perangkat ini. Coba lagi dalam ' . (int) ceil($deviceWait / 60) . ' menit.'])
+                ->onlyInput('email')
+                ->with('deviceLockedSeconds', $deviceWait);
+        }
+
+        $user = \App\Models\User::where('email', $email)
             ->whereIn('role', ['super_admin', 'clinic_admin', 'admin', 'doctor'])
             ->first();
 
-        if ($user && Hash::check($credentials['password'], $user->password)) {
+        if ($user && Hash::check($request->input('password'), $user->password)) {
             // Staf yang dinonaktifkan pemilik klinik tidak boleh masuk, walau
             // kata sandinya benar. Pesannya membedakan "salah sandi" dari
             // "akses ditutup" agar tidak ada tebakan berulang (audit P0-4).
@@ -95,10 +158,37 @@ class AdminAuthController extends Controller
                 ])->onlyInput('email');
             }
 
+            // A7: verifikasi dua faktor sebelum sesi admin dibuka.
+            // Auth::login() sengaja BELUM dipanggil; user hanya disimpan di
+            // session sebagai "pending" sampai kode TOTP terverifikasi.
+            if (in_array($user->role, ['super_admin', 'clinic_admin', 'admin'], true)) {
+                $loginSecurity->clear($email);
+                $deviceLock->clear($request);
+
+                app(\App\Services\AdminTwoFactorService::class)
+                    ->begin($request, $user, (bool) $request->boolean('remember'), app(\App\Services\TotpService::class));
+
+                return $user->two_factor_confirmed_at === null
+                    ? redirect()->route('admin.2fa.setup')
+                    : redirect()->route('admin.2fa.challenge');
+            }
+
             // PHASE 4: wire the remember-me checkbox (was dead UI — the
             // credential cookie was never set).
             Auth::login($user, (bool) $request->boolean('remember'));
             $request->session()->regenerate();
+
+            $loginSecurity->clear($email);
+            $deviceLock->clear($request);
+
+            // A8: akun lama yang sandinya dibuat sebelum kebijakan baru
+            // diarahkan ke halaman ubah sandi sebelum memakai panel.
+            if ((int) $user->password_policy_version < \App\Rules\StrongPassword::POLICY_VERSION) {
+                $request->session()->put('admin.password_rotation_required', true);
+
+                return redirect()->route('admin.settings', ['tab' => 'keamanan'])
+                    ->with('warning', 'Kata sandi Anda belum memenuhi kebijakan keamanan terbaru. Mohon diubah sekarang.');
+            }
 
             // Waktu masuk terakhir dipakai halaman Staf untuk mendeteksi akun
             // yang dipakai bersama atau tidak pernah dipakai lagi (P3-3).
@@ -116,7 +206,7 @@ class AdminAuthController extends Controller
         // statusnya. Tanpa ini pesan generik "kredensial salah" membuat orang
         // mendaftar ulang dan ditolak sebagai duplikat (audit P1-2).
         $joinRequest = \App\Models\ClinicJoinRequest::with('clinic')
-            ->where('email', $credentials['email'])
+            ->where('email', $email)
             ->latest('id')
             ->first();
 
@@ -138,9 +228,30 @@ class AdminAuthController extends Controller
             ])->onlyInput('email');
         }
 
+        // B5: catat kegagalan login admin dan minta captcha setelah ambang.
+        $loginSecurity->recordFailure($request, $email, $user?->id, 'admin_invalid_credentials');
+
+        // Kunci perangkat bila salah sandi berulang dari perangkat yang sama.
+        $device = $deviceLock->recordFailure($request);
+
+        if ($device['locked']) {
+            return back()
+                ->withErrors(['email' => 'Terlalu banyak percobaan dari perangkat ini. Coba lagi dalam ' . $device['minutes'] . ' menit.'])
+                ->onlyInput('email')
+                ->with('deviceLockedSeconds', $device['seconds']);
+        }
+
+        $captchaPayload = [];
+
+        if ($loginSecurity->requiresCaptcha($email)) {
+            $captchaPayload = $verification->provider() === \App\Services\HumanVerificationGate::PROVIDER_TURNSTILE
+                ? ['captchaMode' => 'turnstile', 'captchaFallback' => (bool) config('services.turnstile.allow_native_fallback', true)]
+                : ['captchaMode' => 'native', 'captcha' => app(\App\Services\CaptchaService::class)->issue('admin_login')];
+        }
+
         return back()->withErrors([
             'email' => __('auth.invalid_credentials'),
-        ])->onlyInput('email');
+        ])->onlyInput('email')->with($captchaPayload);
     }
 
     /**
@@ -162,7 +273,11 @@ class AdminAuthController extends Controller
             ? (string) $request->query('mode')
             : ClinicJoinRequest::TYPE_JOIN;
 
-        return view('admin.auth.join-request', compact('clinics', 'pending', 'submitted', 'mode'));
+        // A1: form pendaftaran mengirim OTP lewat email → wajib verifikasi manusia.
+        $verification = app(\App\Services\HumanVerificationGate::class);
+
+        return view('admin.auth.join-request', $verification->viewData('admin_register')
+            + compact('clinics', 'pending', 'submitted', 'mode'));
     }
 
     /**
@@ -175,6 +290,16 @@ class AdminAuthController extends Controller
      */
     public function requestJoinOtp(Request $request, OtpService $otp)
     {
+        $verification = app(\App\Services\HumanVerificationGate::class);
+        $check = $verification->verify($request, 'admin_register');
+
+        if (!$check['ok']) {
+            return back()
+                ->withErrors(['captcha_answer' => $check['payload']['message'] ?? 'Verifikasi keamanan gagal.'])
+                ->withInput($request->only('name', 'email', 'phone', 'registration_type'))
+                ->with($verification->viewData('admin_register'));
+        }
+
         $type = $request->input('registration_type') === ClinicJoinRequest::TYPE_NEW_CLINIC
             ? ClinicJoinRequest::TYPE_NEW_CLINIC
             : ClinicJoinRequest::TYPE_JOIN;
@@ -183,7 +308,7 @@ class AdminAuthController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email',
             'phone' => 'nullable|string|max:50',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => ['required', 'string', 'confirmed', new \App\Rules\StrongPassword()],
         ];
 
         if ($type === ClinicJoinRequest::TYPE_NEW_CLINIC) {
@@ -695,11 +820,12 @@ class AdminAuthController extends Controller
                     'is_published' => false,
                 ]);
 
-                User::create([
+                User::forceCreate([
                     'name' => $joinRequest->name,
                     'email' => $joinRequest->email,
                     'phone' => $joinRequest->phone,
                     'password' => $joinRequest->password_hash,
+                    'password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION,
                     'role' => 'clinic_admin',
                     'clinic_id' => $clinic->id,
                     'email_verified_at' => now(),
@@ -753,11 +879,12 @@ class AdminAuthController extends Controller
 
             // Akun staf dibuat dengan hak minimum; pemilik bisa menaikkan
             // peran menjadi clinic_admin dari menu Staf & Akses.
-            User::create([
+            User::forceCreate([
                 'name' => $joinRequest->name,
                 'email' => $joinRequest->email,
                 'phone' => $joinRequest->phone,
                 'password' => $joinRequest->password_hash,
+                'password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION,
                 'role' => 'admin',
                 'clinic_id' => $joinRequest->clinic_id,
                 'email_verified_at' => now(),
@@ -1208,7 +1335,7 @@ class AdminAuthController extends Controller
     {
         $request->validate([
             'current_password' => 'required|string',
-            'new_password' => 'required|string|min:8|confirmed',
+            'new_password' => ['required', 'string', 'confirmed', new \App\Rules\StrongPassword()],
             'code' => ['required', 'array', 'size:6'],
             'code.*' => ['required', 'digits:1'],
         ], [
@@ -1234,8 +1361,12 @@ class AdminAuthController extends Controller
             return back()->withErrors(['code' => $result['message']]);
         }
 
-        $admin->update(['password' => Hash::make($request->input('new_password'))]);
+        $admin->forceFill([
+            'password' => Hash::make($request->input('new_password')),
+            'password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION,
+        ])->save();
         $request->session()->forget(self::PASSWORD_SENT_AT);
+        $request->session()->forget('admin.password_rotation_required');
         $request->session()->regenerate();
 
         AuditLog::log(

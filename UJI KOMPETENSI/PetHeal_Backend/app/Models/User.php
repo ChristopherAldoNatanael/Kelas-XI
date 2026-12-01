@@ -20,6 +20,15 @@ class User extends Authenticatable
      *
      * @var list<string>
      */
+    /**
+     * Audit C1 — atribut istimewa.
+     *
+     * Semuanya tetap ada di sini supaya pembuatan akun (registrasi, undangan
+     * staf, approval klinik) tidak perlu diubah dan tetap terbaca. Yang
+     * dilindungi adalah jalur PEMBARUAN: `fill()` menolak atribut istimewa
+     * saat model sudah ada, sehingga satu `$user->update($request->all())`
+     * tidak bisa menaikkan hak akses. Perubahan sah memakai forceFill().
+     */
     protected $fillable = [
         'firebase_uid',
         'name',
@@ -36,6 +45,33 @@ class User extends Authenticatable
         'disabled_at',
         'last_login_at',
     ];
+
+    /** Atribut yang hanya boleh berubah lewat forceFill() pada model tersimpan. */
+    private const PRIVILEGED_ATTRIBUTES = [
+        'role',
+        'clinic_id',
+        'disabled_at',
+        'email_verified_at',
+        'password_policy_version',
+        'two_factor_secret',
+        'two_factor_confirmed_at',
+    ];
+
+    /**
+     * Mass-assignment guard (audit C1).
+     *
+     * Saat akun BARU dibuat, atribut istimewa diizinkan (data berasal dari
+     * kode, bukan dari request). Saat akun sudah ada, atribut itu dibuang
+     * kecuali penulis kode memanggil forceFill() secara eksplisit.
+     */
+    public function fill(array $attributes)
+    {
+        if ($this->exists) {
+            $attributes = array_diff_key($attributes, array_flip(self::PRIVILEGED_ATTRIBUTES));
+        }
+
+        return parent::fill($attributes);
+    }
 
     /**
      * The attributes that should be hidden for serialization.

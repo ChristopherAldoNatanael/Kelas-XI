@@ -66,7 +66,7 @@ return [
     'reset_code_digit_aria' => 'Code digit :position',
     'reset_code_validity' => 'The code is valid for :minutes minutes and can be used once.',
     'reset_new_password' => 'New password',
-    'reset_password_placeholder' => 'At least 8 characters',
+    'reset_password_placeholder' => 'At least 10 characters with upper case, lower case and a number',
     'reset_confirm_password' => 'Repeat the new password',
     'reset_confirm_placeholder' => 'Type the password again',
     'reset_submit' => 'Save new password',

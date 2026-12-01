@@ -208,7 +208,7 @@ return [
     'otp_explainer' => 'You do not need to enter your current password. Instead we send a 6-digit code to this account’s email to make sure only you change the password.',
     'new_password' => 'New password',
     'repeat_new_password' => 'Repeat new password',
-    'password_hint' => 'At least 8 characters — mix letters, numbers, and symbols. Avoid a password you use elsewhere.',
+    'password_hint' => 'At least 10 characters with upper case, lower case and a number. Avoid a password you use elsewhere.',
     'edit_profile' => 'Edit profile',
     'edit_profile_hint' => 'Name and photo appear on patient medical records',
     'profile_photo' => 'Profile photo',

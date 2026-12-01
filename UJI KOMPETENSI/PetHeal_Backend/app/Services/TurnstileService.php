@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * Verifikasi Cloudflare Turnstile (audit A1).
+ *
+ * Alur: klien (web/Android) menyelesaikan widget Turnstile → mendapat token
+ * berumur pendek → token dikirim ke server → server memanggil `siteverify`.
+ *
+ * Keputusan penting:
+ * - Token TIDAK dipercaya dari klien; selalu diverifikasi ke Cloudflare.
+ * - `remoteip` dikirim bila tersedia agar token tidak bisa dipindah perangkat.
+ * - Bila konfigurasi kosong → layanan dianggap nonaktif (dipakai captcha
+ *   mandiri), bukan error.
+ * - Bila Cloudflare tidak bisa dihubungi → hasil `unavailable`; pemanggil
+ *   boleh memakai captcha mandiri sebagai fallback (lihat config).
+ */
+class TurnstileService
+{
+    public const REASON_DISABLED = 'disabled';
+    public const REASON_MISSING = 'missing_token';
+    public const REASON_INVALID = 'invalid_token';
+    public const REASON_UNAVAILABLE = 'unavailable';
+
+    public function enabled(): bool
+    {
+        $siteKey = (string) config('services.turnstile.site_key');
+        $secret = (string) config('services.turnstile.secret');
+
+        if ($siteKey === '' || $secret === '') {
+            return false;
+        }
+
+        // Kunci uji Cloudflare tidak memverifikasi apa pun DAN memunculkan
+        // spanduk "hanya untuk pengujian" di widget. Tolak secara default agar
+        // tidak pernah tampil ke pengguna akhir; hanya boleh bila admin sadar
+        // mengaktifkannya untuk demo lokal.
+        if ($this->looksLikeTestKey($siteKey) || $this->looksLikeTestKey($secret)) {
+            if (! config('services.turnstile.allow_test_keys', false)) {
+                Log::warning('Turnstile: kunci uji terpasang, verifikasi dialihkan ke captcha mandiri.', [
+                    'env' => config('app.env'),
+                ]);
+
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Kunci uji resmi Cloudflare selalu diawali 1x, 2x, atau 3x diikuti nol.
+     * Contoh: 1x00000000000000000000AA, 2x0000000000000000000000000000000AA.
+     */
+    private function looksLikeTestKey(string $key): bool
+    {
+        return (bool) preg_match('/^[123]x0{10,}/i', trim($key));
+    }
+
+    public function siteKey(): ?string
+    {
+        return $this->enabled() ? (string) config('services.turnstile.site_key') : null;
+    }
+
+    /**
+     * @return array{ok:bool,reason:?string}
+     */
+    public function verify(?string $token, ?string $ip = null): array
+    {
+        if (!$this->enabled()) {
+            return ['ok' => false, 'reason' => self::REASON_DISABLED];
+        }
+
+        $token = trim((string) $token);
+
+        if ($token === '' || strlen($token) > 2048) {
+            return ['ok' => false, 'reason' => self::REASON_MISSING];
+        }
+
+        $payload = [
+            'secret' => (string) config('services.turnstile.secret'),
+            'response' => $token,
+        ];
+
+        if ($ip !== null && $ip !== '') {
+            $payload['remoteip'] = $ip;
+        }
+
+        try {
+            $response = Http::asForm()
+                ->timeout((int) config('services.turnstile.timeout', 5))
+                ->post((string) config('services.turnstile.verify_url'), $payload);
+        } catch (\Throwable $e) {
+            // Jaringan/hosting bermasalah — jangan sampai semua pengguna
+            // kehilangan akses. Pemanggil yang memutuskan fallback.
+            Log::warning('Turnstile tidak dapat dihubungi: ' . $e->getMessage());
+
+            return ['ok' => false, 'reason' => self::REASON_UNAVAILABLE];
+        }
+
+        if (!$response->successful()) {
+            Log::warning('Turnstile membalas HTTP ' . $response->status());
+
+            return ['ok' => false, 'reason' => self::REASON_UNAVAILABLE];
+        }
+
+        $body = $response->json();
+
+        if (($body['success'] ?? false) === true) {
+            return ['ok' => true, 'reason' => null];
+        }
+
+        // Kode error Cloudflare dicatat untuk investigasi (mis. timeout-or-duplicate
+        // berarti token sudah dipakai — tanda percobaan replay).
+        $codes = $body['error-codes'] ?? [];
+        Log::info('Turnstile menolak token', ['codes' => $codes]);
+
+        if (in_array('internal-error', $codes, true)) {
+            return ['ok' => false, 'reason' => self::REASON_UNAVAILABLE];
+        }
+
+        return ['ok' => false, 'reason' => self::REASON_INVALID];
+    }
+}

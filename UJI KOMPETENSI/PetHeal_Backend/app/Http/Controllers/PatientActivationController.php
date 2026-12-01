@@ -29,11 +29,12 @@ class PatientActivationController extends Controller
             return view('auth.patient-activate-error');
         }
 
-        return view('auth.patient-activate', [
-            'token' => $token,
-            'activation' => $activation,
-            'user' => $activation->user,
-        ]);
+        return view('auth.patient-activate', app(\App\Services\HumanVerificationGate::class)
+            ->viewData('patient_activate') + [
+                'token' => $token,
+                'activation' => $activation,
+                'user' => $activation->user,
+            ]);
     }
 
     public function activate(Request $request, string $token)
@@ -42,6 +43,15 @@ class PatientActivationController extends Controller
 
         if (!$activation) {
             return view('auth.patient-activate-error');
+        }
+
+        $verification = app(\App\Services\HumanVerificationGate::class);
+        $check = $verification->verify($request, 'patient_activate');
+
+        if (!$check['ok']) {
+            return back()
+                ->withErrors(['captcha_answer' => $check['payload']['message'] ?? 'Verifikasi keamanan gagal.'])
+                ->with($verification->viewData('patient_activate'));
         }
 
         $user = $activation->user;
@@ -53,20 +63,30 @@ class PatientActivationController extends Controller
                 // sendiri agar pasien boleh mempertahankan email yang sama.
                 \Illuminate\Validation\Rule::unique('users', 'email')->ignore($user->id),
             ],
-            'password' => ['required', 'string', 'min:8', 'max:72', 'confirmed'],
+            'password' => [
+                'required',
+                'string',
+                'max:72',
+                'confirmed',
+                new \App\Rules\StrongPassword($user->name, $request->input('email')),
+            ],
         ], [
             'email.unique' => 'Email ini sudah dipakai akun lain. Masuk dengan email tersebut, atau hubungi klinik.',
-            'password.min' => 'Kata sandi minimal 8 karakter.',
+            'password.min' => 'Kata sandi minimal ' . \App\Rules\StrongPassword::MIN_LENGTH . ' karakter.',
         ]);
 
         DB::transaction(function () use ($user, $activation, $validated) {
             $oldEmail = $user->email;
 
-            $user->update([
+            // Atribut istimewa (email_verified_at, password_policy_version)
+            // harus lewat forceFill(): fill() menolaknya pada model tersimpan
+            // demi mencegah mass-assignment (audit C1).
+            $user->forceFill([
                 'email' => strtolower(trim($validated['email'])),
                 'password' => Hash::make($validated['password']),
+                'password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION,
                 'email_verified_at' => now(),
-            ]);
+            ])->save();
 
             $activation->update(['consumed_at' => now()]);
 

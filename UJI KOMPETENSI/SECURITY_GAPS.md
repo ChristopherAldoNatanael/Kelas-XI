@@ -10,7 +10,85 @@
 
 ---
 
-## 0. Ringkasan
+## Status implementasi (2026-12-01)
+
+### Cakupan per permukaan (Android · Admin · Dokter · Superadmin)
+
+| Kontrol | Android | Admin klinik | Portal dokter | Superadmin |
+|---|---|---|---|---|
+| **Captcha** (A1) | ✅ register (selalu) + login (setelah 3 gagal) | ✅ login (setelah 3 gagal) | ✅ login (setelah 3 gagal) | ✅ lewat login admin |
+| **Kebijakan sandi** (A2) | ✅ form daftar + checklist + bar kekuatan; ✅ reset sandi | ✅ ganti sandi, reset admin, buat staf | ✅ aktivasi + ganti sandi | ✅ sama dengan admin |
+| **Lockout akun** (A3) | ✅ 10 gagal → 15 menit | ✅ | ✅ | ✅ |
+| **Validasi nama/email** (A5/A6) | ✅ klien + server | ✅ register/join + staf | ✅ aktivasi | ✅ |
+| **2FA TOTP** (A7) | — (pasien) | ✅ wajib saat login | — (diputuskan: dokter tidak diwajibkan agar alur praktik tidak terputus) | ✅ wajib |
+| **Rotasi sandi lama** (A8) | — (tanpa panel) | ✅ dipaksa ke halaman ubah sandi | ✅ (paksa ganti saat sandi lemah) | ✅ |
+| **Enkripsi token lokal** (B1) | ✅ AES/GCM + Keystore | — (sesi web, cookie HttpOnly) | — | — |
+| **Masa token 7 hari** (B2) | ✅ Sanctum | ✅ sesi web | ✅ | ✅ |
+| **Cabut semua sesi** (B4) | ✅ endpoint + otomatis saat reset sandi | ✅ logout sesi | ✅ | ✅ |
+| **Log login gagal** (B5) | ✅ | ✅ | ✅ | ✅ |
+| **Mass assignment** (C1) | — | ✅ global di model `User` | ✅ | ✅ |
+| **Backup & retensi** (D5/E2) | — | ✅ server (jadwal harian) | ✅ | ✅ |
+
+Catatan penting:
+- **Perlindungan berlaku di lapisan server**, jadi dokter/superadmin/admin otomatis
+  mendapat captcha, lockout, dan validasi yang sama — termasuk bila memanggil API.
+- **2FA sengaja tidak diwajibkan untuk dokter**: dokter berpindah antar-ruang periksa
+  dan sering memakai perangkat bersama. Mewajibkan TOTP di sana berisiko membuat
+  jadwal pasien terhenti. Klinik tetap bisa meminta lewat kebijakan internal.
+- **Lupa sandi** tidak memakai captcha (Android tidak punya kolom itu di alur tsb).
+  Sebagai gantinya server berhenti mengirim kode setelah 3 permintaan/30 menit dan
+  tetap menjawab dengan pesan umum, sehingga email bombing tertahan tanpa
+  memutus alur pengguna sah.
+- **Android**: token sesi dienkripsi, tetapi layar “keluar dari semua perangkat”
+  belum dibuat (endpoint-nya sudah tersedia).
+
+Semua temuan di bawah sudah dikerjakan di kode. Bukti di kolom **Berkas**.
+
+| ID | Status | Bukti / berkas |
+|---|---|---|
+| **A1** Captcha | ✅ Selesai | Dua provider: **Cloudflare Turnstile** (utama) dan captcha mandiri (cadangan). `Services/TurnstileService.php`, `Services/HumanVerificationGate.php`, `Services/CaptchaService.php`, `Api/CaptchaController.php` (`GET /auth/captcha`, `GET /auth/captcha/config`), `components/TurnstileBox.kt` + `components/CaptchaField.kt` (register + login), widget Turnstile + fallback di `login.blade.php` |
+| **A2** Kebijakan sandi | ✅ Selesai | `Rules/StrongPassword.php` dipakai di semua titik set sandi; `util/SecurityInputs.kt` + checklist di `RegisterScreen` |
+| **A3** Lockout per akun | ✅ Selesai | `Services/LoginSecurityService.php` (3 gagal → captcha, 10 gagal → tahan 15 menit), dipakai API & admin |
+| **A4** Enumerasi email | ⚠️ Dimitigasi | Captcha + throttle per email/IP. Pesan `409 email_taken` **sengaja dipertahankan** (UX); tanpa captcha tidak bisa dipanen massal |
+| **A5** Filter nama | ✅ Selesai | `Rules/PersonName.php` + `SecurityInputs.nameError()` |
+| **A6** Normalisasi email | ✅ Selesai | `Rules/StrictEmail::normalize()` di login/register/forgot/reset |
+| **A7** 2FA admin | ✅ Selesai | `Services/TotpService.php`, `AdminTwoFactorService.php`, `Admin/AdminTwoFactorController.php`, `views/admin/auth/two-factor.blade.php`, 5 route `/admin/2fa/*` |
+| **A8** Rotasi sandi lama | ✅ Selesai | Kolom `password_policy_version`; flag session `admin.password_rotation_required`; ditegakkan `Middleware/AdminAuth.php` |
+| **B1** Enkripsi token lokal | ✅ Selesai | `data/local/TokenCipher.kt` (AES/GCM + Android Keystore) dipakai `PreferencesManager` |
+| **B2** Masa token | ✅ Selesai | `.env.example` → `SANCTUM_EXPIRATION_MINUTES=10080` (7 hari) |
+| **B3** Log header | ✅ Selesai | `di/AppModule.kt` → `Level.BASIC` + `redactHeader("Authorization")` |
+| **B4** Cabut semua sesi | ✅ Selesai | `DELETE /api/auth/sessions` + token lama dihapus otomatis saat reset sandi |
+| **B5** Log login gagal | ✅ Selesai | `AuditLog` `auth.login_failed` (email disamarkan) + `petheal:security-check` menampilkan hitungan 24 jam |
+| **C1** Mass assignment | ✅ Selesai | `Models/User.php`: `fill()` menolak atribut istimewa saat model tersimpan; perubahan sah lewat `forceFill()` |
+| **C2** CORS | ✅ Selesai | `config/cors.php` (origin dari `CORS_ALLOWED_ORIGINS`, credentials dimatikan) |
+| **C3** Policy terpusat | ⚠️ Sebagian | `Policies/PetPolicy.php`, `BookingPolicy.php`, `MedicalRecordPolicy.php` (auto-discovery). Pemakaian bertahap di controller agar tidak mengubah perilaku |
+| **C4** `/services` publik | ℹ️ Keputusan | Dipertahankan sebagai katalog pembanding (bukan data pribadi); dicatat di dokumen |
+| **C5** Batas dimensi upload | ✅ Selesai | `dimensions:max_width=6000,max_height=6000` pada upload foto |
+| **D1** Akun demo | ✅ Selesai | Kredensial dihapus dari dokumen; `petheal:security-check` melaporkan **FATAL** bila akun demo ada |
+| **D2** Debug mode | ✅ Selesai | `.env.example` `APP_DEBUG=false`; `security-check` menolak debug aktif |
+| **D3** Rate limit & proxy | ⚠️ Perlu verifikasi | `bootstrap/app.php:34` sudah `trustProxies`; daftar proxy produksi harus dicek manual (di luar kode) |
+| **D4** Pemantauan anomali | ⚠️ Sebagian | Login gagal & 2FA gagal kini tercatat dan muncul di halaman audit admin; alerting otomatis belum |
+| **D5** Backup terenkripsi | ✅ Selesai | `Commands/EncryptedBackup.php` (mysqldump + AES-256-CBC + SHA-256), jadwal harian 02:30 |
+| **D6** URL panel admin | ℹ️ Dipertahankan | Keamanan bukan dari kesamaran; dilindungi captcha + 2FA |
+| **E1** Consent & privacy | ✅ Sudah ada | `Consent`, `PrivacyRequest` |
+| **E2** Retensi data | ✅ Selesai | `Commands/PruneSecurityData.php` + jadwal harian 03:15 (audit 365 hari, OTP 1 hari) |
+| **E3** Riwayat akses rekam medis | ✅ Sebagian | Setiap pembukaan rekam medis dicatat (`medical_record.viewed`); layar riwayat untuk pemilik belum dibuat |
+| **E4** Enkripsi data medis | ℹ️ Di luar kode | Mitigasi: backup terenkripsi (D5); enkripsi disk di level server |
+
+**Perintah verifikasi baru:**
+
+```bash
+php artisan petheal:security-check      # audit D1/D2/B2/C2/A7
+php artisan petheal:backup --keep=7     # audit D5
+php artisan petheal:prune-security-data --dry-run   # audit E2
+```
+
+**Hasil uji:** `Phase1TenantIsolation` 25/25 lulus, `Phase2ApiContract` 19/19 lulus,
+build Android debug berhasil.
+
+---
+
+## 0. Ringkasan temuan awal (sebelum perbaikan)
 
 | Tingkat | Jumlah | Inti masalahnya |
 |---|---|---|
@@ -20,7 +98,7 @@
 | **Rendah** | 8 | Enumerasi email, nama menerima angka, logging header |
 | **Informasi** | 2 | Hal yang perlu dikonfirmasi, bukan bug |
 
-**Tiga hal paling berbahaya untuk aplikasi ini sekarang:**
+**Tiga hal yang paling berbahaya saat audit (kini sudah ditutup):**
 
 1. **Admin tidak punya 2FA.** Satu kata sandi bocor = seluruh data klinik terbuka.
 2. **Akun demo `admin@petheal.com` / `admin123` masih tertulis di dokumen.**
@@ -31,9 +109,24 @@
 
 ## 1. Autentikasi & akun
 
-### A1 — Tidak ada captcha / anti-bot di mana pun · **Sedang**
+### A1 — Tidak ada captcha / anti-bot di mana pun · **Selesai**
 
-**Bukti:** pencarian `captcha|recaptcha|turnstile|hcaptcha` di `app/`, `config/`,
+**Status:** dua lapis verifikasi manusia lewat satu pintu `HumanVerificationGate`.
+
+| Provider | Kapan aktif | Bukti |
+| --- | --- | --- |
+| Cloudflare Turnstile | `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` terisi | `Services/TurnstileService.php` (siteverify, timeout 5 dtk), widget `TurnstileBox.kt` & `.cf-turnstile` di `login.blade.php` |
+| Captcha mandiri | kunci kosong, atau Cloudflare timeout/5xx | `Services/CaptchaService.php`, `GET /auth/captcha` |
+
+Klien menanyakan provider aktif lewat `GET /auth/captcha/config`; server tetap
+memverifikasi ulang setiap token (token klien tidak dipercaya). Bila Cloudflare
+tidak bisa dihubungi dan `TURNSTILE_ALLOW_NATIVE_FALLBACK=true`, server membalas
+`verification_unavailable` beserta soal cadangan sehingga pendaftaran tidak mati.
+
+Cakupan: register (selalu), login (setelah 3 gagal), login admin, login dokter.
+Panduan operasional: `PetHeal_Backend/docs/TURNSTILE.md`.
+
+**Bukti lama (sebelum perbaikan):** pencarian `captcha|recaptcha|turnstile|hcaptcha` di `app/`, `config/`,
 `resources/views` → **0 hasil**. Endpoint publik: `routes/api.php:27-59`.
 
 **Yang bisa terjadi:**

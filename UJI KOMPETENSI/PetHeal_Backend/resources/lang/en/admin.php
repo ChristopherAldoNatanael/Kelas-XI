@@ -579,7 +579,7 @@ return [
     'code_sent_to' => 'The code was sent to :email. It is valid until :time.',
     'admin_otp_label' => 'Admin access code',
     'digit_n_of_total' => 'Digit :n of :total',
-    'password_min_8' => 'Minimum 8 characters',
+    'password_min_8' => 'At least 10 characters with upper case, lower case and a number',
     'save_new_password' => 'Save new password',
     'password_active_after_code' => 'The new password applies once the code matches.',
     'resend_in_seconds' => 'Resend in :seconds sec',

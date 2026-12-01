@@ -215,7 +215,7 @@ object AppModule {
         // Only enable HTTP logging in debug builds
         if (BuildConfig.ENABLE_HTTP_LOGGING) {
             val loggingInterceptor = HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.HEADERS
+                level = HttpLoggingInterceptor.Level.BASIC
                 redactHeader("Authorization")
             }
             builder.addInterceptor(loggingInterceptor)

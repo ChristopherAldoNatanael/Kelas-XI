@@ -209,7 +209,7 @@ return [
     'otp_explainer' => 'Kata sandi saat ini tidak perlu dimasukkan. Sebagai gantinya, kami mengirim kode 6 digit ke email akun ini untuk memastikan hanya Anda yang mengganti kata sandi.',
     'new_password' => 'Kata sandi baru',
     'repeat_new_password' => 'Ulangi kata sandi baru',
-    'password_hint' => 'Minimal 8 karakter — gabungkan huruf, angka, dan simbol. Hindari sandi yang dipakai di layanan lain.',
+    'password_hint' => 'Minimal 8 karakter dengan huruf besar, huruf kecil, dan angka. Hindari sandi yang dipakai di layanan lain.',
     'edit_profile' => 'Ubah data profil',
     'edit_profile_hint' => 'Nama dan foto tampil pada rekam medis pasien',
     'profile_photo' => 'Foto profil',

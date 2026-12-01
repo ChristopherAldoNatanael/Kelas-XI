@@ -41,6 +41,8 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.christopheraldoo.petheal.BuildConfig
 import com.christopheraldoo.petheal.R
+import com.christopheraldoo.petheal.ui.components.CaptchaField
+import com.christopheraldoo.petheal.ui.components.TurnstileBox
 import com.christopheraldoo.petheal.ui.components.Dimens
 import com.christopheraldoo.petheal.ui.theme.Background
 import com.christopheraldoo.petheal.ui.theme.OnBackground
@@ -86,6 +88,15 @@ fun LoginScreen(
 
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    var captchaAnswer by rememberSaveable { mutableStateOf("") }
+    var captchaHint by rememberSaveable { mutableStateOf<String?>(null) }
+    val loginScroll = rememberScrollState()
+    val uiScope = rememberCoroutineScope()
+
+    // Soal captcha sekali pakai: kosongkan jawaban setiap soal berganti.
+    LaunchedEffect(uiState.captcha?.captchaId) {
+        captchaAnswer = ""
+    }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var showForgotPasswordDialog by rememberSaveable { mutableStateOf(false) }
     // Catatan sukses yang tampil di layar masuk setelah lembar reset selesai.
@@ -128,7 +139,11 @@ fun LoginScreen(
                                 // klinik akun. Kirim null → klinik ikut akun
                                 // (server-side). Akun Google BARU tanpa klinik
                                 // otomatis diarahkan ke CompleteSetup.
-                                viewModel.loginWithGoogleIdToken(firebaseIdToken, null)
+                                viewModel.loginWithGoogleIdToken(
+                                    firebaseIdToken,
+                                    null,
+                                    uiState.turnstileToken
+                                )
                             } else {
                                 viewModel.setError("Token Firebase tidak berhasil diambil")
                             }
@@ -186,7 +201,7 @@ fun LoginScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(loginScroll)
                 .statusBarsPadding()
                 .imePadding()
                 .navigationBarsPadding()
@@ -330,13 +345,113 @@ fun LoginScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            // ── Verifikasi keamanan (audit A1) ─────────────────────────
+            // Hanya muncul setelah server meminta, yaitu setelah beberapa
+            // percobaan gagal. Pengguna normal tidak melihatnya sama sekali.
+            if (uiState.captcha != null || uiState.captchaConfig.isTurnstile) {
+                Spacer(modifier = Modifier.height(14.dp))
+
+                if (uiState.captchaConfig.isTurnstile && !uiState.showNativeFallback) {
+                    TurnstileBox(
+                        siteKey = uiState.captchaConfig.siteKey.orEmpty(),
+                        token = uiState.turnstileToken,
+                        onToken = {
+                            captchaHint = null
+                            viewModel.onTurnstileToken(it)
+                        },
+                        onError = viewModel::onTurnstileError,
+                        enabled = !uiState.isLoading,
+                        showFallbackAction = uiState.captchaConfig.nativeFallback,
+                        onUseNativeFallback = {
+                            captchaHint = null
+                            viewModel.useNativeFallback()
+                        }
+                    )
+
+                    val turnstileIssue = uiState.turnstileError
+                    if (turnstileIssue != null) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = turnstileIssue,
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                } else {
+                    CaptchaField(
+                        challenge = uiState.captcha,
+                        value = captchaAnswer,
+                        onValueChange = {
+                            captchaAnswer = it
+                            captchaHint = null
+                        },
+                        onRefresh = {
+                            captchaAnswer = ""
+                            captchaHint = null
+                            viewModel.refreshCaptcha()
+                        },
+                        error = captchaHint ?: uiState.captchaError,
+                        enabled = !uiState.isLoading
+                    )
+                }
+
+                // Petunjuk saat tombol ditekan sebelum verifikasi selesai.
+                val hint = captchaHint
+                if (hint != null) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = hint,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+
+    // Verifikasi wajib selesai sebelum tombol mana pun bisa ditekan.
+    val turnstileMode = uiState.captchaConfig.isTurnstile && !uiState.showNativeFallback
+    val emailVerified = when {
+        uiState.captcha == null -> false
+        turnstileMode -> !uiState.turnstileToken.isNullOrBlank()
+        else -> captchaAnswer.isNotBlank()
+    }
+    // Google hanya butuh token Cloudflare; jalur captcha mandiri tidak dikirim
+    // oleh tombol Google (server tetap memverifikasi bila token dikirim).
+    val googleVerified = if (turnstileMode) !uiState.turnstileToken.isNullOrBlank() else true
+
+    Spacer(modifier = Modifier.height(4.dp))
 
             // ── Login button ──────────────────────────────────────────
             Button(
                 onClick = {
                     focusManager.clearFocus()
-                    viewModel.loginWithEmailPassword(email.trim(), password, null)
+
+                    // Verifikasi tidak mengunci tombol: bila belum selesai, arahkan
+                    // pengguna ke kartu verifikasi dengan petunjuk yang jelas.
+                    val needsTurnstile = uiState.captcha != null &&
+                        uiState.captchaConfig.isTurnstile && !uiState.showNativeFallback
+                    val needsNative = uiState.captcha != null && !needsTurnstile
+
+                    if (needsTurnstile && uiState.turnstileToken.isNullOrBlank()) {
+                        captchaHint = "Selesaikan verifikasi keamanan di bawah ini."
+                        uiScope.launch { loginScroll.animateScrollTo(loginScroll.maxValue) }
+                        return@Button
+                    }
+
+                    if (needsNative && captchaAnswer.isBlank()) {
+                        captchaHint = "Jawab soal verifikasi keamanan di bawah ini."
+                        uiScope.launch { loginScroll.animateScrollTo(loginScroll.maxValue) }
+                        return@Button
+                    }
+
+                    captchaHint = null
+                    viewModel.loginWithEmailPassword(
+                        email.trim(),
+                        password,
+                        null,
+                        captchaAnswer.takeIf { needsNative },
+                        uiState.turnstileToken
+                    )
                 },
                 modifier = Modifier.fillMaxWidth().height(58.dp),
                 shape = RoundedCornerShape(18.dp),
@@ -346,7 +461,9 @@ fun LoginScreen(
                     disabledContainerColor = SurfaceMuted,
                     disabledContentColor = OnBackground.copy(alpha = 0.76f)
                 ),
-                enabled = !uiState.isLoading && email.isNotBlank() && password.isNotBlank(),
+                // Kosong, verifikasi belum selesai, atau proses berjalan → mati.
+                enabled = !uiState.isLoading && email.isNotBlank() && password.isNotBlank() && emailVerified
+                        && uiState.deviceLockSeconds == 0,
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
             ) {
                 if (uiState.isLoading) {
@@ -400,7 +517,7 @@ fun LoginScreen(
                     containerColor = Color.White,
                     contentColor = OnBackground
                 ),
-                enabled = !uiState.isLoading
+                enabled = !uiState.isLoading && googleVerified && uiState.deviceLockSeconds == 0
             ) {
                 if (uiState.isLoading) {
                     CircularProgressIndicator(
@@ -411,6 +528,58 @@ fun LoginScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Text("Lanjutkan dengan Google",
                         fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+
+            // ── Petunjuk bila verifikasi belum selesai ────────────────
+            if (!googleVerified || !emailVerified) {
+                Spacer(modifier = Modifier.height(14.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Security,
+                        contentDescription = null,
+                        tint = AuthTextSecondary,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Selesaikan verifikasi keamanan di atas untuk melanjutkan.",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = AuthTextSecondary
+                    )
+                }
+            }
+
+            // ── Kunci perangkat (salah sandi berulang) ────────────────
+            if (uiState.deviceLockSeconds > 0) {
+                Spacer(modifier = Modifier.height(16.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(SurfaceMuted)
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Lock,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = "Terlalu banyak percobaan. Coba lagi dalam " +
+                            formatCountdown(uiState.deviceLockSeconds),
+                        fontSize = 12.5.sp,
+                        lineHeight = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = OnBackground
+                    )
                 }
             }
 
@@ -486,6 +655,14 @@ fun LoginScreen(
 }
 
 // ── Shared helpers ────────────────────────────────────────────────────────────
+
+/** mm:ss untuk hitung mundur kunci perangkat. */
+private fun formatCountdown(totalSeconds: Int): String {
+    val safe = totalSeconds.coerceAtLeast(0)
+    val minutes = safe / 60
+    val seconds = safe % 60
+    return "$minutes:${seconds.toString().padStart(2, '0')}"
+}
 
 @Composable
 internal fun AuthFieldLabel(text: String) {

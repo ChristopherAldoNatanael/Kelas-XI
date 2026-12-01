@@ -77,6 +77,22 @@ Route::get('/refund-proofs/{type}/{id}', [\App\Http\Controllers\RefundProofContr
 Route::get('/admin/login', [AdminAuthController::class, 'showLoginForm'])->name('admin.login');
 Route::post('/admin/login', [AdminAuthController::class, 'login'])->middleware('throttle:admin-login')->name('admin.login.post');
 
+// Langkah kedua login admin — verifikasi dua faktor (audit A7).
+// Rute ini belum memakai middleware admin.auth karena sesinya memang belum
+// dibuka sampai kode TOTP terverifikasi.
+Route::get('/admin/2fa/setup', [\App\Http\Controllers\Admin\AdminTwoFactorController::class, 'setup'])
+    ->middleware('throttle:admin-login')
+    ->name('admin.2fa.setup');
+Route::post('/admin/2fa/setup', [\App\Http\Controllers\Admin\AdminTwoFactorController::class, 'confirmSetup'])
+    ->middleware('throttle:admin-password-verify')
+    ->name('admin.2fa.setup.confirm');
+Route::get('/admin/2fa/challenge', [\App\Http\Controllers\Admin\AdminTwoFactorController::class, 'challenge'])
+    ->middleware('throttle:admin-login')
+    ->name('admin.2fa.challenge');
+Route::post('/admin/2fa/challenge', [\App\Http\Controllers\Admin\AdminTwoFactorController::class, 'confirmChallenge'])
+    ->middleware('throttle:admin-password-verify')
+    ->name('admin.2fa.challenge.confirm');
+
 // Join Request (replaces old register).
 // Pendaftaran admin dua langkah: kirim kode ke email, lalu verifikasi kode.
 // Permintaan baru diteruskan ke super admin setelah email terbukti milik

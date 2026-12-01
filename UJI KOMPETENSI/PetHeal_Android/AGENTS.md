@@ -42,3 +42,9 @@
 - Sebelum mengerjakan UI/UX, baca `../PetHeal_Backend/docs/UIUX_ROADMAP.md`. Urutan fase dan non-goal di sana adalah keputusan final.
 - Notifikasi: channel per kategori + deep link `petheal://open/...` sudah ada; jangan mengganti scheme tanpa memperbarui manifest dan handler.
 - Grafik berat badan memakai Compose Canvas di `ui/components/WeightTrendChart.kt`; jangan tambah library chart baru tanpa alasan kuat.
+
+## Verifikasi manusia (Cloudflare Turnstile)
+- **Baca dulu:** `../PetHeal_Backend/docs/VERIFIKASI_MANUSIA.md`. Aturannya: kartu verifikasi tampil sejak layar dibuka, dan tombol aksi (`Masuk`, `Daftar`, `Lanjutkan dengan Google`, `Kirim kode`) **mati sampai token Cloudflare ada** atau soal cadangan dijawab.
+- Komponen: `ui/components/TurnstileBox.kt` (Cloudflare, ada watchdog 9 detik → fallback) dan `ui/components/CaptchaField.kt` (cadangan). Jangan membuat widget WebView baru.
+- ViewModel: panggil `refreshCaptcha()` di `init` untuk mengambil provider + soal; `onTurnstileError()` wajib menyiapkan soal cadangan agar tidak ada jalan buntu.
+- Kirim `turnstileToken` pada setiap request login/daftar (termasuk jalur Google).

@@ -68,6 +68,22 @@ class AdminAuth
             }
         }
 
+        // A8: kata sandi lama yang belum memenuhi kebijakan baru harus diganti
+        // sebelum panel dipakai. Penandanya disimpan di session saat login,
+        // bukan dihitung ulang di setiap request (supaya alur lama yang sah —
+        // mis. impersonasi oleh pemilik — tidak ikut terblokir).
+        if ($request->session()->get('admin.password_rotation_required') === true) {
+            $allowed = $request->is('admin/settings*')
+                || $request->routeIs('logout')
+                || $request->routeIs('admin.2fa.*');
+
+            if (!$allowed) {
+                return redirect()
+                    ->route('admin.settings', ['tab' => 'keamanan'])
+                    ->with('warning', 'Kata sandi Anda belum memenuhi kebijakan keamanan terbaru. Mohon diubah sekarang agar panel bisa dipakai.');
+            }
+        }
+
         return $next($request);
     }
 }

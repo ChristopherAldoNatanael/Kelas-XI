@@ -40,7 +40,7 @@
         <div class="field">
             <label for="password">Kata sandi baru</label>
             <input id="password" type="password" name="password" required autofocus
-                   autocomplete="new-password" minlength="8" placeholder="Minimal 8 karakter">
+                   autocomplete="new-password" minlength="8" placeholder="Minimal 8 karakter, ada huruf besar, huruf kecil, dan angka">
             <p class="hint">Gunakan kombinasi yang tidak dipakai di layanan lain.</p>
         </div>
 
@@ -49,6 +49,8 @@
             <input id="password_confirmation" type="password" name="password_confirmation" required
                    autocomplete="new-password" minlength="8" placeholder="Ketik ulang kata sandi">
         </div>
+
+        @include('partials.human-verification', ['purpose' => 'staff_activate'])
 
         <button type="submit" class="btn">Aktifkan akun saya</button>
     </form>
