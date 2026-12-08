@@ -32,10 +32,15 @@ class ApiClinicIdentityTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $patient;
+
     private Pet $pet;
+
     private Booking $bookingA;
+
     private Booking $bookingB;
 
     protected function setUp(): void
@@ -44,16 +49,16 @@ class ApiClinicIdentityTest extends TestCase
         $suffix = Str::lower(Str::random(6));
 
         $this->clinicA = Clinic::create([
-            'name' => 'Identitas A ' . $suffix,
-            'slug' => 'identitas-a-' . $suffix,
+            'name' => 'Identitas A '.$suffix,
+            'slug' => 'identitas-a-'.$suffix,
             'address' => 'Jl. Sepuluh No. 10',
             'phone' => '0210000001',
             'primary_color' => '#0EA5A5',
             'is_active' => true,
         ]);
         $this->clinicB = Clinic::create([
-            'name' => 'Identitas B ' . $suffix,
-            'slug' => 'identitas-b-' . $suffix,
+            'name' => 'Identitas B '.$suffix,
+            'slug' => 'identitas-b-'.$suffix,
             'address' => 'Jl. Dua Puluh No. 20',
             'phone' => '0210000002',
             'primary_color' => '#F59E0B',
@@ -62,8 +67,8 @@ class ApiClinicIdentityTest extends TestCase
 
         $this->patient = User::create([
             'name' => 'Pasien Dua Klinik',
-            'email' => 'dua-klinik-' . $suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'dua-klinik-'.$suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => null,
         ]);
@@ -85,7 +90,7 @@ class ApiClinicIdentityTest extends TestCase
     {
         $doctor = Doctor::create([
             'clinic_id' => $clinic->id,
-            'name' => 'drh. ' . $clinic->name,
+            'name' => 'drh. '.$clinic->name,
             'specialization' => 'Umum',
             'is_active' => true,
             // Kolom wajib pada tabel doctors (tanpa default di MySQL).
@@ -95,7 +100,7 @@ class ApiClinicIdentityTest extends TestCase
         ]);
         $service = Service::create([
             'clinic_id' => $clinic->id,
-            'name' => 'Konsultasi ' . $clinic->slug,
+            'name' => 'Konsultasi '.$clinic->slug,
             'price' => 150000,
             'duration' => 30,
             'is_active' => true,
@@ -120,7 +125,7 @@ class ApiClinicIdentityTest extends TestCase
     private function headers(User $user): array
     {
         return [
-            'Authorization' => 'Bearer ' . $user->createToken('clinic-identity')->plainTextToken,
+            'Authorization' => 'Bearer '.$user->createToken('clinic-identity')->plainTextToken,
             'Accept' => 'application/json',
         ];
     }

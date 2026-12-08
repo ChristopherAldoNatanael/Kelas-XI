@@ -79,7 +79,7 @@ class BackfillVitalMeasurements extends Command
         $this->info("Riwayat vital dibuat: {$created}");
 
         if ($failed !== []) {
-            $this->error('Gagal: ' . count($failed));
+            $this->error('Gagal: '.count($failed));
             $this->table(['vital_id', 'message'], array_slice($failed, 0, 50));
 
             return self::FAILURE;

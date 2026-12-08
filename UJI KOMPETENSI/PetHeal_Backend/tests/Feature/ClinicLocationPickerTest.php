@@ -33,20 +33,20 @@ class ClinicLocationPickerTest extends TestCase
         $admin = User::create([
             'name' => 'Admin Lokasi',
             'email' => "admin-loc-$suffix@petheal.test",
-            'password' => Hash::make('password123'),
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => null,
         ]);
 
         $this->clinic = Clinic::create([
-            'name' => 'Klinik Lokasi ' . $suffix,
-            'slug' => 'klinik-lokasi-' . $suffix,
+            'name' => 'Klinik Lokasi '.$suffix,
+            'slug' => 'klinik-lokasi-'.$suffix,
             'address' => 'Jl. Uji No. 1',
             'primary_color' => '#18C964',
             'is_active' => true,
         ]);
 
-        $admin->update(['clinic_id' => $this->clinic->id]);
+        $admin->forceFill(['clinic_id' => $this->clinic->id])->save();
         $this->actingAs($admin->fresh());
     }
 

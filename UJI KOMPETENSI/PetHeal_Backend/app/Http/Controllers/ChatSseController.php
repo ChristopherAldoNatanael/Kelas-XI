@@ -17,9 +17,7 @@ use Illuminate\Http\Request;
  */
 class ChatSseController extends Controller
 {
-    public function __construct(private readonly ChatService $chat)
-    {
-    }
+    public function __construct(private readonly ChatService $chat) {}
 
     public function web(Request $request, ChatConversation $conversation)
     {
@@ -37,7 +35,7 @@ class ChatSseController extends Controller
     public function api(Request $request)
     {
         $token = (string) $request->query('token', '');
-        $context = $token !== '' ? cache('chat-stream:' . $token) : null;
+        $context = $token !== '' ? cache('chat-stream:'.$token) : null;
 
         abort_unless(is_array($context), 401);
         $conversation = ChatConversation::find($context['conversation_id'] ?? 0);
@@ -58,7 +56,7 @@ class ChatSseController extends Controller
     ) {
         $lastId = max(0, $afterId);
 
-        return response()->stream(function () use ($conversation, $lastId, $reader, $role) {
+        return response()->stream(function () use ($conversation, $lastId, $reader) {
             @set_time_limit(0);
             ignore_user_abort(true);
 
@@ -81,9 +79,9 @@ class ChatSseController extends Controller
 
                 foreach ($messages as $message) {
                     $lastId = max($lastId, (int) $message->id);
-                    echo 'id: ' . $message->id . "\n";
+                    echo 'id: '.$message->id."\n";
                     echo "event: message\n";
-                    echo 'data: ' . json_encode($message->toPayload(), JSON_UNESCAPED_UNICODE) . "\n\n";
+                    echo 'data: '.json_encode($message->toPayload(), JSON_UNESCAPED_UNICODE)."\n\n";
                 }
 
                 if ($messages->isNotEmpty()) {

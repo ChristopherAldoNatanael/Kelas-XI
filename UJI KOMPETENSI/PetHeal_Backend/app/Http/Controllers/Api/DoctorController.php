@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Booking;
+use App\Models\Clinic;
 use App\Models\Doctor;
 use App\Models\DoctorReview;
 use App\Services\DoctorScheduleService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\Rule;
 
 class DoctorController extends Controller
 {
@@ -36,12 +39,13 @@ class DoctorController extends Controller
         // valid; klinik nonaktif/nonexistent => 0 (ditolak sebagai 404).
         $forcedId = $request->input('clinic_id');
         if ($forcedId !== null && $forcedId !== '') {
-            if (!ctype_digit((string) $forcedId)) {
+            if (! ctype_digit((string) $forcedId)) {
                 return 0;
             }
-            $exists = \App\Models\Clinic::where('id', (int) $forcedId)
+            $exists = Clinic::where('id', (int) $forcedId)
                 ->where('is_active', true)
                 ->exists();
+
             return $exists ? (int) $forcedId : 0;
         }
 
@@ -69,9 +73,9 @@ class DoctorController extends Controller
         $forcedClinicId = $request->input('clinic_id');
         $requestedClinicId = null;
         if ($slug !== '' && ($forcedClinicId === null || $forcedClinicId === '')) {
-            $requestedClinicId = (int) (\App\Models\Clinic::where('slug', $slug)
+            $requestedClinicId = (int) (Clinic::where('slug', $slug)
                 ->where('is_active', true)->value('id') ?: 0) ?: null;
-            if (!$requestedClinicId) {
+            if (! $requestedClinicId) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Clinic not found',
@@ -93,7 +97,7 @@ class DoctorController extends Controller
         // fail-closed tenant scope, otherwise cached rows leak across scopes.
         // MULTI-CLINIC: pasien tanpa slug = katalog lintas klinik ('all').
         $scopeKey = $clinicId ?: (($isPatient || isSuperAdmin()) ? 'all' : 'none');
-        $cacheKey = 'active_doctors:v' . $cacheVersion . ':c' . $scopeKey . ':' . md5($limit . '|' . strtolower($search));
+        $cacheKey = 'active_doctors:v'.$cacheVersion.':c'.$scopeKey.':'.md5($limit.'|'.strtolower($search));
 
         $doctors = Cache::remember($cacheKey, 900, function () use ($limit, $search, $clinicId, $isPatient) {
             $query = Doctor::where('is_active', true)
@@ -119,7 +123,7 @@ class DoctorController extends Controller
             // nothing. Pasien global boleh melihat katalog semua klinik.
             if ($clinicId) {
                 $query->where('clinic_id', $clinicId);
-            } elseif (!$isPatient && !isSuperAdmin()) {
+            } elseif (! $isPatient && ! isSuperAdmin()) {
                 $query->whereRaw('1 = 0');
             }
 
@@ -178,14 +182,14 @@ class DoctorController extends Controller
         [$clinicId, $isScopedStaff] = $this->doctorScope($request);
         if ($clinicId) {
             $query->where('clinic_id', $clinicId);
-        } elseif ($isScopedStaff && !isSuperAdmin()) {
+        } elseif ($isScopedStaff && ! isSuperAdmin()) {
             $query->whereRaw('1 = 0');
         }
         // MULTI-CLINIC (2026-11-09): `?clinic_id=` mempersempit ke satu klinik.
         // Pasien global sudah boleh lintas klinik; parameter ini untuk klien
         // yang ingin memastikan dokter berasal dari klinik tertentu. Staf
         // tetap terkunci ke kliniknya sendiri (parameter tidak melonggarkan).
-        if (!$isScopedStaff) {
+        if (! $isScopedStaff) {
             $requestedClinic = $request->input('clinic_id');
             if ($requestedClinic !== null && $requestedClinic !== ''
                 && ctype_digit((string) $requestedClinic)) {
@@ -195,7 +199,7 @@ class DoctorController extends Controller
 
         $doctor = $query->first();
 
-        if (!$doctor || !$doctor->is_active) {
+        if (! $doctor || ! $doctor->is_active) {
             return response()->json([
                 'success' => false,
                 'message' => 'Doctor not found',
@@ -235,12 +239,12 @@ class DoctorController extends Controller
         $query = Doctor::where('id', $id);
         if ($clinicId) {
             $query->where('clinic_id', $clinicId);
-        } elseif ($isScopedStaff && !isSuperAdmin()) {
+        } elseif ($isScopedStaff && ! isSuperAdmin()) {
             $query->whereRaw('1 = 0');
         }
         $doctor = $query->first();
 
-        if (!$doctor || !$doctor->is_active) {
+        if (! $doctor || ! $doctor->is_active) {
             return response()->json([
                 'success' => false,
                 'message' => 'Doctor not found',
@@ -258,9 +262,9 @@ class DoctorController extends Controller
 
         return response()->json([
             'success' => true,
-            'data'    => $slots,
+            'data' => $slots,
             // Additive metadata: klien lama tetap hanya membaca `data`.
-            'meta'    => [
+            'meta' => [
                 'doctor_id' => $doctor->id,
                 'date' => $date,
                 'is_working_day' => $schedule['is_working_day'],
@@ -291,11 +295,11 @@ class DoctorController extends Controller
         $query = Doctor::where('id', $id);
         if ($clinicId) {
             $query->where('clinic_id', $clinicId);
-        } elseif ($isScopedStaff && !isSuperAdmin()) {
+        } elseif ($isScopedStaff && ! isSuperAdmin()) {
             $query->whereRaw('1 = 0');
         }
         $doctor = $query->first();
-        if (!$doctor || !$doctor->is_active) {
+        if (! $doctor || ! $doctor->is_active) {
             return response()->json([
                 'success' => false,
                 'message' => 'Doctor not found',
@@ -306,7 +310,7 @@ class DoctorController extends Controller
         // The booking must be owned by the reviewer AND live in the doctor's
         // clinic, so Clinic A -> booking ID Clinic B fails validation instead
         // of leaking existence. super_admin keeps ownership check only.
-        $bookingRule = \Illuminate\Validation\Rule::exists('bookings', 'id')
+        $bookingRule = Rule::exists('bookings', 'id')
             ->where('user_id', auth()->id())
             ->where('doctor_id', $doctor->id)
             ->where('clinic_id', $doctor->clinic_id)
@@ -318,13 +322,13 @@ class DoctorController extends Controller
             'review' => 'nullable|string',
         ]);
 
-        $booking = \App\Models\Booking::where('id', $request->booking_id)
+        $booking = Booking::where('id', $request->booking_id)
             ->where('user_id', auth()->id())
             ->where('doctor_id', $id)
             ->where('status', 'completed')
             ->first();
 
-        if (!$booking) {
+        if (! $booking) {
             return response()->json([
                 'success' => false,
                 'message' => 'Booking not found or not completed',
@@ -381,11 +385,11 @@ class DoctorController extends Controller
         $query = Doctor::where('id', $id);
         if ($clinicId) {
             $query->where('clinic_id', $clinicId);
-        } elseif ($isScopedStaff && !isSuperAdmin()) {
+        } elseif ($isScopedStaff && ! isSuperAdmin()) {
             $query->whereRaw('1 = 0');
         }
         $doctor = $query->first();
-        if (!$doctor || !$doctor->is_active) {
+        if (! $doctor || ! $doctor->is_active) {
             return response()->json([
                 'success' => false,
                 'message' => 'Doctor not found',

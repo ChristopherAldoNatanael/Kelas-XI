@@ -23,16 +23,15 @@ class PaymentSetupReminderMail extends Mailable
         public ?string $recipientName = null,
         public int $bookingCount = 0,
         public string $setupUrl = '',
-    ) {
-    }
+    ) {}
 
     public function build()
     {
         $name = trim((string) $this->recipientName);
-        $greeting = $name !== '' ? 'Halo ' . $name . ',' : 'Halo,';
+        $greeting = $name !== '' ? 'Halo '.$name.',' : 'Halo,';
 
         $mailable = $this
-            ->subject('PetHeal: aktifkan pembayaran online di ' . $this->clinicName)
+            ->subject('PetHeal: aktifkan pembayaran online di '.$this->clinicName)
             ->view('emails.payment-setup-reminder')
             ->text('emails.payment-setup-reminder-text')
             ->with(['greeting' => $greeting]);

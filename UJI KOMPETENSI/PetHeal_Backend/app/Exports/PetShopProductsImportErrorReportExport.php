@@ -10,11 +10,9 @@ use Maatwebsite\Excel\Concerns\WithHeadings;
  * Laporan baris import produk yang gagal, supaya admin memperbaiki baris
  * yang disebutkan alih-alih menebak.
  */
-class PetShopProductsImportErrorReportExport implements FromArray, WithHeadings, ShouldAutoSize
+class PetShopProductsImportErrorReportExport implements FromArray, ShouldAutoSize, WithHeadings
 {
-    public function __construct(private readonly array $rows)
-    {
-    }
+    public function __construct(private readonly array $rows) {}
 
     public function headings(): array
     {

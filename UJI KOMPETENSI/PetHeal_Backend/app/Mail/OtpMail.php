@@ -40,8 +40,7 @@ class OtpMail extends Mailable
         public int $ttlMinutes,
         public ?string $clinicName = null,
         public ?string $recipientName = null,
-    ) {
-    }
+    ) {}
 
     public function build()
     {
@@ -105,7 +104,7 @@ class OtpMail extends Mailable
         $isDoctor = $this->purpose === OtpService::PURPOSE_DOCTOR_PASSWORD;
         $clinic = $this->clinicName ?: 'PetHeal';
         $greeting = trim((string) $this->recipientName) !== ''
-            ? 'Halo ' . $this->recipientName . ','
+            ? 'Halo '.$this->recipientName.','
             : 'Halo,';
 
         if ($isDoctor) {

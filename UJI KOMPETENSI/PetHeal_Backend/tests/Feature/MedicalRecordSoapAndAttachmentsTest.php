@@ -42,25 +42,25 @@ class MedicalRecordSoapAndAttachmentsTest extends TestCase
         $suffix = Str::lower(Str::random(6));
 
         $clinic = Clinic::create([
-            'name' => 'SOAP Clinic ' . $suffix,
-            'slug' => 'soap-' . $suffix,
+            'name' => 'SOAP Clinic '.$suffix,
+            'slug' => 'soap-'.$suffix,
             'address' => 'Jl. SOAP',
             'is_active' => true,
         ]);
 
         $owner = User::create([
-            'name' => 'soapowner', 'email' => 'soapowner' . $suffix . '@soap.test',
-            'password' => Hash::make('password123'), 'role' => 'user',
+            'name' => 'soapowner', 'email' => 'soapowner'.$suffix.'@soap.test',
+            'password' => Hash::make('UjiKuat2026'), 'role' => 'user',
         ]);
 
         $doctor = Doctor::create([
-            'name' => 'Dr SOAP ' . $suffix, 'specialization' => 'Umum',
+            'name' => 'Dr SOAP '.$suffix, 'specialization' => 'Umum',
             'is_active' => true, 'clinic_id' => $clinic->id,
             'available_days' => ['monday'], 'start_time' => '08:00:00', 'end_time' => '17:00:00',
         ]);
 
         $service = Service::create([
-            'name' => 'Layanan SOAP ' . $suffix, 'price' => 100000,
+            'name' => 'Layanan SOAP '.$suffix, 'price' => 100000,
             'is_active' => true, 'clinic_id' => $clinic->id,
         ]);
 
@@ -110,7 +110,8 @@ class MedicalRecordSoapAndAttachmentsTest extends TestCase
         $this->assertSame('Gastroenteritis', $fresh->diagnosis);
     }
 
-    public function test_pdf_attachment_is_stored_and_deleted_with_its_file(): void    {
+    public function test_pdf_attachment_is_stored_and_deleted_with_its_file(): void
+    {
         $service = app(MedicalRecordAttachmentService::class);
 
         $saved = $service->storeOne(
@@ -156,7 +157,7 @@ class MedicalRecordSoapAndAttachmentsTest extends TestCase
         Storage::disk('local')->assertExists($saved->path);
 
         // Bersihkan supaya tidak meninggalkan file di storage nyata.
-        @unlink(storage_path('app/public/' . $saved->path));
+        @unlink(storage_path('app/public/'.$saved->path));
     }
 
     public function test_payment_status_never_hides_clinical_content(): void

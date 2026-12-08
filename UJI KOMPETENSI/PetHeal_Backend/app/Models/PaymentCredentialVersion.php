@@ -18,8 +18,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class PaymentCredentialVersion extends Model
 {
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_VALID = 'valid';
+
     public const STATUS_INVALID = 'invalid';
+
     public const STATUS_RETIRED = 'retired';
 
     public const STATUSES = [
@@ -93,6 +96,6 @@ class PaymentCredentialVersion extends Model
 
         return strlen($value) <= 6
             ? $value
-            : substr($value, 0, 3) . str_repeat('•', max(2, strlen($value) - 6)) . substr($value, -3);
+            : substr($value, 0, 3).str_repeat('•', max(2, strlen($value) - 6)).substr($value, -3);
     }
 }

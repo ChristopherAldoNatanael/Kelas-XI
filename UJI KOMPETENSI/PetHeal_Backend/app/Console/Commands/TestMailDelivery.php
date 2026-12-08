@@ -9,6 +9,7 @@ use App\Services\OtpService;
 use App\Support\VerificationMailer;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 /**
  * Cek cepat "apakah email dari server ini benar-benar keluar?".
@@ -33,7 +34,7 @@ class TestMailDelivery extends Command
     {
         $email = trim((string) $this->argument('email'));
 
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $this->error("Alamat email tidak valid: {$email}");
 
             return self::FAILURE;
@@ -41,7 +42,7 @@ class TestMailDelivery extends Command
 
         $template = (string) $this->option('template');
 
-        if (!in_array($template, ['check', 'otp', 'doctor'], true)) {
+        if (! in_array($template, ['check', 'otp', 'doctor'], true)) {
             $this->error("Template tidak dikenal: {$template}. Pilih check, otp, atau doctor.");
 
             return self::FAILURE;
@@ -51,25 +52,25 @@ class TestMailDelivery extends Command
         $fromAddress = (string) config('mail.from.address');
 
         $this->line('Konfigurasi aktif:');
-        $this->line('  mailer      : ' . $mailer);
+        $this->line('  mailer      : '.$mailer);
 
         if ($mailer === 'smtp') {
-            $this->line('  host        : ' . config('mail.mailers.smtp.host') . ':' . config('mail.mailers.smtp.port'));
-            $this->line('  scheme      : ' . (config('mail.mailers.smtp.scheme') ?: '(kosong = STARTTLS otomatis di port 587)'));
-            $this->line('  username    : ' . $this->maskEmail((string) config('mail.mailers.smtp.username')));
-            $this->line('  password    : ' . (config('mail.mailers.smtp.password') ? 'terisi' : 'KOSONG'));
+            $this->line('  host        : '.config('mail.mailers.smtp.host').':'.config('mail.mailers.smtp.port'));
+            $this->line('  scheme      : '.(config('mail.mailers.smtp.scheme') ?: '(kosong = STARTTLS otomatis di port 587)'));
+            $this->line('  username    : '.$this->maskEmail((string) config('mail.mailers.smtp.username')));
+            $this->line('  password    : '.(config('mail.mailers.smtp.password') ? 'terisi' : 'KOSONG'));
         }
 
-        $this->line('  pengirim    : ' . $fromAddress);
-        $this->line('  APP_URL     : ' . config('app.url'));
-        $this->line('  jalur verifikasi (OTP & tautan aktivasi): ' . $this->describeVerificationMailer());
+        $this->line('  pengirim    : '.$fromAddress);
+        $this->line('  APP_URL     : '.config('app.url'));
+        $this->line('  jalur verifikasi (OTP & tautan aktivasi): '.$this->describeVerificationMailer());
 
         $verificationSender = (string) config('mail.verification.from.address');
 
         if ($this->isFreeMailDomain($verificationSender)) {
-            $this->line('  catatan     : pengirim ' . $verificationSender
-                . ' memakai domain gratis, jadi hanya bisa diverifikasi sebagai sender (tanpa DKIM domain).'
-                . ' Untuk deliverability terbaik, pakai domain sendiri.');
+            $this->line('  catatan     : pengirim '.$verificationSender
+                .' memakai domain gratis, jadi hanya bisa diverifikasi sebagai sender (tanpa DKIM domain).'
+                .' Untuk deliverability terbaik, pakai domain sendiri.');
         }
         $this->newLine();
 
@@ -91,13 +92,13 @@ class TestMailDelivery extends Command
                 'doctor' => new DoctorInviteMail(
                     // Tautan contoh: token acak yang tidak ada di database,
                     // jadi halaman aktivasi akan menjawab "tautan tidak berlaku".
-                    route('doctor.activate.token', ['token' => \Illuminate\Support\Str::random(64)]),
+                    route('doctor.activate.token', ['token' => Str::random(64)]),
                     'Klinik Contoh PetHeal',
                     null,
                     60,
                 ),
                 default => new MailDeliveryCheck(
-                    now()->timezone(config('app.timezone'))->translatedFormat('d F Y, H:i') . ' WIB',
+                    now()->timezone(config('app.timezone'))->translatedFormat('d F Y, H:i').' WIB',
                     $mailer,
                     $fromAddress,
                 ),
@@ -111,16 +112,16 @@ class TestMailDelivery extends Command
             // Template "check" tetap memakai MAIL_MAILER sebagai pembanding.
             if ($template === 'check') {
                 Mail::to($email)->send($mailable);
-            } elseif (!VerificationMailer::send($email, $mailable, ['tujuan' => 'uji_' . $template])) {
+            } elseif (! VerificationMailer::send($email, $mailable, ['tujuan' => 'uji_'.$template])) {
                 throw new \RuntimeException(
-                    'Jalur ' . VerificationMailer::name() . ' menolak pengiriman: '
-                    . (VerificationMailer::lastError() ?? 'tanpa pesan dari penyedia')
+                    'Jalur '.VerificationMailer::name().' menolak pengiriman: '
+                    .(VerificationMailer::lastError() ?? 'tanpa pesan dari penyedia')
                 );
             }
 
-            $this->line('Template diuji: ' . $template);
-            $this->line('Jalur kirim  : ' . ($template === 'check' ? (string) config('mail.default') : VerificationMailer::name()));
-            $this->line('Subjek        : ' . ($subjectOverride !== '' ? $subjectOverride : '(bawaan template)'));
+            $this->line('Template diuji: '.$template);
+            $this->line('Jalur kirim  : '.($template === 'check' ? (string) config('mail.default') : VerificationMailer::name()));
+            $this->line('Subjek        : '.($subjectOverride !== '' ? $subjectOverride : '(bawaan template)'));
         } catch (\Throwable $e) {
             $this->error('GAGAL: server email menolak pengiriman.');
             $this->line($e->getMessage());
@@ -173,8 +174,8 @@ class TestMailDelivery extends Command
             return 'brevo-api (REST API, BREVO_API_KEY terisi)';
         }
 
-        if (!VerificationMailer::smtpConfigured()) {
-            return VerificationMailer::name() . ' (Brevo belum diisi: BREVO_API_KEY dan BREVO_SMTP_USERNAME/PASSWORD kosong)';
+        if (! VerificationMailer::smtpConfigured()) {
+            return VerificationMailer::name().' (Brevo belum diisi: BREVO_API_KEY dan BREVO_SMTP_USERNAME/PASSWORD kosong)';
         }
 
         $host = config('mail.mailers.brevo.host');
@@ -192,6 +193,6 @@ class TestMailDelivery extends Command
 
         [$local, $domain] = array_pad(explode('@', $email, 2), 2, '');
 
-        return substr($local, 0, 1) . '***@' . ($domain !== '' ? $domain : '(tanpa domain)');
+        return substr($local, 0, 1).'***@'.($domain !== '' ? $domain : '(tanpa domain)');
     }
 }

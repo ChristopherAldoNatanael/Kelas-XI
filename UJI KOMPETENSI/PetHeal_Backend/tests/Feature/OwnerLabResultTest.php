@@ -28,24 +28,24 @@ class OwnerLabResultTest extends TestCase
         $suffix = strtolower(Str::random(6));
         $owner = User::create([
             'name' => 'Pemilik Lab',
-            'email' => 'lab-' . $suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'lab-'.$suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
         $other = User::create([
             'name' => 'Pemilik Lain',
-            'email' => 'lab-other-' . $suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'lab-other-'.$suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
         $clinic = Clinic::create([
-            'name' => 'Klinik Lab ' . $suffix,
-            'slug' => 'klinik-lab-' . $suffix,
+            'name' => 'Klinik Lab '.$suffix,
+            'slug' => 'klinik-lab-'.$suffix,
             'address' => 'Jl. Lab',
             'is_active' => true,
         ]);
         $doctor = Doctor::create([
-            'name' => 'Dr Lab ' . $suffix,
+            'name' => 'Dr Lab '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $clinic->id,
@@ -140,7 +140,7 @@ class OwnerLabResultTest extends TestCase
         $token = $owner->createToken('lab-owner')->plainTextToken;
 
         $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
         ])->getJson('/api/lab-results');
 

@@ -13,8 +13,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class LabOrderItem extends Model
 {
     public const STATUS_ORDERED = 'ordered';
+
     public const STATUS_COLLECTED = 'collected';
+
     public const STATUS_RESULTED = 'resulted';
+
     public const STATUS_CANCELLED = 'cancelled';
 
     public const STATUSES = [

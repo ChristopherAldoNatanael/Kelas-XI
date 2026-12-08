@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class PaymentRoutingLog extends Model
 {
     public const OUTCOME_RESOLVED = 'resolved';
+
     public const OUTCOME_REJECTED = 'rejected';
 
     protected $fillable = [

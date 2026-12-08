@@ -19,6 +19,7 @@ class P48ClinicalWorkspaceUiTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $admin;
 
     protected function setUp(): void
@@ -28,16 +29,16 @@ class P48ClinicalWorkspaceUiTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'P48 ' . $suffix,
-            'slug' => 'p48-' . $suffix,
+            'name' => 'P48 '.$suffix,
+            'slug' => 'p48-'.$suffix,
             'address' => 'Jl. P48',
             'is_active' => true,
         ]);
 
         $this->admin = User::create([
             'name' => 'Admin P48',
-            'email' => 'admin' . $suffix . '@p48.test',
-            'password' => Hash::make('password123'),
+            'email' => 'admin'.$suffix.'@p48.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinic->id,
         ]);

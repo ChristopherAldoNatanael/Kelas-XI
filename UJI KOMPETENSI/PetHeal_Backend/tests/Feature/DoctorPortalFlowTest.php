@@ -3,9 +3,13 @@
 namespace Tests\Feature;
 
 use App\Models\Booking;
+use App\Models\ChatConversation;
+use App\Models\ChatMessage;
 use App\Models\Clinic;
 use App\Models\Doctor;
 use App\Models\DoctorScheduleException;
+use App\Models\MedicalRecord;
+use App\Models\Notification;
 use App\Models\Pet;
 use App\Models\Service;
 use App\Models\User;
@@ -31,12 +35,19 @@ class DoctorPortalFlowTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private Clinic $clinic;
+
     private User $doctorUser;
+
     private Doctor $doctor;
+
     private User $owner;
+
     private Pet $pet;
+
     private Service $service;
+
     private Booking $booking;
 
     protected function setUp(): void
@@ -47,16 +58,16 @@ class DoctorPortalFlowTest extends TestCase
         $this->suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'Flow ' . $this->suffix,
-            'slug' => 'flow-' . $this->suffix,
+            'name' => 'Flow '.$this->suffix,
+            'slug' => 'flow-'.$this->suffix,
             'address' => 'Jl. Flow',
             'is_active' => true,
         ]);
 
         $this->doctorUser = User::create([
-            'name' => 'dr. Flow ' . $this->suffix,
-            'email' => 'drflow' . $this->suffix . '@flow.test',
-            'password' => Hash::make('password123'),
+            'name' => 'dr. Flow '.$this->suffix,
+            'email' => 'drflow'.$this->suffix.'@flow.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);
@@ -64,7 +75,7 @@ class DoctorPortalFlowTest extends TestCase
         $this->doctor = Doctor::create([
             'user_id' => $this->doctorUser->id,
             'clinic_id' => $this->clinic->id,
-            'name' => 'dr. Flow ' . $this->suffix,
+            'name' => 'dr. Flow '.$this->suffix,
             'specialization' => 'Umum',
             'email' => $this->doctorUser->email,
             'is_active' => true,
@@ -74,22 +85,22 @@ class DoctorPortalFlowTest extends TestCase
         ]);
 
         $this->owner = User::create([
-            'name' => 'Owner Flow ' . $this->suffix,
-            'email' => 'ownerflow' . $this->suffix . '@flow.test',
-            'password' => Hash::make('password123'),
+            'name' => 'Owner Flow '.$this->suffix,
+            'email' => 'ownerflow'.$this->suffix.'@flow.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->pet = Pet::create([
             'user_id' => $this->owner->id,
-            'name' => 'Mochi ' . $this->suffix,
+            'name' => 'Mochi '.$this->suffix,
             'species' => 'Cat',
             'gender' => 'male',
         ]);
 
         $this->service = Service::create([
-            'name' => 'Konsultasi ' . $this->suffix,
+            'name' => 'Konsultasi '.$this->suffix,
             'price' => 100000,
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -124,7 +135,7 @@ class DoctorPortalFlowTest extends TestCase
 
     public function test_complete_requires_payment_confirmation_even_with_record(): void
     {
-        \App\Models\MedicalRecord::create([
+        MedicalRecord::create([
             'booking_id' => $this->booking->id,
             'pet_id' => $this->pet->id,
             'doctor_id' => $this->doctor->id,
@@ -173,7 +184,7 @@ class DoctorPortalFlowTest extends TestCase
 
         $this->post(route('doctor.login.post'), [
             'email' => $this->doctorUser->email,
-            'password' => 'password123',
+            'password' => 'UjiKuat2026',
         ])->assertSessionHasErrors('email');
 
         $this->assertGuest();
@@ -215,7 +226,7 @@ class DoctorPortalFlowTest extends TestCase
 
     public function test_doctor_pages_render_with_new_actions(): void
     {
-        $record = \App\Models\MedicalRecord::create([
+        $record = MedicalRecord::create([
             'booking_id' => $this->booking->id,
             'pet_id' => $this->pet->id,
             'doctor_id' => $this->doctor->id,
@@ -275,7 +286,7 @@ class DoctorPortalFlowTest extends TestCase
         $this->assertGreaterThanOrEqual(1, $feed['unread']);
         $urls = array_column($feed['items'], 'url');
         $this->assertTrue(
-            collect($urls)->contains(fn ($url) => is_string($url) && str_contains($url, '/doctor/bookings/' . $this->booking->id)),
+            collect($urls)->contains(fn ($url) => is_string($url) && str_contains($url, '/doctor/bookings/'.$this->booking->id)),
             'Tautan notifikasi dokter harus menuju detail booking.'
         );
     }
@@ -305,7 +316,7 @@ class DoctorPortalFlowTest extends TestCase
 
     public function test_doctor_can_request_void_and_admin_approval_completes_it(): void
     {
-        $record = \App\Models\MedicalRecord::create([
+        $record = MedicalRecord::create([
             'booking_id' => $this->booking->id,
             'pet_id' => $this->pet->id,
             'doctor_id' => $this->doctor->id,
@@ -331,8 +342,8 @@ class DoctorPortalFlowTest extends TestCase
 
         $admin = User::create([
             'name' => 'Admin Flow',
-            'email' => 'adminflow' . $this->suffix . '@flow.test',
-            'password' => Hash::make('password123'),
+            'email' => 'adminflow'.$this->suffix.'@flow.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinic->id,
         ]);
@@ -353,21 +364,21 @@ class DoctorPortalFlowTest extends TestCase
         $response = $this->actingAs($this->doctorUser)
             ->post(route('doctor.bookings.chat', $this->booking->id));
 
-        $conversation = \App\Models\ChatConversation::where('booking_id', $this->booking->id)->firstOrFail();
+        $conversation = ChatConversation::where('booking_id', $this->booking->id)->firstOrFail();
         $response->assertRedirect(route('doctor.chats.show', $conversation->id));
 
-        $before = \App\Models\Notification::where('user_id', $this->doctorUser->id)->count();
+        $before = Notification::where('user_id', $this->doctorUser->id)->count();
 
-        \App\Models\ChatMessage::create([
+        ChatMessage::create([
             'conversation_id' => $conversation->id,
             'sender_id' => $this->owner->id,
-            'sender_role' => \App\Models\ChatMessage::ROLE_OWNER,
+            'sender_role' => ChatMessage::ROLE_OWNER,
             'body' => 'Dokter, kucing saya masih muntah.',
         ]);
 
         $this->assertGreaterThan(
             $before,
-            \App\Models\Notification::where('user_id', $this->doctorUser->id)->count()
+            Notification::where('user_id', $this->doctorUser->id)->count()
         );
     }
 }

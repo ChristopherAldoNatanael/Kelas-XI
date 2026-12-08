@@ -25,16 +25,16 @@ class AdminBootDataTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $clinic = Clinic::create([
-            'name' => 'Boot ' . $suffix,
-            'slug' => 'boot-' . $suffix,
+            'name' => 'Boot '.$suffix,
+            'slug' => 'boot-'.$suffix,
             'address' => 'Jl. Boot',
             'is_active' => true,
         ]);
 
         $admin = User::create([
-            'name' => 'bootadmin' . $suffix,
-            'email' => 'bootadmin' . $suffix . '@boot.test',
-            'password' => Hash::make('password123'),
+            'name' => 'bootadmin'.$suffix,
+            'email' => 'bootadmin'.$suffix.'@boot.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $clinic->id,
         ]);

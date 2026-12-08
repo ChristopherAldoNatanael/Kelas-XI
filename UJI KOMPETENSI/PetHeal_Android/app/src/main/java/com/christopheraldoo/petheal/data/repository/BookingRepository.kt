@@ -18,7 +18,8 @@ data class BookingPage(
 
 @Singleton
 class BookingRepository @Inject constructor(
-    private val apiService: ApiService
+    private val apiService: ApiService,
+    private val offlineCache: com.christopheraldoo.petheal.data.local.OfflineCache
 ) {
     companion object {
         private const val TAG = "BookingRepository"
@@ -211,16 +212,31 @@ class BookingRepository @Inject constructor(
             val response = apiService.getUpcomingBookings()
 
             if (response.isSuccessful && response.body()?.success == true) {
-                Result.Success(response.body()?.data ?: emptyList())
+                val bookings = response.body()?.data ?: emptyList()
+                offlineCache.save(
+                    com.christopheraldoo.petheal.data.local.OfflineCache.KEY_UPCOMING_BOOKINGS,
+                    bookings
+                )
+                Result.Success(bookings)
             } else {
                 val error = getErrorMessage(response.code(), response.body()?.message)
                 Log.e(TAG, "getUpcomingBookings failed: $error (HTTP ${response.code()})")
-                Result.Error(error)
+                cachedUpcoming() ?: Result.Error(error)
             }
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getUpcomingBookings exception", e)
-            Result.Error(userFriendlyExceptionMessage(e))
+            cachedUpcoming() ?: Result.Error(userFriendlyExceptionMessage(e))
         }
+    }
+
+    /** Booking terdekat terakhir yang berhasil dimuat (mode sinyal lemah). */
+    private fun cachedUpcoming(): Result<List<Booking>>? {
+        val cached = offlineCache.load<List<Booking>>(
+            com.christopheraldoo.petheal.data.local.OfflineCache.KEY_UPCOMING_BOOKINGS,
+            object : com.google.gson.reflect.TypeToken<List<Booking>>() {}.type
+        ) ?: return null
+
+        return Result.Success(cached.value, fromCache = true, cachedAt = cached.savedAt)
     }
 
     suspend fun getBooking(id: Int): Result<Booking> {

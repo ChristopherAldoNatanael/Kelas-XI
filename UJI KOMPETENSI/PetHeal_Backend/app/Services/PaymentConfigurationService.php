@@ -121,7 +121,7 @@ class PaymentConfigurationService
 
         $probe = $this->gateway->testCredentials(
             $this->previewAccount($version),
-            'PETHEAL-VERIFY-' . $account->clinic_id . '-' . $version->id . '-' . now()->timestamp
+            'PETHEAL-VERIFY-'.$account->clinic_id.'-'.$version->id.'-'.now()->timestamp
         );
 
         $version->forceFill([
@@ -139,7 +139,7 @@ class PaymentConfigurationService
             'updated_by' => $actor->id,
         ];
 
-        if (!$probe['valid']) {
+        if (! $probe['valid']) {
             $updates['status'] = ClinicPaymentAccount::STATUS_INVALID;
         } elseif ($account->status === ClinicPaymentAccount::STATUS_INVALID || $account->status === ClinicPaymentAccount::STATUS_NOT_CONFIGURED) {
             $updates['status'] = ClinicPaymentAccount::STATUS_PENDING_VERIFICATION;
@@ -152,7 +152,7 @@ class PaymentConfigurationService
             sprintf(
                 'Uji koneksi Midtrans %s klinik %s versi %d: %s.',
                 $version->environment,
-                $account->clinic?->name ?? ('#' . $account->clinic_id),
+                $account->clinic?->name ?? ('#'.$account->clinic_id),
                 $version->version,
                 $probe['valid'] ? 'valid' : 'gagal'
             ),
@@ -172,7 +172,7 @@ class PaymentConfigurationService
             throw new RuntimeException(__('payments.credential_not_testable'));
         }
 
-        if ($version->status !== PaymentCredentialVersion::STATUS_VALID || !$version->hasCredentials()) {
+        if ($version->status !== PaymentCredentialVersion::STATUS_VALID || ! $version->hasCredentials()) {
             throw new RuntimeException(__('payments.activation_requires_valid_test'));
         }
 
@@ -212,7 +212,7 @@ class PaymentConfigurationService
                 'payment_account.activated',
                 sprintf(
                     'Pembayaran online klinik %s diaktifkan (environment %s, merchant %s, versi %d).',
-                    $account->clinic?->name ?? ('#' . $account->clinic_id),
+                    $account->clinic?->name ?? ('#'.$account->clinic_id),
                     $version->environment,
                     $version->merchant_id,
                     $version->version
@@ -244,8 +244,8 @@ class PaymentConfigurationService
                 'payment_account.deactivated',
                 sprintf(
                     'Pembayaran online klinik %s dinonaktifkan%s.',
-                    $account->clinic?->name ?? ('#' . $account->clinic_id),
-                    $reason ? ' (' . $reason . ')' : ''
+                    $account->clinic?->name ?? ('#'.$account->clinic_id),
+                    $reason ? ' ('.$reason.')' : ''
                 ),
                 $account,
                 $actor
@@ -274,7 +274,7 @@ class PaymentConfigurationService
             'payment_account.production_approved',
             sprintf(
                 'Aktivasi production pembayaran klinik %s disetujui super admin.',
-                $account->clinic?->name ?? ('#' . $account->clinic_id)
+                $account->clinic?->name ?? ('#'.$account->clinic_id)
             ),
             $account,
             $actor
@@ -323,7 +323,7 @@ class PaymentConfigurationService
 
     private function assertEnvironment(string $environment): string
     {
-        if (!in_array($environment, ['sandbox', 'production'], true)) {
+        if (! in_array($environment, ['sandbox', 'production'], true)) {
             throw new RuntimeException(__('payments.invalid_environment'));
         }
 

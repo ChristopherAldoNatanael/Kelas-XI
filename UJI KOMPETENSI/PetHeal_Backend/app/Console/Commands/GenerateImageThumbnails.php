@@ -45,6 +45,7 @@ class GenerateImageThumbnails extends Command
                 foreach ($widths as $width) {
                     if ($dryRun) {
                         $this->line("would generate {$type}#{$row->id} {$width}px");
+
                         continue;
                     }
 

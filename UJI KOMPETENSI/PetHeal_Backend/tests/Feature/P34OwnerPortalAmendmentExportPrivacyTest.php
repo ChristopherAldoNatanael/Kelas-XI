@@ -28,11 +28,17 @@ class P34OwnerPortalAmendmentExportPrivacyTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $owner;
+
     private User $otherOwner;
+
     private User $doctorUser;
+
     private Doctor $doctor;
+
     private Pet $pet;
+
     private MedicalRecord $record;
 
     protected function setUp(): void
@@ -45,37 +51,37 @@ class P34OwnerPortalAmendmentExportPrivacyTest extends TestCase
         config()->set('medical_records.credential_gate_enabled', false);
 
         $this->clinic = Clinic::create([
-            'name' => 'P34 ' . $suffix,
-            'slug' => 'p34-' . $suffix,
+            'name' => 'P34 '.$suffix,
+            'slug' => 'p34-'.$suffix,
             'address' => 'Jl. P34',
             'is_active' => true,
         ]);
 
         $this->owner = User::create([
             'name' => 'Owner P34',
-            'email' => 'owner' . $suffix . '@p34.test',
-            'password' => Hash::make('password123'),
+            'email' => 'owner'.$suffix.'@p34.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
 
         $this->otherOwner = User::create([
             'name' => 'Owner Lain P34',
-            'email' => 'other' . $suffix . '@p34.test',
-            'password' => Hash::make('password123'),
+            'email' => 'other'.$suffix.'@p34.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
 
         $this->doctorUser = User::create([
             'name' => 'Dokter P34',
-            'email' => 'doctor' . $suffix . '@p34.test',
-            'password' => Hash::make('password123'),
+            'email' => 'doctor'.$suffix.'@p34.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->doctor = Doctor::create([
             'user_id' => $this->doctorUser->id,
-            'name' => 'Dr P34 ' . $suffix,
+            'name' => 'Dr P34 '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -138,7 +144,7 @@ class P34OwnerPortalAmendmentExportPrivacyTest extends TestCase
         ]);
 
         $response = $this->apiAs($this->owner)
-            ->getJson('/api/medical-records/' . $this->record->id . '/amendments')
+            ->getJson('/api/medical-records/'.$this->record->id.'/amendments')
             ->assertOk();
 
         $response->assertJsonPath('success', true)
@@ -157,14 +163,14 @@ class P34OwnerPortalAmendmentExportPrivacyTest extends TestCase
         $this->assertStringNotContainsString('RAHASIA_', $payload);
 
         $this->apiAs($this->otherOwner)
-            ->getJson('/api/medical-records/' . $this->record->id . '/amendments')
+            ->getJson('/api/medical-records/'.$this->record->id.'/amendments')
             ->assertNotFound();
     }
 
     public function test_owner_can_create_single_use_pdf_export_and_download_it_once(): void
     {
         $created = $this->apiAs($this->owner)
-            ->getJson('/api/medical-records/' . $this->record->id . '/export?format=pdf')
+            ->getJson('/api/medical-records/'.$this->record->id.'/export?format=pdf')
             ->assertCreated()
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.format', MedicalRecordExport::FORMAT_PDF)
@@ -183,14 +189,14 @@ class P34OwnerPortalAmendmentExportPrivacyTest extends TestCase
         $this->assertSame(64, strlen($export->content_hash));
 
         $download = $this->apiAs($this->owner)
-            ->get('/api/medical-record-exports/' . $token)
+            ->get('/api/medical-record-exports/'.$token)
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
 
         $this->assertStringStartsWith('%PDF', $download->streamedContent() ?: $download->getContent());
 
         $this->apiAs($this->owner)
-            ->getJson('/api/medical-record-exports/' . $token)
+            ->getJson('/api/medical-record-exports/'.$token)
             ->assertStatus(410)
             ->assertJsonPath('code', 'EXPORT_TOKEN_ALREADY_USED');
 
@@ -200,11 +206,11 @@ class P34OwnerPortalAmendmentExportPrivacyTest extends TestCase
     public function test_export_rejects_non_owner_draft_and_unsupported_format(): void
     {
         $this->apiAs($this->otherOwner)
-            ->getJson('/api/medical-records/' . $this->record->id . '/export')
+            ->getJson('/api/medical-records/'.$this->record->id.'/export')
             ->assertNotFound();
 
         $this->apiAs($this->owner)
-            ->getJson('/api/medical-records/' . $this->record->id . '/export?format=csv')
+            ->getJson('/api/medical-records/'.$this->record->id.'/export?format=csv')
             ->assertStatus(422)
             ->assertJsonPath('code', 'OWNER_EXPORT_FORMAT_UNSUPPORTED');
 
@@ -218,7 +224,7 @@ class P34OwnerPortalAmendmentExportPrivacyTest extends TestCase
         ]);
 
         $this->apiAs($this->owner)
-            ->getJson('/api/medical-records/' . $draft->id . '/export')
+            ->getJson('/api/medical-records/'.$draft->id.'/export')
             ->assertStatus(409)
             ->assertJsonPath('code', 'RECORD_NOT_FINAL');
     }
@@ -272,7 +278,7 @@ class P34OwnerPortalAmendmentExportPrivacyTest extends TestCase
         $token = $user->createToken('p34-test')->plainTextToken;
 
         return $this->withHeaders([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
         ]);
     }

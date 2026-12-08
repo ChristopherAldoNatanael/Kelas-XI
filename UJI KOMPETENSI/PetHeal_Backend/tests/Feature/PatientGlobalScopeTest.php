@@ -33,9 +33,13 @@ class PatientGlobalScopeTest extends TestCase
     use RefreshDatabase;
 
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $legacyPatient;
+
     private Doctor $doctorB;
+
     private Service $serviceB;
 
     protected function setUp(): void
@@ -45,23 +49,23 @@ class PatientGlobalScopeTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinicA = Clinic::create([
-            'name' => 'Global A ' . $suffix,
-            'slug' => 'global-a-' . $suffix,
+            'name' => 'Global A '.$suffix,
+            'slug' => 'global-a-'.$suffix,
             'address' => 'Jl. Global A No. 1',
             'is_active' => true,
         ]);
         $this->clinicB = Clinic::create([
-            'name' => 'Global B ' . $suffix,
-            'slug' => 'global-b-' . $suffix,
+            'name' => 'Global B '.$suffix,
+            'slug' => 'global-b-'.$suffix,
             'address' => 'Jl. Global B No. 2',
             'is_active' => true,
         ]);
 
         // Pasien LAMA: masih menyimpan clinic_id klinik A dari era satu-klinik.
         $this->legacyPatient = User::create([
-            'name' => 'Pasien Lama ' . $suffix,
-            'email' => 'lama-' . $suffix . '@patient-scope.test',
-            'password' => Hash::make('password123'),
+            'name' => 'Pasien Lama '.$suffix,
+            'email' => 'lama-'.$suffix.'@patient-scope.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => $this->clinicA->id,
         ]);
@@ -100,7 +104,7 @@ class PatientGlobalScopeTest extends TestCase
     private function headers(User $user): array
     {
         return [
-            'Authorization' => 'Bearer ' . $user->createToken('patient-scope')->plainTextToken,
+            'Authorization' => 'Bearer '.$user->createToken('patient-scope')->plainTextToken,
             'Accept' => 'application/json',
         ];
     }
@@ -122,7 +126,7 @@ class PatientGlobalScopeTest extends TestCase
     public function test_legacy_patient_can_open_another_clinic_doctor_detail(): void
     {
         $response = $this->withHeaders($this->headers($this->legacyPatient))
-            ->getJson('/api/doctors/' . $this->doctorB->id);
+            ->getJson('/api/doctors/'.$this->doctorB->id);
 
         $response->assertOk();
         $this->assertSame($this->clinicB->name, $response->json('data.clinic.name'));
@@ -145,7 +149,7 @@ class PatientGlobalScopeTest extends TestCase
     public function test_doctor_without_reviews_reports_null_average_rating(): void
     {
         $response = $this->withHeaders($this->headers($this->legacyPatient))
-            ->getJson('/api/doctors/' . $this->doctorB->id . '/reviews');
+            ->getJson('/api/doctors/'.$this->doctorB->id.'/reviews');
 
         $response->assertOk();
         $this->assertNull(
@@ -181,7 +185,7 @@ class PatientGlobalScopeTest extends TestCase
         ]);
 
         $response = $this->withHeaders($this->headers($this->legacyPatient))
-            ->postJson('/api/bookings/' . $booking->id . '/check-in');
+            ->postJson('/api/bookings/'.$booking->id.'/check-in');
 
         $response->assertOk();
         $this->assertSame(1, $response->json('queue_number'));
@@ -190,7 +194,7 @@ class PatientGlobalScopeTest extends TestCase
 
         // Idempoten: tekan dua kali tidak memberi nomor baru.
         $again = $this->withHeaders($this->headers($this->legacyPatient))
-            ->postJson('/api/bookings/' . $booking->id . '/check-in');
+            ->postJson('/api/bookings/'.$booking->id.'/check-in');
         $again->assertOk();
         $this->assertSame(1, $again->json('queue_number'));
 
@@ -210,8 +214,8 @@ class PatientGlobalScopeTest extends TestCase
     {
         $other = User::create([
             'name' => 'Pasien Lain',
-            'email' => 'lain-' . Str::random(6) . '@patient-scope.test',
-            'password' => Hash::make('password123'),
+            'email' => 'lain-'.Str::random(6).'@patient-scope.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => null,
         ]);
@@ -239,7 +243,7 @@ class PatientGlobalScopeTest extends TestCase
         ]);
 
         $this->withHeaders($this->headers($this->legacyPatient))
-            ->postJson('/api/bookings/' . $booking->id . '/check-in')
+            ->postJson('/api/bookings/'.$booking->id.'/check-in')
             ->assertNotFound();
     }
 }

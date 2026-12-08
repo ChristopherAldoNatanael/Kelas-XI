@@ -34,12 +34,19 @@ class P23TemplatesReferralsExportsInpatientTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $doctorUser;
+
     private User $adminUser;
+
     private Doctor $doctor;
+
     private Pet $pet;
+
     private MedicalRecord $record;
+
     private ClinicalEncounter $encounter;
+
     private Medicine $medicine;
 
     protected function setUp(): void
@@ -49,31 +56,31 @@ class P23TemplatesReferralsExportsInpatientTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'P23 ' . $suffix,
-            'slug' => 'p23-' . $suffix,
+            'name' => 'P23 '.$suffix,
+            'slug' => 'p23-'.$suffix,
             'address' => 'Jl. P23',
             'is_active' => true,
         ]);
 
         $this->doctorUser = User::create([
             'name' => 'Dokter P23',
-            'email' => 'doctor' . $suffix . '@p23.test',
-            'password' => Hash::make('password123'),
+            'email' => 'doctor'.$suffix.'@p23.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->adminUser = User::create([
             'name' => 'Admin P23',
-            'email' => 'admin' . $suffix . '@p23.test',
-            'password' => Hash::make('password123'),
+            'email' => 'admin'.$suffix.'@p23.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->doctor = Doctor::create([
             'user_id' => $this->doctorUser->id,
-            'name' => 'Dr P23 ' . $suffix,
+            'name' => 'Dr P23 '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -84,8 +91,8 @@ class P23TemplatesReferralsExportsInpatientTest extends TestCase
 
         $owner = User::create([
             'name' => 'Owner P23',
-            'email' => 'owner' . $suffix . '@p23.test',
-            'password' => Hash::make('password123'),
+            'email' => 'owner'.$suffix.'@p23.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
 
@@ -118,11 +125,11 @@ class P23TemplatesReferralsExportsInpatientTest extends TestCase
 
         $this->medicine = Medicine::create([
             'clinic_id' => $this->clinic->id,
-            'name' => 'Metronidazole P23 ' . $suffix,
+            'name' => 'Metronidazole P23 '.$suffix,
             'unit' => 'tablet',
             'price' => 3000,
             'registration_status' => Medicine::REGISTRATION_REGISTERED,
-            'registration_number' => 'REG-P23-' . strtoupper($suffix),
+            'registration_number' => 'REG-P23-'.strtoupper($suffix),
             'registration_expires_at' => now()->addYear()->toDateString(),
         ]);
 
@@ -185,7 +192,7 @@ class P23TemplatesReferralsExportsInpatientTest extends TestCase
 
         $this->assertSame($this->clinic->id, $referral->clinic_id);
         $this->assertSame(Referral::STATUS_SENT, $referral->status);
-        $this->assertStringStartsWith('RJ-' . $this->clinic->id . '-', $referral->referral_number);
+        $this->assertStringStartsWith('RJ-'.$this->clinic->id.'-', $referral->referral_number);
         $this->assertSame(64, strlen($referral->document_hash));
         $this->assertNull($referral->verified_at);
 

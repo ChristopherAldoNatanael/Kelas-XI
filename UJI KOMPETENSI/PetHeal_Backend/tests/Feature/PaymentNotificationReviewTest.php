@@ -35,10 +35,15 @@ class PaymentNotificationReviewTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $superAdmin;
+
     private User $adminA;
+
     private User $patient;
 
     protected function setUp(): void
@@ -48,39 +53,39 @@ class PaymentNotificationReviewTest extends TestCase
         $this->suffix = Str::lower(Str::random(6));
 
         $this->clinicA = Clinic::create([
-            'name' => 'Notif A ' . $this->suffix,
-            'slug' => 'notif-a-' . $this->suffix,
+            'name' => 'Notif A '.$this->suffix,
+            'slug' => 'notif-a-'.$this->suffix,
             'address' => 'Jl. Notif A',
             'is_active' => true,
         ]);
 
         $this->clinicB = Clinic::create([
-            'name' => 'Notif B ' . $this->suffix,
-            'slug' => 'notif-b-' . $this->suffix,
+            'name' => 'Notif B '.$this->suffix,
+            'slug' => 'notif-b-'.$this->suffix,
             'address' => 'Jl. Notif B',
             'is_active' => true,
         ]);
 
         $this->superAdmin = User::create([
-            'name' => 'notifsuper' . $this->suffix,
-            'email' => 'notifsuper' . $this->suffix . '@notif.test',
-            'password' => Hash::make('password123'),
+            'name' => 'notifsuper'.$this->suffix,
+            'email' => 'notifsuper'.$this->suffix.'@notif.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'super_admin',
             'clinic_id' => null,
         ]);
 
         $this->adminA = User::create([
-            'name' => 'notifadmin' . $this->suffix,
-            'email' => 'notifadmin' . $this->suffix . '@notif.test',
-            'password' => Hash::make('password123'),
+            'name' => 'notifadmin'.$this->suffix,
+            'email' => 'notifadmin'.$this->suffix.'@notif.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinicA->id,
         ]);
 
         $this->patient = User::create([
-            'name' => 'notifpatient' . $this->suffix,
-            'email' => 'notifpatient' . $this->suffix . '@notif.test',
-            'password' => Hash::make('password123'),
+            'name' => 'notifpatient'.$this->suffix,
+            'email' => 'notifpatient'.$this->suffix.'@notif.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => null,
         ]);
@@ -88,7 +93,7 @@ class PaymentNotificationReviewTest extends TestCase
 
     public function test_webhook_with_unknown_order_is_retained_and_reviewable(): void
     {
-        $orderId = 'UNKNOWN-' . $this->suffix;
+        $orderId = 'UNKNOWN-'.$this->suffix;
 
         $this->postJson('/api/midtrans/webhook', [
             'order_id' => $orderId,
@@ -112,7 +117,7 @@ class PaymentNotificationReviewTest extends TestCase
             ->assertSee($orderId);
 
         $this->actingAs($this->superAdmin)
-            ->post('/admin/payment-settings/notifications/' . $notification->id . '/review', [
+            ->post('/admin/payment-settings/notifications/'.$notification->id.'/review', [
                 'note' => 'Dikonfirmasi bukan transaksi kita',
             ])
             ->assertRedirect();
@@ -137,7 +142,7 @@ class PaymentNotificationReviewTest extends TestCase
 
     public function test_clinic_admin_cannot_review_another_clinics_notification(): void
     {
-        $payment = $this->makePayment($this->clinicB, 'SHOP-' . $this->suffix . '-1');
+        $payment = $this->makePayment($this->clinicB, 'SHOP-'.$this->suffix.'-1');
 
         $notification = PaymentNotification::create([
             'payment_id' => $payment->id,
@@ -152,7 +157,7 @@ class PaymentNotificationReviewTest extends TestCase
         ]);
 
         $this->actingAs($this->adminA)
-            ->post('/admin/payment-settings/notifications/' . $notification->id . '/review')
+            ->post('/admin/payment-settings/notifications/'.$notification->id.'/review')
             ->assertNotFound();
 
         $this->assertFalse($notification->fresh()->processed);
@@ -162,7 +167,7 @@ class PaymentNotificationReviewTest extends TestCase
     private function makePayment(Clinic $clinic, string $orderId): Payment
     {
         $doctor = Doctor::create([
-            'name' => 'Dr Notif ' . $this->suffix,
+            'name' => 'Dr Notif '.$this->suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $clinic->id,
@@ -172,7 +177,7 @@ class PaymentNotificationReviewTest extends TestCase
         ]);
 
         $service = Service::create([
-            'name' => 'Layanan Notif ' . $this->suffix,
+            'name' => 'Layanan Notif '.$this->suffix,
             'price' => 10000,
             'is_active' => true,
             'clinic_id' => $clinic->id,
@@ -210,7 +215,7 @@ class PaymentNotificationReviewTest extends TestCase
             'payable_type' => Booking::class,
             'payable_id' => $booking->id,
             'provider_order_id' => $orderId,
-            'merchant_id' => 'MERCHANT-' . $this->suffix,
+            'merchant_id' => 'MERCHANT-'.$this->suffix,
             'environment' => 'sandbox',
             'gross_amount' => 10000,
             'currency' => 'IDR',

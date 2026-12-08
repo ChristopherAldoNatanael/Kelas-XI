@@ -6,13 +6,14 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Clinic;
 use App\Models\User;
-use Illuminate\Http\Request;
-use Illuminate\Support\Str;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 use App\Services\ClinicDeletionService;
+use App\Services\ClinicReadinessService;
 use App\Services\ImageService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class ClinicController extends Controller
 {
@@ -157,10 +158,10 @@ class ClinicController extends Controller
         $data['is_published'] = false;
 
         if ($request->hasFile('logo')) {
-            $fileName = time() . '_' . uniqid() . '.jpg';
+            $fileName = time().'_'.uniqid().'.jpg';
             $data['logo_path'] = ImageService::process(
                 $request->file('logo'),
-                'clinics/' . $fileName,
+                'clinics/'.$fileName,
                 400,
                 85
             );
@@ -172,11 +173,11 @@ class ClinicController extends Controller
         // PHASE 5 (SA-04): random initial password instead of predictable
         // 'admin123' (slug is public), and guard the email collision that
         // previously ended in a 500 on users.email unique.
-        $defaultEmail = 'admin@' . $clinic->slug . '.com';
-        if (!User::where('email', $defaultEmail)->exists()) {
+        $defaultEmail = 'admin@'.$clinic->slug.'.com';
+        if (! User::where('email', $defaultEmail)->exists()) {
             $defaultPassword = Str::random(12);
             User::forceCreate([
-                'name' => 'Admin ' . $clinic->name,
+                'name' => 'Admin '.$clinic->name,
                 'email' => $defaultEmail,
                 'password' => Hash::make($defaultPassword),
                 'role' => 'clinic_admin',
@@ -207,7 +208,7 @@ class ClinicController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'slug' => 'required|string|max:255|unique:clinics,slug,' . $clinic->id . '|regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+            'slug' => 'required|string|max:255|unique:clinics,slug,'.$clinic->id.'|regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
             'address' => 'required|string',
             'phone' => 'nullable|string|max:50',
             'email' => 'nullable|email|max:255',
@@ -229,13 +230,13 @@ class ClinicController extends Controller
 
         if ($request->hasFile('logo')) {
             // Delete old logo if exists
-            if ($clinic->logo_path && !filter_var($clinic->logo_path, FILTER_VALIDATE_URL)) {
+            if ($clinic->logo_path && ! filter_var($clinic->logo_path, FILTER_VALIDATE_URL)) {
                 Storage::disk('public')->delete($clinic->logo_path);
             }
-            $fileName = time() . '_' . uniqid() . '.jpg';
+            $fileName = time().'_'.uniqid().'.jpg';
             $data['logo_path'] = ImageService::process(
                 $request->file('logo'),
-                'clinics/' . $fileName,
+                'clinics/'.$fileName,
                 400,
                 85
             );
@@ -293,8 +294,9 @@ class ClinicController extends Controller
 
     public function toggleActive(Clinic $clinic)
     {
-        $clinic->update(['is_active' => !$clinic->is_active]);
+        $clinic->update(['is_active' => ! $clinic->is_active]);
         $status = $clinic->is_active ? __('clinics.activated') : __('clinics.deactivated');
+
         return redirect()->back()->with('success', __('clinics.toggle_success', ['name' => $clinic->name, 'status' => $status]));
     }
 
@@ -313,7 +315,7 @@ class ClinicController extends Controller
         if ($user->role === 'super_admin') {
             $clinic = currentClinic();
 
-            if (!$clinic) {
+            if (! $clinic) {
                 return redirect()->route('admin.clinics.index')
                     ->with('warning', __('clinics.select_clinic_first'));
             }
@@ -348,13 +350,13 @@ class ClinicController extends Controller
 
         if ($request->hasFile('logo')) {
             // Delete old logo if exists
-            if ($clinic->logo_path && !filter_var($clinic->logo_path, FILTER_VALIDATE_URL)) {
+            if ($clinic->logo_path && ! filter_var($clinic->logo_path, FILTER_VALIDATE_URL)) {
                 Storage::disk('public')->delete($clinic->logo_path);
             }
-            $fileName = time() . '_' . uniqid() . '.jpg';
+            $fileName = time().'_'.uniqid().'.jpg';
             $data['logo_path'] = ImageService::process(
                 $request->file('logo'),
-                'clinics/' . $fileName,
+                'clinics/'.$fileName,
                 400,
                 85
             );
@@ -364,7 +366,7 @@ class ClinicController extends Controller
 
         // Panel kesiapan di dashboard memakai cache 2 menit; perubahan profil
         // harus langsung terlihat di checklist (P2-5).
-        \App\Services\ClinicReadinessService::forget($clinic->id);
+        ClinicReadinessService::forget($clinic->id);
 
         // Jejak perubahan profil klinik (jam buka, izin, lokasi) untuk pemilik
         // dan audit (audit R-2).
@@ -396,7 +398,7 @@ class ClinicController extends Controller
             ? currentClinic()
             : Clinic::findOrFail(requireTenantClinicId($user));
 
-        if (!$clinic) {
+        if (! $clinic) {
             return back()->with('warning', __('clinics.select_clinic_first'));
         }
 
@@ -405,12 +407,12 @@ class ClinicController extends Controller
                 'is_published' => false,
             ]);
 
-            \App\Models\AuditLog::log(
+            AuditLog::log(
                 'clinic.unpublished',
                 "Klinik {$clinic->name} disembunyikan dari katalog publik.",
                 $clinic
             );
-            \App\Services\ClinicReadinessService::forget($clinic->id);
+            ClinicReadinessService::forget($clinic->id);
 
             return back()->with('success', 'Klinik disembunyikan dari aplikasi. Booking yang sudah ada tetap berjalan.');
         }
@@ -427,12 +429,12 @@ class ClinicController extends Controller
             $missing[] = 'minimal satu layanan aktif';
         }
 
-        if (!filled($clinic->opening_time) || !filled($clinic->closing_time)) {
+        if (! filled($clinic->opening_time) || ! filled($clinic->closing_time)) {
             $missing[] = 'jam buka dan jam tutup';
         }
 
         if ($missing !== []) {
-            return back()->with('error', 'Klinik belum bisa ditayangkan. Lengkapi dulu: ' . implode(', ', $missing) . '.');
+            return back()->with('error', 'Klinik belum bisa ditayangkan. Lengkapi dulu: '.implode(', ', $missing).'.');
         }
 
         $clinic->update([
@@ -440,12 +442,12 @@ class ClinicController extends Controller
             'published_at' => now(),
         ]);
 
-        \App\Models\AuditLog::log(
+        AuditLog::log(
             'clinic.published',
             "Klinik {$clinic->name} ditayangkan di katalog publik.",
             $clinic
         );
-        \App\Services\ClinicReadinessService::forget($clinic->id);
+        ClinicReadinessService::forget($clinic->id);
 
         return back()->with('success', 'Klinik sudah tayang di aplikasi dan bisa ditemukan pasien.');
     }

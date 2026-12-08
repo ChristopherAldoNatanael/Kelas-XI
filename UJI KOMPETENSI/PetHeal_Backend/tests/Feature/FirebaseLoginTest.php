@@ -69,7 +69,9 @@ PEM;
     private const KID = 'petheal-test-kid-0001';
 
     private string $kid;
+
     private string $privateKeyPem;
+
     private string $publicKeyPem;
 
     protected function setUp(): void
@@ -99,10 +101,10 @@ PEM;
         $projectId = config('services.firebase.project_id');
 
         $payload = array_merge([
-            'iss' => 'https://securetoken.google.com/' . $projectId,
+            'iss' => 'https://securetoken.google.com/'.$projectId,
             'aud' => $projectId,
-            'sub' => 'uid-' . uniqid(),
-            'email' => 'firebase.' . uniqid() . '@contract.test',
+            'sub' => 'uid-'.uniqid(),
+            'email' => 'firebase.'.uniqid().'@contract.test',
             'name' => 'Firebase User',
             'photo' => 'https://example.com/photo.jpg',
             'email_verified' => true,
@@ -186,7 +188,7 @@ PEM;
     public function test_firebase_login_rejects_token_signed_by_unknown_key(): void
     {
         // Google hanya punya key lain — kid token tidak ada di mana pun.
-        $this->fakeGoogleKeys('kid-lain-' . uniqid(), $this->publicKeyPem);
+        $this->fakeGoogleKeys('kid-lain-'.uniqid(), $this->publicKeyPem);
 
         $token = $this->makeToken();
 

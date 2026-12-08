@@ -85,7 +85,7 @@ class ClinicReviewController extends Controller
 
         AuditLog::log(
             'clinic_review.reply',
-            'Membalas ulasan klinik #' . $review->id . ' (rating ' . $review->rating . '/5).',
+            'Membalas ulasan klinik #'.$review->id.' (rating '.$review->rating.'/5).',
             $review
         );
 

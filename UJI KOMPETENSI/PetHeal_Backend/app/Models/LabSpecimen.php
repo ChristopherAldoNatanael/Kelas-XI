@@ -13,9 +13,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class LabSpecimen extends Model
 {
     public const STATUS_PENDING = 'pending_collection';
+
     public const STATUS_COLLECTED = 'collected';
+
     public const STATUS_RECEIVED = 'received';
+
     public const STATUS_REJECTED = 'rejected';
+
     public const STATUS_PROCESSED = 'processed';
 
     public const STATUSES = [

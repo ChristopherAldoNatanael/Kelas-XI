@@ -9,6 +9,8 @@ use App\Models\Medicine;
 use App\Models\MedicineBatch;
 use App\Models\PrescriptionItem;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class MedicationAdministrationService
@@ -121,7 +123,7 @@ class MedicationAdministrationService
                     'dose_unit' => $this->text($data['dose_unit'] ?? null, 30),
                     'route' => $this->text($data['route'] ?? null, 40),
                     'administered_at' => ! empty($data['administered_at'])
-                        ? \Illuminate\Support\Carbon::parse($data['administered_at'])
+                        ? Carbon::parse($data['administered_at'])
                         : now(),
                     'administered_by' => $actor->id,
                     'status' => $status,
@@ -129,7 +131,7 @@ class MedicationAdministrationService
                     'notes' => $this->text($data['notes'] ?? null, 20000),
                 ])->refresh();
             });
-        } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+        } catch (UniqueConstraintViolationException $e) {
             $existing = MedicationAdministration::where('idempotency_key', $key)->first();
 
             if ($existing && (int) $existing->inpatient_stay_id === (int) $stay->id) {

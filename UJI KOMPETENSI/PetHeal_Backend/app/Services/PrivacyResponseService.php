@@ -22,13 +22,13 @@ use Throwable;
 class PrivacyResponseService
 {
     private const DISK = 'local';
+
     private const MAX_BYTES = 10 * 1024 * 1024;
 
     public function __construct(
         private AuditTrailService $audit,
         private MedicalRecordFileEncryptionService $encryption,
-    ) {
-    }
+    ) {}
 
     public function isAvailable(PrivacyRequest $request): bool
     {
@@ -130,7 +130,7 @@ class PrivacyResponseService
             );
         }
 
-        $name = 'salinan-data-pdp-' . $request->id . '.pdf';
+        $name = 'salinan-data-pdp-'.$request->id.'.pdf';
 
         return $this->store($request, $bytes, $name, 'application/pdf', $actor, 'privacy_request.response_generated');
     }
@@ -203,9 +203,9 @@ class PrivacyResponseService
         string $action
     ): PrivacyRequest {
         $path = 'privacy-responses/'
-            . ($request->clinic_id ?: 'global')
-            . '/' . $request->id
-            . '/' . Str::uuid() . '.pdf';
+            .($request->clinic_id ?: 'global')
+            .'/'.$request->id
+            .'/'.Str::uuid().'.pdf';
 
         $encrypted = $this->encryption->encrypt($bytes);
 

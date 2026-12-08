@@ -25,8 +25,7 @@ class ServiceRequestService
     public function __construct(
         private readonly FCMService $fcm,
         private readonly DoctorScheduleService $schedule
-    ) {
-    }
+    ) {}
 
     /**
      * Simpan pengajuan baru + kabari pemilik bahwa permintaan diterima.
@@ -38,9 +37,9 @@ class ServiceRequestService
         $ownerId = (int) $pet->user_id;
         $createdBy = (int) $user->id === $ownerId ? null : (int) $user->id;
 
-        $request = DB::transaction(function () use ($user, $pet, $data, $ownerId, $createdBy) {
+        $request = DB::transaction(function () use ($pet, $data, $ownerId, $createdBy) {
             $request = ServiceRequest::create([
-                'code' => 'TMP-' . uniqid(),
+                'code' => 'TMP-'.uniqid(),
                 'user_id' => $ownerId,
                 'created_by_user_id' => $createdBy,
                 'pet_id' => $pet->id,
@@ -58,7 +57,7 @@ class ServiceRequestService
             // Kode dibuat dari id agar unik tanpa penghitung terpisah yang
             // bisa balapan. Placeholder di atas hanya untuk melewati NOT NULL.
             $request->forceFill([
-                'code' => 'SR-' . now()->format('Ymd') . '-' . str_pad((string) $request->id, 4, '0', STR_PAD_LEFT),
+                'code' => 'SR-'.now()->format('Ymd').'-'.str_pad((string) $request->id, 4, '0', STR_PAD_LEFT),
             ])->save();
 
             return $request;
@@ -77,8 +76,8 @@ class ServiceRequestService
      *
      * @param  array<string, mixed>  $attributes
      * @param  bool  $forceNotify  Kirim notifikasi walau status tidak berubah
-     *                           (mis. admin meminta informasi tambahan saat
-     *                           permintaan masih `under_review`).
+     *                             (mis. admin meminta informasi tambahan saat
+     *                             permintaan masih `under_review`).
      */
     public function advance(
         ServiceRequest $request,
@@ -87,7 +86,7 @@ class ServiceRequestService
         ?string $notifyEvent = null,
         bool $forceNotify = false
     ): ServiceRequest {
-        if (!in_array($status, ServiceRequest::STATUSES, true)) {
+        if (! in_array($status, ServiceRequest::STATUSES, true)) {
             throw new RuntimeException('Status permintaan layanan tidak dikenal.');
         }
 
@@ -99,11 +98,11 @@ class ServiceRequestService
         [$updated, $statusChanged] = DB::transaction(function () use ($request, $status, $attributes) {
             $locked = ServiceRequest::whereKey($request->id)->lockForUpdate()->firstOrFail();
 
-            if ($locked->status !== $status && !in_array($status, ServiceRequest::TRANSITIONS[$locked->status] ?? [], true)) {
+            if ($locked->status !== $status && ! in_array($status, ServiceRequest::TRANSITIONS[$locked->status] ?? [], true)) {
                 throw new RuntimeException(
                     'Status tidak bisa diubah dari '
-                    . ServiceRequest::statusLabel($locked->status)
-                    . ' ke ' . ServiceRequest::statusLabel($status) . '.'
+                    .ServiceRequest::statusLabel($locked->status)
+                    .' ke '.ServiceRequest::statusLabel($status).'.'
                 );
             }
 
@@ -211,7 +210,7 @@ class ServiceRequestService
                 // Idempoten: persetujuan ganda tidak membuat booking kedua.
                 // Booking bisa saja sudah dihapus (kolomnya nullOnDelete),
                 // jadi jangan mengembalikan null dari method bertipe Booking.
-                if (!$locked->booking) {
+                if (! $locked->booking) {
                     throw new RuntimeException('Permintaan ini sudah menjadi booking, tetapi booking tersebut sudah tidak ada.');
                 }
 
@@ -228,7 +227,7 @@ class ServiceRequestService
                 throw new RuntimeException('Penawaran sudah kedaluwarsa. Minta klinik mengirim penawaran baru.');
             }
 
-            if (!$locked->offer_doctor_id || !$locked->offer_schedule_date || !$locked->offer_schedule_time) {
+            if (! $locked->offer_doctor_id || ! $locked->offer_schedule_date || ! $locked->offer_schedule_time) {
                 throw new RuntimeException('Penawaran belum memiliki dokter dan jadwal. Hubungi klinik.');
             }
 
@@ -237,7 +236,7 @@ class ServiceRequestService
                 ->where('is_active', true)
                 ->first();
 
-            if (!$doctor) {
+            if (! $doctor) {
                 throw new RuntimeException('Dokter pada penawaran tidak lagi tersedia di klinik ini.');
             }
 
@@ -245,7 +244,7 @@ class ServiceRequestService
             // akan masuk daftar kerja klinik yang sedang tutup dan tidak bisa
             // ditangani siapa pun.
             $clinicActive = Clinic::whereKey($locked->clinic_id)->value('is_active');
-            if ($clinicActive !== null && !(bool) $clinicActive) {
+            if ($clinicActive !== null && ! (bool) $clinicActive) {
                 throw new RuntimeException('Klinik pada penawaran sedang tidak aktif. Hubungi klinik untuk informasi lebih lanjut.');
             }
 
@@ -261,7 +260,7 @@ class ServiceRequestService
 
             $slotIssue = $this->schedule->validateSlot($doctor, $offerDate, $offerTime);
             if ($slotIssue !== null) {
-                throw new RuntimeException('Jadwal pada penawaran tidak tersedia lagi: ' . $slotIssue);
+                throw new RuntimeException('Jadwal pada penawaran tidak tersedia lagi: '.$slotIssue);
             }
 
             $service = null;
@@ -296,8 +295,8 @@ class ServiceRequestService
                 'booking_time' => $locked->offer_schedule_time,
                 'status' => 'pending',
                 'notes' => trim(
-                    'Booking dari permintaan layanan ' . $locked->code . '.'
-                    . ($locked->offer_notes ? ' Catatan klinik: ' . $locked->offer_notes : '')
+                    'Booking dari permintaan layanan '.$locked->code.'.'
+                    .($locked->offer_notes ? ' Catatan klinik: '.$locked->offer_notes : '')
                 ),
                 'payment_type' => 'full',
                 'total_amount' => $price,

@@ -8,6 +8,7 @@ use App\Models\ClinicalEncounter;
 use App\Models\Doctor;
 use App\Models\Pet;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -20,8 +21,11 @@ use Illuminate\Support\Facades\DB;
 class EmergencyEncounterService
 {
     public const TRIAGE_RED = 'red';
+
     public const TRIAGE_ORANGE = 'orange';
+
     public const TRIAGE_YELLOW = 'yellow';
+
     public const TRIAGE_GREEN = 'green';
 
     public const TRIAGE_LEVELS = [
@@ -88,7 +92,7 @@ class EmergencyEncounterService
                 'chief_complaint' => $this->text($data['chief_complaint'] ?? null),
                 'triage_level' => $triage,
                 'opened_at' => ! empty($data['opened_at'])
-                    ? \Illuminate\Support\Carbon::parse($data['opened_at'])
+                    ? Carbon::parse($data['opened_at'])
                     : now(),
                 'created_by' => $actor->id,
                 'updated_by' => $actor->id,

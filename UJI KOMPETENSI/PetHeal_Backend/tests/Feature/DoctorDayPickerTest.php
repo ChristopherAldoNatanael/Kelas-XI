@@ -31,7 +31,9 @@ class DoctorDayPickerTest extends TestCase
     ];
 
     private Clinic $clinic;
+
     private User $admin;
+
     private Doctor $doctor;
 
     protected function setUp(): void
@@ -41,22 +43,22 @@ class DoctorDayPickerTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'DayPicker ' . $suffix,
-            'slug' => 'day-picker-' . $suffix,
+            'name' => 'DayPicker '.$suffix,
+            'slug' => 'day-picker-'.$suffix,
             'address' => 'Jl. Day Picker',
             'is_active' => true,
         ]);
 
         $this->admin = User::create([
-            'name' => 'daypickadmin' . $suffix,
-            'email' => 'daypickadmin' . $suffix . '@daypicker.test',
-            'password' => Hash::make('password123'),
+            'name' => 'daypickadmin'.$suffix,
+            'email' => 'daypickadmin'.$suffix.'@daypicker.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->doctor = Doctor::create([
-            'name' => 'Dr Day ' . $suffix,
+            'name' => 'Dr Day '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -71,7 +73,7 @@ class DoctorDayPickerTest extends TestCase
      */
     private function checkboxTag(string $html, string $day): string
     {
-        preg_match('/<input[^>]*value="' . $day . '"[^>]*>/', $html, $matches);
+        preg_match('/<input[^>]*value="'.$day.'"[^>]*>/', $html, $matches);
 
         return $matches[0] ?? '';
     }
@@ -103,7 +105,7 @@ class DoctorDayPickerTest extends TestCase
 
         // Preset cepat harus ada: semua / hari kerja / akhir pekan / kosongkan.
         foreach (['all', 'weekdays', 'weekend', 'none'] as $preset) {
-            $this->assertStringContainsString('data-day-picker-preset="' . $preset . '"', $html);
+            $this->assertStringContainsString('data-day-picker-preset="'.$preset.'"', $html);
         }
 
         // Select multiple lama sudah diganti.
@@ -130,7 +132,7 @@ class DoctorDayPickerTest extends TestCase
 
     public function test_edit_form_preselects_the_days_already_stored(): void
     {
-        $response = $this->actingAs($this->admin)->get('/admin/doctors/' . $this->doctor->id . '/edit');
+        $response = $this->actingAs($this->admin)->get('/admin/doctors/'.$this->doctor->id.'/edit');
 
         $response->assertOk();
 
@@ -167,7 +169,7 @@ class DoctorDayPickerTest extends TestCase
 
     public function test_update_replaces_the_selected_days(): void
     {
-        $response = $this->actingAs($this->admin)->put('/admin/doctors/' . $this->doctor->id, [
+        $response = $this->actingAs($this->admin)->put('/admin/doctors/'.$this->doctor->id, [
             'name' => $this->doctor->name,
             'specialization' => $this->doctor->specialization,
             'available_days' => ['friday'],

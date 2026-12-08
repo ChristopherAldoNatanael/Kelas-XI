@@ -17,13 +17,12 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
  * sekarang, mengubah harganya di Excel, lalu mengunggahnya kembali. Kalau
  * kolomnya sama persis, alur itu tidak perlu penjelasan tambahan.
  */
-class MedicinesTemplateExport implements FromCollection, WithHeadings, WithColumnWidths, ShouldAutoSize, WithStyles
+class MedicinesTemplateExport implements FromCollection, ShouldAutoSize, WithColumnWidths, WithHeadings, WithStyles
 {
     public function __construct(
         private readonly bool $withExisting = false,
         private readonly ?int $clinicId = null,
-    ) {
-    }
+    ) {}
 
     public function headings(): array
     {

@@ -23,7 +23,7 @@ class ClinicDiscoveryService
     private const EARTH_RADIUS_KM = 6371.0;
 
     /**
-     * @param array{city?:?string,district?:?string,search?:?string,product_id?:?int,variant_id?:?int,quantity?:?int,limit?:?int} $filters
+     * @param  array{city?:?string,district?:?string,search?:?string,product_id?:?int,variant_id?:?int,quantity?:?int,limit?:?int}  $filters
      * @return Collection<int, array<string, mixed>>
      */
     public function nearby(?float $latitude, ?float $longitude, array $filters = []): Collection
@@ -43,21 +43,21 @@ class ClinicDiscoveryService
                 $variants->active()->orderBy('price');
             }]);
 
-        if (!empty($filters['city'])) {
-            $query->where('city', 'like', '%' . $filters['city'] . '%');
+        if (! empty($filters['city'])) {
+            $query->where('city', 'like', '%'.$filters['city'].'%');
         }
 
-        if (!empty($filters['district'])) {
-            $query->where('district', 'like', '%' . $filters['district'] . '%');
+        if (! empty($filters['district'])) {
+            $query->where('district', 'like', '%'.$filters['district'].'%');
         }
 
-        if (!empty($filters['search'])) {
+        if (! empty($filters['search'])) {
             $search = trim((string) $filters['search']);
             $query->where(function (Builder $inner) use ($search) {
-                $inner->where('name', 'like', '%' . $search . '%')
-                    ->orWhere('address', 'like', '%' . $search . '%')
-                    ->orWhere('city', 'like', '%' . $search . '%')
-                    ->orWhere('district', 'like', '%' . $search . '%');
+                $inner->where('name', 'like', '%'.$search.'%')
+                    ->orWhere('address', 'like', '%'.$search.'%')
+                    ->orWhere('city', 'like', '%'.$search.'%')
+                    ->orWhere('district', 'like', '%'.$search.'%');
             });
         }
 
@@ -283,10 +283,10 @@ class ClinicDiscoveryService
         }
 
         if ($km < 1.0) {
-            return (int) round($km * 1000) . ' m';
+            return (int) round($km * 1000).' m';
         }
 
-        return number_format($km, 1, ',', '.') . ' km';
+        return number_format($km, 1, ',', '.').' km';
     }
 
     /**

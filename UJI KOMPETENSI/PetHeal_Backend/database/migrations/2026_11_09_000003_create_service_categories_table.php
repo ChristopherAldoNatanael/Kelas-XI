@@ -1,13 +1,15 @@
 <?php
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        if (!Schema::hasTable('service_categories')) {
+        if (! Schema::hasTable('service_categories')) {
             Schema::create('service_categories', function (Blueprint $table) {
                 $table->id();
                 $table->string('name');
@@ -19,7 +21,7 @@ return new class extends Migration
             });
 
             // Insert default categories
-            \Illuminate\Support\Facades\DB::table('service_categories')->insert([
+            DB::table('service_categories')->insert([
                 ['name' => 'Vaksinasi', 'slug' => 'vaksinasi', 'icon' => 'vaccines', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()],
                 ['name' => 'Pemeriksaan Umum', 'slug' => 'pemeriksaan-umum', 'icon' => 'medical_services', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()],
                 ['name' => 'Operasi & Bedah', 'slug' => 'operasi-bedah', 'icon' => 'surgical', 'is_active' => true, 'created_at' => now(), 'updated_at' => now()],

@@ -8,6 +8,7 @@ use App\Models\InpatientLocationLog;
 use App\Models\InpatientStay;
 use App\Models\MedicalRecord;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class InpatientService
@@ -38,7 +39,7 @@ class InpatientService
             $ward = $this->text($data['ward'] ?? null, 60);
             $kennel = $this->text($data['kennel_code'] ?? null, 40);
             $admittedAt = ! empty($data['admitted_at'])
-                ? \Illuminate\Support\Carbon::parse($data['admitted_at'])
+                ? Carbon::parse($data['admitted_at'])
                 : now();
 
             $stay = InpatientStay::create([

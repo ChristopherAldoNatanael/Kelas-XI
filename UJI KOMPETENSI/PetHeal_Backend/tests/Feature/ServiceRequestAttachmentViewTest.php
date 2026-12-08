@@ -22,12 +22,19 @@ class ServiceRequestAttachmentViewTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private Clinic $otherClinic;
+
     private User $admin;
+
     private User $otherAdmin;
+
     private User $owner;
+
     private Pet $pet;
+
     private ServiceRequest $serviceRequest;
+
     private ServiceRequestAttachment $attachment;
 
     protected function setUp(): void
@@ -38,36 +45,36 @@ class ServiceRequestAttachmentViewTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'Klinik Foto ' . $suffix,
-            'slug' => 'klinik-foto-' . $suffix,
+            'name' => 'Klinik Foto '.$suffix,
+            'slug' => 'klinik-foto-'.$suffix,
             'address' => 'Jl. Foto',
             'is_active' => true,
         ]);
         $this->otherClinic = Clinic::create([
-            'name' => 'Klinik Lain ' . $suffix,
-            'slug' => 'klinik-lain-' . $suffix,
+            'name' => 'Klinik Lain '.$suffix,
+            'slug' => 'klinik-lain-'.$suffix,
             'address' => 'Jl. Lain',
             'is_active' => true,
         ]);
 
         $this->admin = User::create([
             'name' => 'Admin Foto',
-            'email' => 'admin-foto-' . $suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'admin-foto-'.$suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinic->id,
         ]);
         $this->otherAdmin = User::create([
             'name' => 'Admin Klinik Lain',
-            'email' => 'admin-lain-' . $suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'admin-lain-'.$suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->otherClinic->id,
         ]);
         $this->owner = User::create([
             'name' => 'Pemilik Foto',
-            'email' => 'owner-foto-' . $suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'owner-foto-'.$suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
         $this->pet = Pet::create([
@@ -78,7 +85,7 @@ class ServiceRequestAttachmentViewTest extends TestCase
         ]);
 
         $this->serviceRequest = ServiceRequest::create([
-            'code' => 'SR-FOTO-' . strtoupper(Str::random(5)),
+            'code' => 'SR-FOTO-'.strtoupper(Str::random(5)),
             'user_id' => $this->owner->id,
             'pet_id' => $this->pet->id,
             'clinic_id' => $this->clinic->id,
@@ -87,7 +94,7 @@ class ServiceRequestAttachmentViewTest extends TestCase
             'status' => ServiceRequest::STATUS_SUBMITTED,
         ]);
 
-        $path = 'service-requests/' . $this->serviceRequest->id . '/luka.jpg';
+        $path = 'service-requests/'.$this->serviceRequest->id.'/luka.jpg';
         Storage::disk('local')->put($path, 'fake-image-bytes');
 
         $this->attachment = ServiceRequestAttachment::create([

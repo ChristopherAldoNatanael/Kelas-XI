@@ -29,9 +29,13 @@ use RuntimeException;
 class QueueService
 {
     public const STATUS_WAITING = 'waiting';
+
     public const STATUS_CALLED = 'called';
+
     public const STATUS_IN_SERVICE = 'in_service';
+
     public const STATUS_DONE = 'done';
+
     public const STATUS_NO_SHOW = 'no_show';
 
     public const STATUSES = [
@@ -62,9 +66,7 @@ class QueueService
         self::STATUS_DONE => [],
     ];
 
-    public function __construct(private readonly FCMService $fcm)
-    {
-    }
+    public function __construct(private readonly FCMService $fcm) {}
 
     public static function statusLabel(?string $status): string
     {
@@ -81,12 +83,12 @@ class QueueService
     /** Label nomor antrian yang ditampilkan ke pasien, mis. "A-08". */
     public static function label(?int $number): ?string
     {
-        return $number ? 'A-' . str_pad((string) $number, 2, '0', STR_PAD_LEFT) : null;
+        return $number ? 'A-'.str_pad((string) $number, 2, '0', STR_PAD_LEFT) : null;
     }
 
     public static function canTransition(?string $from, string $to): bool
     {
-        if (!in_array($to, self::STATUSES, true)) {
+        if (! in_array($to, self::STATUSES, true)) {
             return false;
         }
 
@@ -116,7 +118,7 @@ class QueueService
             return $booking;
         }
 
-        $note = trim('Booking dibatalkan' . ($reason ? ': ' . $reason : '.'));
+        $note = trim('Booking dibatalkan'.($reason ? ': '.$reason : '.'));
 
         $booking->forceFill([
             'queue_status' => self::STATUS_NO_SHOW,
@@ -215,7 +217,7 @@ class QueueService
      */
     public function transition(Booking $booking, string $status, ?string $note = null): Booking
     {
-        if (!in_array($status, self::STATUSES, true)) {
+        if (! in_array($status, self::STATUSES, true)) {
             throw new RuntimeException("Status antrian tidak dikenal: {$status}");
         }
 
@@ -225,7 +227,7 @@ class QueueService
         $result = DB::transaction(function () use ($booking, $status, $note, &$previous, &$recalled) {
             $locked = Booking::whereKey($booking->id)->lockForUpdate()->firstOrFail();
 
-            if (!$locked->queue_number) {
+            if (! $locked->queue_number) {
                 throw new RuntimeException('Pasien belum check-in, belum ada antrian yang bisa diubah.');
             }
 
@@ -262,11 +264,11 @@ class QueueService
                 return $locked;
             }
 
-            if (!self::canTransition($previous, $status)) {
+            if (! self::canTransition($previous, $status)) {
                 throw new RuntimeException(
                     'Status antrian tidak bisa diubah dari '
-                    . self::statusLabel($previous)
-                    . ' ke ' . self::statusLabel($status) . '.'
+                    .self::statusLabel($previous)
+                    .' ke '.self::statusLabel($status).'.'
                 );
             }
 
@@ -390,11 +392,11 @@ class QueueService
      */
     public function positionOf(Booking $booking): ?int
     {
-        if (!$booking->queue_number || !$booking->queue_date) {
+        if (! $booking->queue_number || ! $booking->queue_date) {
             return null;
         }
 
-        if (!in_array($booking->queue_status, self::ACTIVE_STATUSES, true)) {
+        if (! in_array($booking->queue_status, self::ACTIVE_STATUSES, true)) {
             return null;
         }
 
@@ -415,22 +417,22 @@ class QueueService
      * tambahan setiap kali pengguna membuka tab Riwayat.
      *
      * @param  iterable<Booking>  $bookings
-     * @return array<int, int|null>  booking_id => jumlah antrian di depannya
+     * @return array<int, int|null> booking_id => jumlah antrian di depannya
      */
     public function positionsFor(iterable $bookings): array
     {
         $groups = [];
 
         foreach ($bookings as $booking) {
-            if (!$booking->queue_number || !$booking->queue_date) {
+            if (! $booking->queue_number || ! $booking->queue_date) {
                 continue;
             }
 
-            if (!in_array($booking->queue_status, self::ACTIVE_STATUSES, true)) {
+            if (! in_array($booking->queue_status, self::ACTIVE_STATUSES, true)) {
                 continue;
             }
 
-            $key = $booking->clinic_id . '|' . substr((string) $booking->queue_date, 0, 10);
+            $key = $booking->clinic_id.'|'.substr((string) $booking->queue_date, 0, 10);
             $groups[$key]['clinic_id'] = $booking->clinic_id;
             $groups[$key]['date'] = substr((string) $booking->queue_date, 0, 10);
             $groups[$key]['bookings'][] = $booking;

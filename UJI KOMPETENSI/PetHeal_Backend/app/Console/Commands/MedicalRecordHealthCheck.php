@@ -144,7 +144,7 @@ class MedicalRecordHealthCheck extends Command
                 [
                     'Rantai audit',
                     $checks['audit_chain']['ok'] ? 'OK' : 'GAGAL',
-                    'diperiksa: ' . ($audit['checked'] ?? 0) . ', masalah: ' . count($audit['issues'] ?? []),
+                    'diperiksa: '.($audit['checked'] ?? 0).', masalah: '.count($audit['issues'] ?? []),
                 ],
                 ['Retensi kosong', 'INFO', (string) $checks['retention']['missing_until']],
                 ['PDP terbuka', 'INFO', (string) $checks['privacy_requests']['open']],

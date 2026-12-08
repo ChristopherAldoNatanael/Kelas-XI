@@ -76,7 +76,7 @@ class ClinicalTemplateService
                 'version' => $current ? $current->version + 1 : 1,
                 'schema' => $schema,
                 'is_current' => true,
-                'active_key' => $clinic->id . ':' . $key,
+                'active_key' => $clinic->id.':'.$key,
                 'created_by' => $actor->id,
             ])->refresh();
         });

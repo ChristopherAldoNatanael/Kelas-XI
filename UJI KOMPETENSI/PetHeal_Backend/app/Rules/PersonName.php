@@ -21,8 +21,9 @@ class PersonName implements ValidationRule
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if (!is_string($value)) {
+        if (! is_string($value)) {
             $fail('Nama tidak valid.');
+
             return;
         }
 
@@ -30,29 +31,33 @@ class PersonName implements ValidationRule
         $name = trim(preg_replace('/\s+/u', ' ', $value) ?? '');
 
         if (mb_strlen($name) < self::MIN_LENGTH) {
-            $fail('Nama minimal ' . self::MIN_LENGTH . ' karakter.');
+            $fail('Nama minimal '.self::MIN_LENGTH.' karakter.');
+
             return;
         }
 
         if (mb_strlen($name) > self::MAX_LENGTH) {
-            $fail('Nama maksimal ' . self::MAX_LENGTH . ' karakter.');
+            $fail('Nama maksimal '.self::MAX_LENGTH.' karakter.');
+
             return;
         }
 
         if (preg_match('/\d/u', $name)) {
             $fail('Nama tidak boleh mengandung angka.');
+
             return;
         }
 
         // \p{L} = semua huruf (Latin, Arab, Han, dst). Karakter lain yang
         // diizinkan hanya pemisah nama yang lazim.
-        if (!preg_match("/^[\p{L}\p{M}][\p{L}\p{M}'.\- ]*$/u", $name)) {
+        if (! preg_match("/^[\p{L}\p{M}][\p{L}\p{M}'.\- ]*$/u", $name)) {
             $fail('Nama hanya boleh berisi huruf, spasi, titik, apostrof, atau tanda hubung.');
+
             return;
         }
 
         // Minimal satu huruf sungguhan (bukan hanya titik/tanda hubung).
-        if (!preg_match('/\p{L}/u', $name)) {
+        if (! preg_match('/\p{L}/u', $name)) {
             $fail('Nama harus mengandung huruf.');
         }
     }

@@ -45,19 +45,21 @@ class AdminTwoFactorService
     {
         $data = $request->session()->get(self::SESSION_PENDING);
 
-        if (!is_array($data) || empty($data['user_id']) || empty($data['secret'])) {
+        if (! is_array($data) || empty($data['user_id']) || empty($data['secret'])) {
             return null;
         }
 
         if ((int) ($data['started_at'] ?? 0) < now()->subSeconds(self::PENDING_TTL)->timestamp) {
             $this->clear($request);
+
             return null;
         }
 
         $user = User::find($data['user_id']);
 
-        if (!$user || $user->disabled_at !== null) {
+        if (! $user || $user->disabled_at !== null) {
             $this->clear($request);
+
             return null;
         }
 

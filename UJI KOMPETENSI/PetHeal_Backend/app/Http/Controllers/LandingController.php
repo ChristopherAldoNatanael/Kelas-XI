@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
 /**
  * Halaman publik yang tidak butuh data pengguna: landing, halaman maintenance,
@@ -23,7 +24,7 @@ use Illuminate\Support\Facades\DB;
  */
 class LandingController extends Controller
 {
-    public function index(): RedirectResponse|\Illuminate\View\View
+    public function index(): RedirectResponse|View
     {
         if (app()->isDownForMaintenance()) {
             return redirect()->route('maintenance');
@@ -66,7 +67,7 @@ class LandingController extends Controller
         return view('welcome', $stats + ['healthy' => $healthy]);
     }
 
-    public function maintenance(): \Illuminate\View\View
+    public function maintenance(): View
     {
         return view('maintenance');
     }

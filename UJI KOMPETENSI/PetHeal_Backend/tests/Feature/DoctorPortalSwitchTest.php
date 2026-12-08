@@ -20,8 +20,11 @@ class DoctorPortalSwitchTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $admin;
+
     private User $doctorUser;
+
     private Doctor $doctor;
 
     protected function setUp(): void
@@ -31,30 +34,30 @@ class DoctorPortalSwitchTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'Klinik Switch ' . $suffix,
-            'slug' => 'klinik-switch-' . $suffix,
+            'name' => 'Klinik Switch '.$suffix,
+            'slug' => 'klinik-switch-'.$suffix,
             'address' => 'Jl. Switch',
             'is_active' => true,
         ]);
 
         $this->admin = User::create([
             'name' => 'Admin Switch',
-            'email' => 'admin-switch-' . $suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'admin-switch-'.$suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->doctorUser = User::create([
-            'name' => 'Dr Switch ' . $suffix,
-            'email' => 'dokter-switch-' . $suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'name' => 'Dr Switch '.$suffix,
+            'email' => 'dokter-switch-'.$suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->doctor = Doctor::create([
-            'name' => 'Dr Switch ' . $suffix,
+            'name' => 'Dr Switch '.$suffix,
             'specialization' => 'Umum',
             'email' => $this->doctorUser->email,
             'user_id' => $this->doctorUser->id,
@@ -69,7 +72,7 @@ class DoctorPortalSwitchTest extends TestCase
     public function test_admin_doctor_page_links_to_doctor_login_with_admin_marker(): void
     {
         $this->actingAs($this->admin)
-            ->get('/admin/doctors/' . $this->doctor->id)
+            ->get('/admin/doctors/'.$this->doctor->id)
             ->assertOk()
             ->assertSee(route('doctor.login', ['from_admin' => 1]), false)
             ->assertSee('Buka portal dokter');
@@ -110,7 +113,7 @@ class DoctorPortalSwitchTest extends TestCase
 
         $this->post('/doctor/login', [
             'email' => $this->doctorUser->email,
-            'password' => 'password123',
+            'password' => 'UjiKuat2026',
         ])->assertRedirect(route('doctor.dashboard'));
 
         $this->assertAuthenticatedAs($this->doctorUser);

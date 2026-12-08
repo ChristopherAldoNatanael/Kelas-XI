@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Admin\PaymentController;
 use App\Models\Booking;
 use App\Models\BookingRefund;
 use App\Models\Clinic;
@@ -29,9 +30,13 @@ class RefundTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $adminA;
+
     private User $patient;
+
     private Booking $booking;
 
     protected function setUp(): void
@@ -40,29 +45,29 @@ class RefundTest extends TestCase
         $suffix = Str::lower(Str::random(6));
 
         $this->clinicA = Clinic::create([
-            'name' => 'Ref A ' . $suffix, 'slug' => 'ref-a-' . $suffix,
+            'name' => 'Ref A '.$suffix, 'slug' => 'ref-a-'.$suffix,
             'address' => 'Jl. A', 'is_active' => true,
         ]);
         $this->clinicB = Clinic::create([
-            'name' => 'Ref B ' . $suffix, 'slug' => 'ref-b-' . $suffix,
+            'name' => 'Ref B '.$suffix, 'slug' => 'ref-b-'.$suffix,
             'address' => 'Jl. B', 'is_active' => true,
         ]);
 
         $mk = fn (string $tag, string $role, ?int $clinicId) => User::create([
-            'name' => $tag, 'email' => $tag . $suffix . '@ref.test',
-            'password' => Hash::make('password123'), 'role' => $role, 'clinic_id' => $clinicId,
+            'name' => $tag, 'email' => $tag.$suffix.'@ref.test',
+            'password' => Hash::make('UjiKuat2026'), 'role' => $role, 'clinic_id' => $clinicId,
         ]);
 
         $this->adminA = $mk('radmin', 'clinic_admin', $this->clinicA->id);
         $this->patient = $mk('rpatient', 'user', null);
 
         $doctor = Doctor::create([
-            'name' => 'Dr Ref ' . $suffix, 'specialization' => 'Umum', 'is_active' => true,
+            'name' => 'Dr Ref '.$suffix, 'specialization' => 'Umum', 'is_active' => true,
             'clinic_id' => $this->clinicA->id, 'start_time' => '08:00:00', 'end_time' => '17:00:00',
             'available_days' => ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
         ]);
         $service = Service::create([
-            'name' => 'Layanan Ref ' . $suffix, 'price' => 100000,
+            'name' => 'Layanan Ref '.$suffix, 'price' => 100000,
             'is_active' => true, 'clinic_id' => $this->clinicA->id,
         ]);
         $pet = Pet::create([
@@ -144,7 +149,7 @@ class RefundTest extends TestCase
     public function test_admin_can_record_refund_via_form(): void
     {
         $this->actingAs($this->adminA)
-            ->post('/admin/payments/' . $this->booking->id . '/refund', [
+            ->post('/admin/payments/'.$this->booking->id.'/refund', [
                 'amount' => 50000,
                 'method' => 'transfer',
                 'reference' => 'TRX-9',
@@ -159,7 +164,7 @@ class RefundTest extends TestCase
     public function test_admin_cannot_refund_a_booking_from_another_clinic(): void
     {
         $this->actingAs($this->adminA)
-            ->post('/admin/payments/' . $this->booking->id . '/refund', [
+            ->post('/admin/payments/'.$this->booking->id.'/refund', [
                 'amount' => 1,
                 'method' => 'transfer',
                 'reason' => 'x',
@@ -170,7 +175,7 @@ class RefundTest extends TestCase
         $this->booking->update(['clinic_id' => $this->clinicB->id]);
 
         $this->actingAs($this->adminA)
-            ->post('/admin/payments/' . $this->booking->id . '/refund', [
+            ->post('/admin/payments/'.$this->booking->id.'/refund', [
                 'amount' => 1000,
                 'method' => 'transfer',
                 'reason' => 'coba klinik lain',
@@ -210,7 +215,7 @@ class RefundTest extends TestCase
 
     private function collectedFor($query): float
     {
-        $controller = app(\App\Http\Controllers\Admin\PaymentController::class);
+        $controller = app(PaymentController::class);
         $method = new \ReflectionMethod($controller, 'paymentStats');
         $method->setAccessible(true);
 

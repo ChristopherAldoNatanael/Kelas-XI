@@ -6,6 +6,7 @@ use App\Exceptions\MedicalRecordLifecycleException;
 use App\Models\ClinicalEncounter;
 use App\Models\ClinicalNote;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -201,7 +202,7 @@ class ClinicalNoteService
             'body' => $this->text($data['body'] ?? null),
             'recorded_by' => $actor->id,
             'recorded_at' => ! empty($data['recorded_at'])
-                ? \Illuminate\Support\Carbon::parse($data['recorded_at'])
+                ? Carbon::parse($data['recorded_at'])
                 : now(),
         ];
     }

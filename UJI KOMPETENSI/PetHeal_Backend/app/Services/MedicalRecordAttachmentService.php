@@ -28,8 +28,7 @@ class MedicalRecordAttachmentService
 {
     public function __construct(
         private readonly MedicalRecordFileEncryptionService $encryption
-    ) {
-    }
+    ) {}
 
     /** Batas ukuran per berkas (KB). Sama dengan aturan validasi form. */
     public const MAX_KB = 5120;
@@ -51,7 +50,7 @@ class MedicalRecordAttachmentService
         $saved = [];
 
         foreach ($files as $index => $file) {
-            if (!$file instanceof UploadedFile || !$file->isValid()) {
+            if (! $file instanceof UploadedFile || ! $file->isValid()) {
                 continue;
             }
 
@@ -71,13 +70,13 @@ class MedicalRecordAttachmentService
         $this->assertQuota($record, (int) ($file->getSize() ?: 0));
 
         $mime = (string) $file->getMimeType();
-        $directory = 'medical-records/' . $record->id;
+        $directory = 'medical-records/'.$record->id;
         $name = Str::ulid()->toBase32();
 
         $disk = Storage::disk($this->disk());
 
         if (str_starts_with($mime, 'image/')) {
-            $relativePath = $directory . '/' . $name . '.jpg';
+            $relativePath = $directory.'/'.$name.'.jpg';
 
             // Max 1600px: cukup untuk membaca hasil rontgen tanpa file raksasa.
             $path = ImageService::process($file, $relativePath, 1600, 82, $this->disk());
@@ -85,7 +84,7 @@ class MedicalRecordAttachmentService
             $plaintext = (string) $disk->get($path);
         } else {
             // PDF: simpan asli, jangan diubah isinya (dokumen medis).
-            $relativePath = $directory . '/' . $name . '.pdf';
+            $relativePath = $directory.'/'.$name.'.pdf';
             $path = $relativePath;
             $storedMime = 'application/pdf';
             $plaintext = (string) $file->get();
@@ -166,7 +165,7 @@ class MedicalRecordAttachmentService
         if ($used + $incomingBytes > $maxMb * 1024 * 1024) {
             throw new RuntimeException(
                 "Lampiran rekam medis ini sudah mencapai batas {$maxMb} MB. "
-                . 'Hapus lampiran yang tidak diperlukan atau gunakan berkas yang lebih kecil.'
+                .'Hapus lampiran yang tidak diperlukan atau gunakan berkas yang lebih kecil.'
             );
         }
     }

@@ -36,9 +36,13 @@ class MedicineMutationTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $adminA;
+
     private User $adminB;
+
     private MedicalRecord $record;
 
     protected function setUp(): void
@@ -48,18 +52,18 @@ class MedicineMutationTest extends TestCase
         $suffix = Str::lower(Str::random(6));
 
         $this->clinicA = Clinic::create([
-            'name' => 'Mutasi A ' . $suffix, 'slug' => 'mutasi-a-' . $suffix,
+            'name' => 'Mutasi A '.$suffix, 'slug' => 'mutasi-a-'.$suffix,
             'address' => 'Jl. A', 'is_active' => true,
         ]);
         $this->clinicB = Clinic::create([
-            'name' => 'Mutasi B ' . $suffix, 'slug' => 'mutasi-b-' . $suffix,
+            'name' => 'Mutasi B '.$suffix, 'slug' => 'mutasi-b-'.$suffix,
             'address' => 'Jl. B', 'is_active' => true,
         ]);
 
         $makeUser = fn (string $tag, string $role, ?int $clinicId) => User::create([
-            'name' => $tag . $suffix,
-            'email' => $tag . $suffix . '@mutasi.test',
-            'password' => Hash::make('password123'),
+            'name' => $tag.$suffix,
+            'email' => $tag.$suffix.'@mutasi.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => $role,
             'clinic_id' => $clinicId,
         ]);
@@ -69,12 +73,12 @@ class MedicineMutationTest extends TestCase
         $owner = $makeUser('owner', 'user', null);
 
         $doctor = Doctor::create([
-            'name' => 'Dr Mutasi ' . $suffix, 'specialization' => 'Umum', 'is_active' => true,
+            'name' => 'Dr Mutasi '.$suffix, 'specialization' => 'Umum', 'is_active' => true,
             'clinic_id' => $this->clinicA->id, 'start_time' => '08:00:00', 'end_time' => '17:00:00',
             'available_days' => ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
         ]);
         $service = Service::create([
-            'name' => 'Layanan Mutasi ' . $suffix, 'price' => 100000,
+            'name' => 'Layanan Mutasi '.$suffix, 'price' => 100000,
             'is_active' => true, 'clinic_id' => $this->clinicA->id,
         ]);
         $pet = Pet::create([
@@ -118,7 +122,7 @@ class MedicineMutationTest extends TestCase
     ): array {
         $medicine = Medicine::create([
             'clinic_id' => $clinic->id,
-            'name' => $name . ' ' . Str::random(5),
+            'name' => $name.' '.Str::random(5),
             'unit' => 'tablet',
             'min_stock' => 2,
             'price' => 2500,
@@ -288,7 +292,7 @@ class MedicineMutationTest extends TestCase
 
         // Halaman tindak lanjut dari karantina menampilkan sumbernya.
         $this->actingAs($this->adminA)
-            ->get('/admin/medicines/mutations/create?source_transaction_id=' . $quarantine->id . '&type=disposal')
+            ->get('/admin/medicines/mutations/create?source_transaction_id='.$quarantine->id.'&type=disposal')
             ->assertOk()
             ->assertSee(__('inventory.source_quarantine', ['reference' => $quarantine->reference]));
 
@@ -451,11 +455,11 @@ class MedicineMutationTest extends TestCase
         $transactionB = $this->quarantine($medicineB, $batchB, 2, $this->clinicB->id);
 
         $this->actingAs($this->adminA)
-            ->get('/admin/medicines/mutations/' . $transactionB->id)
+            ->get('/admin/medicines/mutations/'.$transactionB->id)
             ->assertNotFound();
 
         $this->actingAs($this->adminA)
-            ->post('/admin/medicines/mutations/' . $transactionB->id . '/process')
+            ->post('/admin/medicines/mutations/'.$transactionB->id.'/process')
             ->assertNotFound();
 
         $this->assertSame(MedicineStockTransaction::STATUS_COMPLETED, $transactionB->fresh()->status);
@@ -479,14 +483,14 @@ class MedicineMutationTest extends TestCase
 
         $ordinaryUser = User::create([
             'name' => 'User Biasa',
-            'email' => 'biasa' . Str::random(5) . '@mutasi.test',
-            'password' => Hash::make('password123'),
+            'email' => 'biasa'.Str::random(5).'@mutasi.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => $this->clinicA->id,
         ]);
 
         $this->actingAs($ordinaryUser)
-            ->post('/admin/medicines/mutations/' . $transaction->id . '/process')
+            ->post('/admin/medicines/mutations/'.$transaction->id.'/process')
             ->assertRedirect(route('admin.login'));
 
         $this->assertSame(MedicineStockTransaction::STATUS_PENDING, $transaction->fresh()->status);
@@ -541,7 +545,7 @@ class MedicineMutationTest extends TestCase
 
         $this->actingAs($this->adminA)->get('/admin/medicines/mutations')->assertOk();
         $this->actingAs($this->adminA)
-            ->get('/admin/medicines/mutations?type=quarantine&status=pending&medicine_id=' . $medicine->id)
+            ->get('/admin/medicines/mutations?type=quarantine&status=pending&medicine_id='.$medicine->id)
             ->assertOk();
         $this->actingAs($this->adminA)->get('/admin/medicines/mutations/create')->assertOk();
         $this->actingAs($this->adminA)->get('/admin/medicines/expiry')->assertOk();
@@ -560,17 +564,17 @@ class MedicineMutationTest extends TestCase
         $transaction = MedicineStockTransaction::where('medicine_id', $medicine->id)->latest('id')->firstOrFail();
 
         $this->actingAs($this->adminA)
-            ->get('/admin/medicines/mutations/' . $transaction->id)
+            ->get('/admin/medicines/mutations/'.$transaction->id)
             ->assertOk()
             ->assertSee($transaction->reference)
             ->assertSee('Menunggu Tindakan');
 
         $this->actingAs($this->adminA)
-            ->post('/admin/medicines/mutations/' . $transaction->id . '/process')
+            ->post('/admin/medicines/mutations/'.$transaction->id.'/process')
             ->assertRedirect();
 
         $this->actingAs($this->adminA)
-            ->post('/admin/medicines/mutations/' . $transaction->id . '/complete')
+            ->post('/admin/medicines/mutations/'.$transaction->id.'/complete')
             ->assertRedirect();
 
         $this->assertSame(7.0, (float) $medicine->fresh()->stock);

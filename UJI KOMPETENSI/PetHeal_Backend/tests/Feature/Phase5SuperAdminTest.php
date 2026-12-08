@@ -2,15 +2,16 @@
 
 namespace Tests\Feature;
 
-use App\Models\Booking;
 use App\Models\Clinic;
 use App\Models\ClinicJoinRequest;
 use App\Models\Doctor;
 use App\Models\User;
+use App\Rules\StrongPassword;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Tests\Concerns\LogsInAsStaff;
 use Tests\TestCase;
 
 /**
@@ -21,13 +22,20 @@ use Tests\TestCase;
 class Phase5SuperAdminTest extends TestCase
 {
     use DatabaseTransactions;
+    use LogsInAsStaff;
 
     private string $suffix;
+
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $superAdmin;
+
     private User $adminA;
+
     private Doctor $doctorA;
+
     private Doctor $doctorB;
 
     protected function setUp(): void
@@ -39,8 +47,8 @@ class Phase5SuperAdminTest extends TestCase
 
         $mkClinic = function (string $tag) {
             return Clinic::create([
-                'name' => 'SA ' . $tag . ' ' . $this->suffix,
-                'slug' => 'sa-' . strtolower($tag) . '-' . $this->suffix,
+                'name' => 'SA '.$tag.' '.$this->suffix,
+                'slug' => 'sa-'.strtolower($tag).'-'.$this->suffix,
                 'address' => 'Jl. SA',
                 'is_active' => true,
             ]);
@@ -48,20 +56,22 @@ class Phase5SuperAdminTest extends TestCase
         $this->clinicA = $mkClinic('A');
         $this->clinicB = $mkClinic('B');
 
-        $this->superAdmin = User::create([
-            'name' => 'sasuper', 'email' => 'sasuper' . $this->suffix . '@sa.test',
-            'password' => Hash::make('password123'),
+        $this->superAdmin = User::forceCreate([
+            'name' => 'sasuper', 'email' => 'sasuper'.$this->suffix.'@sa.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'super_admin', 'clinic_id' => null,
+            'password_policy_version' => StrongPassword::POLICY_VERSION,
         ]);
-        $this->adminA = User::create([
-            'name' => 'saadmina', 'email' => 'saadmina' . $this->suffix . '@sa.test',
-            'password' => Hash::make('password123'),
+        $this->adminA = User::forceCreate([
+            'name' => 'saadmina', 'email' => 'saadmina'.$this->suffix.'@sa.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin', 'clinic_id' => $this->clinicA->id,
+            'password_policy_version' => StrongPassword::POLICY_VERSION,
         ]);
 
         $mkDoctor = function (int $clinicId, string $tag) {
             return Doctor::create([
-                'name' => 'Dr SA ' . $tag . ' ' . $this->suffix,
+                'name' => 'Dr SA '.$tag.' '.$this->suffix,
                 'specialization' => 'Umum', 'is_active' => true,
                 'clinic_id' => $clinicId, 'available_days' => ['monday'],
                 'start_time' => '08:00:00', 'end_time' => '17:00:00',
@@ -76,7 +86,7 @@ class Phase5SuperAdminTest extends TestCase
         return ClinicJoinRequest::create([
             'clinic_id' => $this->clinicA->id,
             'name' => 'Applicant', 'email' => $email,
-            'password_hash' => Hash::make('password123'),
+            'password_hash' => Hash::make('UjiKuat2026'),
             'status' => 'pending',
         ]);
     }
@@ -107,10 +117,10 @@ class Phase5SuperAdminTest extends TestCase
 
     public function test_admin_cannot_escalate_via_join_approve(): void
     {
-        $req = $this->mkJoinRequest('esc' . $this->suffix . '@sa.test');
+        $req = $this->mkJoinRequest('esc'.$this->suffix.'@sa.test');
 
         $this->actingAs($this->adminA)
-            ->post('/admin/join-requests/' . $req->id . '/approve')
+            ->post('/admin/join-requests/'.$req->id.'/approve')
             ->assertStatus(403);
         $this->assertEquals('pending', $req->fresh()->status);
     }
@@ -119,7 +129,7 @@ class Phase5SuperAdminTest extends TestCase
 
     public function test_clinic_create_edit_toggle_lifecycle(): void
     {
-        $slug = 'sa-new-' . $this->suffix;
+        $slug = 'sa-new-'.$this->suffix;
 
         $this->actingAs($this->superAdmin)->post('/admin/clinics', [
             'name' => 'SA New', 'slug' => $slug, 'address' => 'Jl. New',
@@ -130,7 +140,7 @@ class Phase5SuperAdminTest extends TestCase
         $this->assertTrue((bool) $clinic->is_active);
 
         // Default admin provisioned to the new clinic (random password now).
-        $admin = User::where('email', 'admin@' . $slug . '.com')->firstOrFail();
+        $admin = User::where('email', 'admin@'.$slug.'.com')->firstOrFail();
         $this->assertEquals('clinic_admin', $admin->role);
         $this->assertEquals($clinic->id, $admin->clinic_id);
 
@@ -141,7 +151,7 @@ class Phase5SuperAdminTest extends TestCase
         ])->assertSessionHasErrors('slug');
 
         // Rename via edit.
-        $this->actingAs($this->superAdmin)->put('/admin/clinics/' . $clinic->id, [
+        $this->actingAs($this->superAdmin)->put('/admin/clinics/'.$clinic->id, [
             'name' => 'SA Renamed', 'slug' => $slug, 'address' => 'Jl. New',
             'primary_color' => '#123456',
         ])->assertRedirect(route('admin.clinics.index'));
@@ -149,7 +159,7 @@ class Phase5SuperAdminTest extends TestCase
 
         // Deactivate: data intact, doctors untouched.
         $this->actingAs($this->superAdmin)
-            ->post('/admin/clinics/' . $this->clinicA->id . '/toggle-active')
+            ->post('/admin/clinics/'.$this->clinicA->id.'/toggle-active')
             ->assertRedirect();
         $this->assertFalse((bool) $this->clinicA->fresh()->is_active);
         $this->assertEquals($this->clinicA->id, $this->doctorA->fresh()->clinic_id);
@@ -157,7 +167,7 @@ class Phase5SuperAdminTest extends TestCase
 
         // Reactivate.
         $this->actingAs($this->superAdmin)
-            ->post('/admin/clinics/' . $this->clinicA->id . '/toggle-active')
+            ->post('/admin/clinics/'.$this->clinicA->id.'/toggle-active')
             ->assertRedirect();
         $this->assertTrue((bool) $this->clinicA->fresh()->is_active);
     }
@@ -165,7 +175,7 @@ class Phase5SuperAdminTest extends TestCase
     public function test_deactivate_blocks_tenant_login_and_api(): void
     {
         $this->actingAs($this->superAdmin)
-            ->post('/admin/clinics/' . $this->clinicA->id . '/toggle-active')
+            ->post('/admin/clinics/'.$this->clinicA->id.'/toggle-active')
             ->assertRedirect();
 
         // Web login denied.
@@ -173,7 +183,7 @@ class Phase5SuperAdminTest extends TestCase
         // test app, so log out explicitly before asserting guest state.
         auth()->logout();
         $this->post('/admin/login', [
-            'email' => $this->adminA->email, 'password' => 'password123',
+            'email' => $this->adminA->email, 'password' => 'UjiKuat2026',
         ])->assertSessionHasErrors('email');
         $this->assertGuest();
 
@@ -191,13 +201,13 @@ class Phase5SuperAdminTest extends TestCase
         $this->assertEquals($this->clinicA->id, session('current_clinic_id'));
 
         // Tenant pages follow the session context.
-        $s()->get('/admin/doctors/' . $this->doctorA->id . '/edit')->assertOk();
-        $s()->get('/admin/doctors/' . $this->doctorB->id . '/edit')->assertNotFound();
+        $s()->get('/admin/doctors/'.$this->doctorA->id.'/edit')->assertOk();
+        $s()->get('/admin/doctors/'.$this->doctorB->id.'/edit')->assertNotFound();
 
         $s()->post('/admin/switch-clinic', ['clinic_id' => $this->clinicB->id])->assertRedirect();
         $this->assertEquals($this->clinicB->id, session('current_clinic_id'));
-        $s()->get('/admin/doctors/' . $this->doctorB->id . '/edit')->assertOk();
-        $s()->get('/admin/doctors/' . $this->doctorA->id . '/edit')->assertNotFound();
+        $s()->get('/admin/doctors/'.$this->doctorB->id.'/edit')->assertOk();
+        $s()->get('/admin/doctors/'.$this->doctorA->id.'/edit')->assertNotFound();
 
         // Ownership untouched in DB.
         $this->assertEquals($this->clinicA->id, $this->doctorA->fresh()->clinic_id);
@@ -223,9 +233,8 @@ class Phase5SuperAdminTest extends TestCase
             ->assertRedirect(route('admin.login'));
         $this->assertGuest();
 
-        $this->post('/admin/login', [
-            'email' => $this->superAdmin->email, 'password' => 'password123',
-        ])->assertRedirect(route('admin.dashboard'));
+        $this->loginStaff($this->superAdmin->email)
+            ->assertRedirect(route('admin.dashboard'));
         $this->assertNull(session('current_clinic_id'));
     }
 
@@ -233,7 +242,7 @@ class Phase5SuperAdminTest extends TestCase
 
     public function test_join_approve_reject_lifecycle(): void
     {
-        $email = 'join' . $this->suffix . '@sa.test';
+        $email = 'join'.$this->suffix.'@sa.test';
         $req = $this->mkJoinRequest($email);
 
         $this->actingAs($this->superAdmin)->get('/admin/join-requests')->assertOk()
@@ -241,7 +250,7 @@ class Phase5SuperAdminTest extends TestCase
 
         // Tanpa persetujuan pemilik, super admin tidak boleh memberi akses.
         $this->actingAs($this->superAdmin)
-            ->post('/admin/join-requests/' . $req->id . '/approve')
+            ->post('/admin/join-requests/'.$req->id.'/approve')
             ->assertSessionHasErrors('email');
         $this->assertEquals('pending', $req->fresh()->status);
 
@@ -257,33 +266,33 @@ class Phase5SuperAdminTest extends TestCase
 
         // Duplicate approve -> 404 (no longer pending), no second user.
         $this->actingAs($this->superAdmin)
-            ->post('/admin/join-requests/' . $req->id . '/approve')
+            ->post('/admin/join-requests/'.$req->id.'/approve')
             ->assertNotFound();
         $this->assertEquals(1, User::where('email', $email)->count());
 
         // Reject flow on a fresh request + double reject -> 404.
-        $req2 = $this->mkJoinRequest('join2' . $this->suffix . '@sa.test');
+        $req2 = $this->mkJoinRequest('join2'.$this->suffix.'@sa.test');
         $this->actingAs($this->superAdmin)
-            ->post('/admin/join-requests/' . $req2->id . '/reject')
+            ->post('/admin/join-requests/'.$req2->id.'/reject')
             ->assertRedirect();
         $this->assertEquals('rejected', $req2->fresh()->status);
         $this->actingAs($this->superAdmin)
-            ->post('/admin/join-requests/' . $req2->id . '/reject')
+            ->post('/admin/join-requests/'.$req2->id.'/reject')
             ->assertNotFound();
 
         // Approve after reject -> 404.
         $this->actingAs($this->superAdmin)
-            ->post('/admin/join-requests/' . $req2->id . '/approve')
+            ->post('/admin/join-requests/'.$req2->id.'/approve')
             ->assertNotFound();
     }
 
     public function test_join_request_idor_for_admin(): void
     {
-        $req = $this->mkJoinRequest('idor' . $this->suffix . '@sa.test');
+        $req = $this->mkJoinRequest('idor'.$this->suffix.'@sa.test');
 
         $this->actingAs($this->adminA)->get('/admin/join-requests')->assertStatus(403);
         $this->actingAs($this->adminA)
-            ->post('/admin/join-requests/' . $req->id . '/reject')
+            ->post('/admin/join-requests/'.$req->id.'/reject')
             ->assertStatus(403);
         $this->assertEquals('pending', $req->fresh()->status);
     }

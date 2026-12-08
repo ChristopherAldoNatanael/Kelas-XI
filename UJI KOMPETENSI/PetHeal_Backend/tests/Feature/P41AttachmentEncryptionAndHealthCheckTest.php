@@ -25,7 +25,9 @@ class P41AttachmentEncryptionAndHealthCheckTest extends TestCase
     use DatabaseTransactions;
 
     private MedicalRecord $record;
+
     private User $owner;
+
     private array $cleanupPaths = [];
 
     protected function setUp(): void
@@ -37,30 +39,30 @@ class P41AttachmentEncryptionAndHealthCheckTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $clinic = Clinic::create([
-            'name' => 'P41 ' . $suffix,
-            'slug' => 'p41-' . $suffix,
+            'name' => 'P41 '.$suffix,
+            'slug' => 'p41-'.$suffix,
             'address' => 'Jl. P41',
             'is_active' => true,
         ]);
 
         $this->owner = User::create([
             'name' => 'Owner P41',
-            'email' => 'owner' . $suffix . '@p41.test',
-            'password' => Hash::make('password123'),
+            'email' => 'owner'.$suffix.'@p41.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
 
         $doctorUser = User::create([
             'name' => 'Dokter P41',
-            'email' => 'doctor' . $suffix . '@p41.test',
-            'password' => Hash::make('password123'),
+            'email' => 'doctor'.$suffix.'@p41.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $clinic->id,
         ]);
 
         $doctor = Doctor::create([
             'user_id' => $doctorUser->id,
-            'name' => 'Dr P41 ' . $suffix,
+            'name' => 'Dr P41 '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $clinic->id,
@@ -128,7 +130,7 @@ class P41AttachmentEncryptionAndHealthCheckTest extends TestCase
     public function test_legacy_plaintext_attachment_still_reads_and_can_be_encrypted(): void
     {
         $plaintext = '%PDF-1.4 legacy plaintext P41';
-        $path = 'medical-records/' . $this->record->id . '/legacy-p41.pdf';
+        $path = 'medical-records/'.$this->record->id.'/legacy-p41.pdf';
         Storage::disk('local')->put($path, $plaintext);
         $this->cleanupPaths[] = $path;
 
@@ -162,7 +164,7 @@ class P41AttachmentEncryptionAndHealthCheckTest extends TestCase
 
     public function test_health_check_reports_schema_triggers_audit_and_encryption(): void
     {
-        $path = 'medical-records/' . $this->record->id . '/health-p41.pdf';
+        $path = 'medical-records/'.$this->record->id.'/health-p41.pdf';
         Storage::disk('local')->put($path, 'plain');
         $this->cleanupPaths[] = $path;
 

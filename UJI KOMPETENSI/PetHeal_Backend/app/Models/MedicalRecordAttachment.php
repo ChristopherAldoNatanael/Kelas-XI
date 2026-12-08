@@ -55,7 +55,7 @@ class MedicalRecordAttachment extends Model
      */
     public function getUrlAttribute(): ?string
     {
-        if (!$this->path || !Storage::disk(self::DISK)->exists($this->path)) {
+        if (! $this->path || ! Storage::disk(self::DISK)->exists($this->path)) {
             return null;
         }
 

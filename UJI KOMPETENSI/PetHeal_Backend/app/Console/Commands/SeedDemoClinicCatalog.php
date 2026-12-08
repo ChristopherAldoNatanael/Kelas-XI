@@ -7,6 +7,7 @@ use App\Models\Doctor;
 use App\Models\Service;
 use App\Models\ServiceCategory;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -272,7 +273,7 @@ class SeedDemoClinicCatalog extends Command
                 $clinicSpecializations[$this->normalize($doctor['specialization'])] = true;
             }
 
-            $rows[] = [$clinic->id, $clinic->name, $existingServices . ' → ' . count($services) . ' baru', $existingDoctors . ' → ' . count($doctors) . ' baru'];
+            $rows[] = [$clinic->id, $clinic->name, $existingServices.' → '.count($services).' baru', $existingDoctors.' → '.count($doctors).' baru'];
             $summary[] = [$clinic, $services, $doctors];
         }
 
@@ -282,12 +283,12 @@ class SeedDemoClinicCatalog extends Command
             foreach ($summary as [$clinic, $services, $doctors]) {
                 $this->line("<comment>{$clinic->name}</comment> (dry-run, tidak disimpan)");
                 foreach ($services as $service) {
-                    $this->line('  + layanan: ' . $service['name'] . ' — ' . $service['category']
-                        . ' — Rp ' . number_format($service['price'], 0, ',', '.'));
+                    $this->line('  + layanan: '.$service['name'].' — '.$service['category']
+                        .' — Rp '.number_format($service['price'], 0, ',', '.'));
                 }
                 foreach ($doctors as $doctor) {
-                    $this->line('  + dokter : ' . $doctor['name'] . ' — ' . $doctor['specialization']
-                        . ' — ' . implode(', ', $doctor['available_days']));
+                    $this->line('  + dokter : '.$doctor['name'].' — '.$doctor['specialization']
+                        .' — '.implode(', ', $doctor['available_days']));
                 }
             }
             $this->info('Dry-run selesai. Tidak ada data yang ditulis.');
@@ -317,7 +318,7 @@ class SeedDemoClinicCatalog extends Command
         return self::SUCCESS;
     }
 
-    /** @return \Illuminate\Support\Collection<int, Clinic> */
+    /** @return Collection<int, Clinic> */
     private function clinicsToProcess()
     {
         $filter = trim((string) $this->option('clinic'));
@@ -339,7 +340,7 @@ class SeedDemoClinicCatalog extends Command
      * Susun satu layanan acak yang namanya belum terpakai.
      *
      * @param  array<string, bool>  $used  nama ternormalisasi yang sudah dipakai
-     * @param  array<string, int>   $categoryIds  slug kategori → id
+     * @param  array<string, int>  $categoryIds  slug kategori → id
      * @return array<string, mixed>|null
      */
     private function makeService(array $used, array $categoryIds): ?array
@@ -415,7 +416,7 @@ class SeedDemoClinicCatalog extends Command
             return [
                 'name' => $name,
                 'specialization' => $specializationPool[array_rand($specializationPool)],
-                'phone' => '0812' . str_pad((string) random_int(0, 99_999_999), 8, '0', STR_PAD_LEFT),
+                'phone' => '0812'.str_pad((string) random_int(0, 99_999_999), 8, '0', STR_PAD_LEFT),
                 'email' => $this->uniqueDoctorEmail($slug),
                 'available_days' => $days,
                 'start_time' => $shift[0],
@@ -430,12 +431,12 @@ class SeedDemoClinicCatalog extends Command
     /** Email contoh yang tidak bentrok dengan akun mana pun. */
     private function uniqueDoctorEmail(string $slug): string
     {
-        $base = $slug . '@demo.petheal.test';
+        $base = $slug.'@demo.petheal.test';
         if (! Doctor::where('email', $base)->exists()) {
             return $base;
         }
 
-        return $slug . '+' . random_int(10, 99_999) . '@demo.petheal.test';
+        return $slug.'+'.random_int(10, 99_999).'@demo.petheal.test';
     }
 
     private function serviceDescription(string $name, string $category): string

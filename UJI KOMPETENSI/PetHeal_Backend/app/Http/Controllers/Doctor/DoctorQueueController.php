@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Doctor;
 use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Services\QueueService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use RuntimeException;
 
@@ -18,9 +19,7 @@ use RuntimeException;
  */
 class DoctorQueueController extends DoctorPortalController
 {
-    public function __construct(private readonly QueueService $queue)
-    {
-    }
+    public function __construct(private readonly QueueService $queue) {}
 
     public function index(Request $request)
     {
@@ -135,7 +134,7 @@ class DoctorQueueController extends DoctorPortalController
 
         // Nomor hanya untuk tanggal booking itu sendiri; mencegah pasien
         // besok masuk papan hari ini karena salah pilih tanggal.
-        if (\Carbon\Carbon::parse($booking->booking_date)->toDateString() !== $date) {
+        if (Carbon::parse($booking->booking_date)->toDateString() !== $date) {
             return back()->with('error', 'Tanggal check-in harus sama dengan tanggal booking.');
         }
 
@@ -169,7 +168,7 @@ class DoctorQueueController extends DoctorPortalController
         }
 
         AuditLog::log(
-            'doctor.queue.' . $status,
+            'doctor.queue.'.$status,
             "Dokter mengubah antrian #{$updated->queue_number} → {$updated->queue_status}.",
             $updated
         );

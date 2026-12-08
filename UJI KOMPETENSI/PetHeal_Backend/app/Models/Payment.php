@@ -11,18 +11,29 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 class Payment extends Model
 {
     public const TYPE_CONSULTATION = 'consultation';
+
     public const TYPE_MEDICAL_RECORD = 'medical_record';
+
     public const TYPE_PET_SHOP = 'pet_shop';
 
     public const STATUS_UNPAID = 'unpaid';
+
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_PAID = 'paid';
+
     public const STATUS_FAILED = 'failed';
+
     public const STATUS_EXPIRED = 'expired';
+
     public const STATUS_CANCELLED = 'cancelled';
+
     public const STATUS_REFUND_PENDING = 'refund_pending';
+
     public const STATUS_PARTIALLY_REFUNDED = 'partially_refunded';
+
     public const STATUS_REFUNDED = 'refunded';
+
     public const STATUS_CHARGEBACK = 'chargeback';
 
     /**
@@ -141,7 +152,7 @@ class Payment extends Model
      */
     public function isOnline(): bool
     {
-        return !$this->isOffline();
+        return ! $this->isOffline();
     }
 
     public function scopeForClinic(Builder $query, ?int $clinicId): Builder
@@ -177,6 +188,6 @@ class Payment extends Model
 
     public static function generatePaymentCode(): string
     {
-        return 'PAY-' . now()->format('ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+        return 'PAY-'.now()->format('ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
     }
 }

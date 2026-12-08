@@ -33,20 +33,20 @@ class SyncTunnelUrl extends Command
         $api = rtrim((string) $this->option('api'), '/');
         $envPath = (string) ($this->option('env-file') ?: base_path('.env'));
 
-        if (!is_file($envPath)) {
+        if (! is_file($envPath)) {
             $this->error("Berkas env tidak ditemukan: {$envPath}");
 
             return self::FAILURE;
         }
 
         try {
-            $response = Http::timeout(5)->get($api . '/api/tunnels');
+            $response = Http::timeout(5)->get($api.'/api/tunnels');
         } catch (\Throwable $e) {
-            return $this->stop('ngrok tidak bisa dihubungi di ' . $api . '. Jalankan `ngrok http 8000` lebih dulu.');
+            return $this->stop('ngrok tidak bisa dihubungi di '.$api.'. Jalankan `ngrok http 8000` lebih dulu.');
         }
 
-        if (!$response->successful()) {
-            return $this->stop('API ngrok menjawab HTTP ' . $response->status() . '.');
+        if (! $response->successful()) {
+            return $this->stop('API ngrok menjawab HTTP '.$response->status().'.');
         }
 
         $publicUrl = $this->pickHttpsTunnel((array) $response->json('tunnels', []));
@@ -78,9 +78,9 @@ class SyncTunnelUrl extends Command
         $this->newLine();
         $this->line('Langkah berikutnya:');
         $this->line('  1. Pastikan Android memakai URL yang sama:');
-        $this->line('     ' . $this->androidNote($publicUrl));
+        $this->line('     '.$this->androidNote($publicUrl));
         $this->line('  2. Restart `php artisan serve` bila sedang berjalan, lalu buka:');
-        $this->line('     ' . $publicUrl . '/admin/login');
+        $this->line('     '.$publicUrl.'/admin/login');
 
         return self::SUCCESS;
     }
@@ -108,11 +108,11 @@ class SyncTunnelUrl extends Command
     {
         $old = '';
 
-        if (preg_match('/^' . preg_quote($key, '/') . '=(.*)$/m', $env, $match)) {
+        if (preg_match('/^'.preg_quote($key, '/').'=(.*)$/m', $env, $match)) {
             $old = trim($match[1]);
-            $env = preg_replace('/^' . preg_quote($key, '/') . '=.*$/m', $key . '=' . $value, $env, 1) ?? $env;
+            $env = preg_replace('/^'.preg_quote($key, '/').'=.*$/m', $key.'='.$value, $env, 1) ?? $env;
         } else {
-            $env = rtrim($env, "\r\n") . PHP_EOL . $key . '=' . $value . PHP_EOL;
+            $env = rtrim($env, "\r\n").PHP_EOL.$key.'='.$value.PHP_EOL;
         }
 
         return [$env, $old];
@@ -123,16 +123,16 @@ class SyncTunnelUrl extends Command
     {
         $path = base_path('../PetHeal_Android/local.properties');
 
-        if (!is_file($path)) {
+        if (! is_file($path)) {
             return 'local.properties Android tidak ditemukan dari sini.';
         }
 
-        if (!preg_match('/^BACKEND_BASE_URL=(.*)$/m', (string) file_get_contents($path), $m)) {
+        if (! preg_match('/^BACKEND_BASE_URL=(.*)$/m', (string) file_get_contents($path), $m)) {
             return 'BACKEND_BASE_URL tidak ada di local.properties.';
         }
 
         $android = trim($m[1]);
-        $expected = $publicUrl . '/api/';
+        $expected = $publicUrl.'/api/';
 
         return $android === $expected
             ? "sudah cocok ({$android})"

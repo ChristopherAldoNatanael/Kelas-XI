@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\MedicalRecord;
 use App\Models\MedicalRecordVersion;
+use App\Models\VitalMeasurement;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -120,7 +121,7 @@ class MedicalRecordVersionService
                 'measured_at',
             ]) : null,
             'vital_series' => $record->vitalMeasurements
-                ->where('status', \App\Models\VitalMeasurement::STATUS_RECORDED)
+                ->where('status', VitalMeasurement::STATUS_RECORDED)
                 ->map(fn ($measurement) => $measurement->toSeriesArray())
                 ->values()
                 ->all(),

@@ -46,16 +46,17 @@ class CheckMedicalRecordLinks extends Command
             return $total === 0 ? self::SUCCESS : self::FAILURE;
         }
 
-        $this->info("Pemeriksaan relasi rekam medis — clinic: " . ($clinicId ?? 'semua'));
+        $this->info('Pemeriksaan relasi rekam medis — clinic: '.($clinicId ?? 'semua'));
         $this->newLine();
 
         foreach ($issues as $name => $rows) {
             if ($rows === []) {
                 $this->line("  OK  {$name}");
+
                 continue;
             }
 
-            $this->error('  DRIFT ' . $name . ' (' . count($rows) . ')');
+            $this->error('  DRIFT '.$name.' ('.count($rows).')');
             $this->table(array_keys((array) $rows[0]), array_map(
                 fn ($row) => array_values((array) $row),
                 $rows

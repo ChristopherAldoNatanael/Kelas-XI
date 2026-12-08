@@ -8,6 +8,7 @@ use App\Models\Prescription;
 use App\Models\PrescriptionItem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -22,8 +23,7 @@ class PrescriptionService
     public function __construct(
         private readonly MedicineStockService $stock,
         private readonly DoseCheckService $doseCheck
-    ) {
-    }
+    ) {}
 
     /**
      * Samakan item resep sebuah rekam medis dengan input form.
@@ -36,6 +36,7 @@ class PrescriptionService
      *
      * @param  array<int, array<string, mixed>>  $items
      * @return float total biaya obat
+     *
      * @throws RuntimeException bila stok tidak cukup
      */
     public function syncForRecord(MedicalRecord $record, array $items): float
@@ -77,7 +78,7 @@ class PrescriptionService
 
             foreach ($items as $row) {
                 $medicineId = $row['medicine_id'] ?? null;
-                if (!$medicineId) {
+                if (! $medicineId) {
                     continue;
                 }
 
@@ -87,14 +88,14 @@ class PrescriptionService
                     ->where('clinic_id', $record->clinic_id)
                     ->first();
 
-                if (!$medicine) {
+                if (! $medicine) {
                     continue;
                 }
 
-                if (!$medicine->is_active) {
+                if (! $medicine->is_active) {
                     throw new RuntimeException(
                         "Obat {$medicine->name} sudah dinonaktifkan (dimusnahkan atau dihentikan) "
-                        . "dan tidak bisa diresepkan."
+                        .'dan tidak bisa diresepkan.'
                     );
                 }
 
@@ -110,11 +111,11 @@ class PrescriptionService
                 if ($dispensable + 0.0001 < $quantity) {
                     throw new RuntimeException(
                         "Stok layak pakai {$medicine->name} tidak cukup. Tersedia "
-                        . rtrim(rtrim(number_format($dispensable, 2, ',', '.'), '0'), ',')
-                        . " {$medicine->unit}, diminta "
-                        . rtrim(rtrim(number_format($quantity, 2, ',', '.'), '0'), ',')
-                        . " {$medicine->unit}. Batch kedaluwarsa tidak boleh dipakai; "
-                        . 'karantina lalu musnahkan batch tersebut.'
+                        .rtrim(rtrim(number_format($dispensable, 2, ',', '.'), '0'), ',')
+                        ." {$medicine->unit}, diminta "
+                        .rtrim(rtrim(number_format($quantity, 2, ',', '.'), '0'), ',')
+                        ." {$medicine->unit}. Batch kedaluwarsa tidak boleh dipakai; "
+                        .'karantina lalu musnahkan batch tersebut.'
                     );
                 }
 
@@ -172,7 +173,7 @@ class PrescriptionService
                 $prescription->forceFill([
                     'status' => Prescription::STATUS_DISPENSED,
                     'notes' => 'Diserahkan otomatis oleh alur resep kompatibilitas; '
-                        . 'dispensasi baru memakai DispensationService.',
+                        .'dispensasi baru memakai DispensationService.',
                 ])->save();
             }
 
@@ -202,7 +203,7 @@ class PrescriptionService
     private function prescriptionNumber(int $clinicId): string
     {
         do {
-            $number = sprintf('RX-%d-%s-%s', $clinicId, now()->format('Ymd'), strtoupper(\Illuminate\Support\Str::random(6)));
+            $number = sprintf('RX-%d-%s-%s', $clinicId, now()->format('Ymd'), strtoupper(Str::random(6)));
         } while (Prescription::where('clinic_id', $clinicId)->where('prescription_number', $number)->exists());
 
         return $number;

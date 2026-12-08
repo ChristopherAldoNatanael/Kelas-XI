@@ -15,14 +15,19 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class VitalMeasurement extends Model
 {
     public const STATUS_RECORDED = 'recorded';
+
     public const STATUS_VOID = 'void';
 
     public const SOURCE_MANUAL = 'manual';
+
     public const SOURCE_LEGACY = 'legacy';
+
     public const SOURCE_DEVICE = 'device';
 
     public const SHIFT_DAY = 'pagi';
+
     public const SHIFT_EVENING = 'siang';
+
     public const SHIFT_NIGHT = 'malam';
 
     public const SHIFTS = [

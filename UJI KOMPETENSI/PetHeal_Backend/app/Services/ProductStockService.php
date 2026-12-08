@@ -4,9 +4,9 @@ namespace App\Services;
 
 use App\Exceptions\InsufficientStockException;
 use App\Models\ProductOrder;
-use App\Models\ProductOrderItem;
 use App\Models\ProductStockMovement;
 use App\Models\ProductVariant;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -59,7 +59,7 @@ class ProductStockService
                     $locked,
                     null,
                     $actorId,
-                    'Reservasi pesanan ' . $locked->order_number
+                    'Reservasi pesanan '.$locked->order_number
                 );
             }
 
@@ -97,7 +97,7 @@ class ProductStockService
                         $type,
                         -1 * $releaseQty,
                         $locked,
-                        $note ?? 'Pelepasan reservasi ' . $locked->order_number,
+                        $note ?? 'Pelepasan reservasi '.$locked->order_number,
                         $actorId
                     );
                 }
@@ -154,7 +154,7 @@ class ProductStockService
                     ProductStockMovement::TYPE_SALE,
                     -1 * $qty,
                     $locked,
-                    'Penjualan ' . $locked->order_number,
+                    'Penjualan '.$locked->order_number,
                     $actorId
                 );
             }
@@ -216,13 +216,13 @@ class ProductStockService
 
     private function lockVariant(?int $variantId): ProductVariant
     {
-        if (!$variantId) {
+        if (! $variantId) {
             throw new RuntimeException('Varian produk tidak ditemukan pada item pesanan.');
         }
 
         $variant = ProductVariant::whereKey($variantId)->lockForUpdate()->first();
 
-        if (!$variant) {
+        if (! $variant) {
             throw new RuntimeException('Varian produk sudah tidak tersedia.');
         }
 
@@ -269,7 +269,7 @@ class ProductStockService
     /**
      * Stok rendah untuk peringatan dashboard.
      *
-     * @return \Illuminate\Database\Eloquent\Collection<int, ProductVariant>
+     * @return Collection<int, ProductVariant>
      */
     public function lowStockVariants(int $clinicId, int $limit = 5)
     {

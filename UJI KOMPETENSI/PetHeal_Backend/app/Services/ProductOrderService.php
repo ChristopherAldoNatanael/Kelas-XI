@@ -11,6 +11,7 @@ use App\Models\ProductOrderStatusHistory;
 use App\Models\ProductVariant;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -27,7 +28,7 @@ class ProductOrderService
     ) {}
 
     /**
-     * @param array<int, array{variant_id:int, quantity:int}> $items
+     * @param  array<int, array{variant_id:int, quantity:int}>  $items
      */
     public function placeOrder(
         User $user,
@@ -36,7 +37,7 @@ class ProductOrderService
         ?string $notes = null,
         ?string $customerPhone = null
     ): ProductOrder {
-        if (!in_array($paymentMethod, [ProductOrder::METHOD_ONLINE, ProductOrder::METHOD_PAY_AT_CLINIC], true)) {
+        if (! in_array($paymentMethod, [ProductOrder::METHOD_ONLINE, ProductOrder::METHOD_PAY_AT_CLINIC], true)) {
             throw ValidationException::withMessages([
                 'payment_method' => 'Metode pembayaran tidak dikenal.',
             ]);
@@ -90,7 +91,7 @@ class ProductOrderService
             /** @var Clinic|null $clinic */
             $clinic = $variants->first()->product->clinic;
 
-            if (!$clinic || !$clinic->is_active) {
+            if (! $clinic || ! $clinic->is_active) {
                 throw ValidationException::withMessages(['items' => 'Klinik penjual sedang tidak aktif.']);
             }
 
@@ -109,7 +110,7 @@ class ProductOrderService
                     ]);
                 }
 
-                if (!$product->is_active || $product->trashed() || !$variant->is_active) {
+                if (! $product->is_active || $product->trashed() || ! $variant->is_active) {
                     throw ValidationException::withMessages([
                         'items' => sprintf('%s — %s sedang tidak dijual.', $product->name, $variant->name),
                     ]);
@@ -203,7 +204,7 @@ class ProductOrderService
                 return $locked->fresh(['items', 'statusHistories', 'clinic']);
             }
 
-            if (!$locked->canTransitionTo($toStatus)) {
+            if (! $locked->canTransitionTo($toStatus)) {
                 throw ValidationException::withMessages([
                     'status' => sprintf(
                         'Status pesanan tidak dapat diubah dari %s ke %s.',
@@ -217,8 +218,8 @@ class ProductOrderService
             // diterima. Pembayaran "bayar di klinik" tetap dicatat lewat
             // alur kas (recordCashPayment) saat barang diserahkan.
             if ($toStatus === ProductOrder::STATUS_COMPLETED
-                && !$locked->isPaid()
-                && !$locked->isPayAtClinic()) {
+                && ! $locked->isPaid()
+                && ! $locked->isPayAtClinic()) {
                 throw ValidationException::withMessages([
                     'payment' => 'Pembayaran belum lunas; pesanan tidak dapat diselesaikan.',
                 ]);
@@ -292,7 +293,7 @@ class ProductOrderService
             // pass lama dicabut saat pesanan selesai/dibatalkan/kedaluwarsa.
             // Service di-resolve lazy untuk menghindari dependensi melingkar
             // (PickupPassService memakai service ini untuk menyelesaikan order).
-            $pickupPasses = app(\App\Services\PickupPassService::class);
+            $pickupPasses = app(PickupPassService::class);
 
             if ($toStatus === ProductOrder::STATUS_READY_FOR_PICKUP) {
                 $pickupPasses->issue($locked);
@@ -308,7 +309,7 @@ class ProductOrderService
                         $locked->fresh(['clinic'])
                     );
                 } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning('Pet Shop notification failed', [
+                    Log::warning('Pet Shop notification failed', [
                         'order_id' => $locked->id,
                         'message' => $e->getMessage(),
                     ]);
@@ -331,7 +332,7 @@ class ProductOrderService
             ]);
         }
 
-        if (!in_array($order->status, [
+        if (! in_array($order->status, [
             ProductOrder::STATUS_PENDING_PAYMENT,
             ProductOrder::STATUS_AWAITING_CONFIRMATION,
         ], true)) {

@@ -23,9 +23,7 @@ class ParamedicAuthorizationService
         'non_invasive',
     ];
 
-    public function __construct(private readonly ProfessionalCredentialService $credentials)
-    {
-    }
+    public function __construct(private readonly ProfessionalCredentialService $credentials) {}
 
     public function authorizeAction(
         Paramedic $paramedic,
@@ -134,7 +132,7 @@ class ParamedicAuthorizationService
             );
         }
 
-        return DB::transaction(function () use ($paramedic, $attributes, $approver, $doctor, $actionCode, $mode) {
+        return DB::transaction(function () use ($paramedic, $attributes, $approver, $actionCode, $mode) {
             ParamedicAuthorization::where('paramedic_id', $paramedic->id)
                 ->where('action_code', $actionCode)
                 ->where('is_active', true)

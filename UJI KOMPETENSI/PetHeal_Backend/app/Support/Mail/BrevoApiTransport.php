@@ -26,9 +26,7 @@ final class BrevoApiTransport implements TransportInterface
 {
     private const ENDPOINT = 'https://api.brevo.com/v3/smtp/email';
 
-    public function __construct(private readonly string $apiKey)
-    {
-    }
+    public function __construct(private readonly string $apiKey) {}
 
     public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
     {
@@ -36,7 +34,7 @@ final class BrevoApiTransport implements TransportInterface
 
         $email = $message instanceof Email ? $message : $message->getOriginalMessage();
 
-        if (!$email instanceof Email) {
+        if (! $email instanceof Email) {
             throw new TransportException('Brevo API hanya bisa mengirim pesan Email.');
         }
 
@@ -67,7 +65,7 @@ final class BrevoApiTransport implements TransportInterface
             $reason = $response->json('message') ?? $response->body();
 
             throw new TransportException(
-                'Brevo API menolak pengiriman: ' . mb_substr((string) $reason, 0, 250),
+                'Brevo API menolak pengiriman: '.mb_substr((string) $reason, 0, 250),
                 $response->status(),
             );
         }

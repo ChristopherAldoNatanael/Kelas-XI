@@ -22,8 +22,7 @@ class MailDeliveryCheck extends Mailable
         public string $sentAt,
         public string $mailerName,
         public string $fromAddress,
-    ) {
-    }
+    ) {}
 
     public function build()
     {

@@ -11,6 +11,21 @@
             <directory>tests/Unit</directory>
         </testsuite>
     </testsuites>
+    <!-- Cakupan diukur hanya dari kode aplikasi (bukan vendor, migrasi, atau
+         seeder). Jalankan dengan flag coverage pada phpunit (butuh Xdebug atau
+         PCOV). Laporan HTML/XML ditulis ke build/coverage/. -->
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+        <exclude>
+            <directory>app/Console/Commands</directory>
+        </exclude>
+    </source>
+    <!-- Konfigurasi cakupan sengaja TIDAK ditulis di sini: bila berkas ini
+         meminta laporan cakupan, PHPUnit memberi peringatan (dan exit code 1)
+         pada mesin tanpa Xdebug/PCOV. Laporan dibuat lewat flag di CI, lihat
+         docs/CI_CD.md bagian 3. -->
     <php>
         <env name="APP_ENV" value="testing"/>
         <env name="CACHE_STORE" value="array"/>

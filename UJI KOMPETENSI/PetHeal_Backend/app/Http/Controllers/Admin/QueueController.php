@@ -5,8 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Booking;
+use App\Models\Clinic;
+use App\Models\Doctor;
 use App\Services\QueueService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use RuntimeException;
 
 /**
@@ -19,19 +22,17 @@ use RuntimeException;
  */
 class QueueController extends Controller
 {
-    public function __construct(private readonly QueueService $queue)
-    {
-    }
+    public function __construct(private readonly QueueService $queue) {}
 
-    public function index(\Illuminate\Http\Request $request)
+    public function index(Request $request)
     {
         $clinicId = currentClinicId();
 
         // Super admin tanpa klinik tidak punya antrian untuk ditampilkan;
         // arahkan memilih klinik dulu alih-alih menampilkan data campur.
-        if (!$clinicId) {
+        if (! $clinicId) {
             return view('admin.queue.select_clinic', [
-                'clinics' => \App\Models\Clinic::where('is_active', true)->orderBy('name')->get(),
+                'clinics' => Clinic::where('is_active', true)->orderBy('name')->get(),
             ]);
         }
 
@@ -56,8 +57,8 @@ class QueueController extends Controller
                 'total' => $board['waiting']->count() + $board['serving']->count() + $board['finished']->count(),
                 'waiting' => $board['waiting']->count(),
                 'serving' => $board['serving']->count(),
-                'done' => $board['finished']->where('queue_status', \App\Services\QueueService::STATUS_DONE)->count(),
-                'no_show' => $board['finished']->where('queue_status', \App\Services\QueueService::STATUS_NO_SHOW)->count(),
+                'done' => $board['finished']->where('queue_status', QueueService::STATUS_DONE)->count(),
+                'no_show' => $board['finished']->where('queue_status', QueueService::STATUS_NO_SHOW)->count(),
             ];
         }
 
@@ -82,17 +83,17 @@ class QueueController extends Controller
             ->orderBy('booking_time')
             ->get();
 
-        $doctors = \App\Models\Doctor::where('clinic_id', $clinicId)
+        $doctors = Doctor::where('clinic_id', $clinicId)
             ->where('is_active', true)
             ->orderBy('name')
             ->get();
 
         // Riwayat perubahan status antrian hari itu — diambil dari audit log
         // yang sudah ditulis controller, bukan tabel duplikat.
-        $history = \App\Models\AuditLog::with('user')
+        $history = AuditLog::with('user')
             ->where('clinic_id', $clinicId)
             ->whereIn('action', ['queue.check_in', 'queue.check_in.patient', 'queue.status', 'queue.call_next', 'doctor.queue.called', 'doctor.queue.in_service', 'doctor.queue.no_show'])
-            ->whereBetween('created_at', [\Illuminate\Support\Carbon::parse($date)->startOfDay(), \Illuminate\Support\Carbon::parse($date)->endOfDay()])
+            ->whereBetween('created_at', [Carbon::parse($date)->startOfDay(), Carbon::parse($date)->endOfDay()])
             ->latest()
             ->limit(20)
             ->get();
@@ -108,7 +109,7 @@ class QueueController extends Controller
             // Ditampilkan besar di halaman supaya staf selalu tahu antrian
             // klinik mana yang sedang dibuka (akun multi-klinik sering
             // tertukar dan mengira check-in "tidak masuk").
-            'clinicName' => \App\Models\Clinic::whereKey($clinicId)->value('name'),
+            'clinicName' => Clinic::whereKey($clinicId)->value('name'),
         ]);
     }
 
@@ -143,7 +144,7 @@ class QueueController extends Controller
     public function updateStatus(Request $request, int $id)
     {
         $request->validate([
-            'queue_status' => 'required|in:' . implode(',', QueueService::STATUSES),
+            'queue_status' => 'required|in:'.implode(',', QueueService::STATUSES),
             'reason' => 'nullable|string|max:255',
         ]);
 
@@ -172,7 +173,7 @@ class QueueController extends Controller
     public function callNext(Request $request)
     {
         $clinicId = currentClinicId();
-        if (!$clinicId) {
+        if (! $clinicId) {
             return back()->with('error', 'Pilih klinik terlebih dahulu.');
         }
 
@@ -180,7 +181,7 @@ class QueueController extends Controller
 
         $next = $this->queue->callNext($clinicId, $date);
 
-        if (!$next) {
+        if (! $next) {
             return back()->with('warning', 'Tidak ada antrian yang menunggu.');
         }
 
@@ -197,7 +198,7 @@ class QueueController extends Controller
     {
         $raw = (string) $request->input('date', '');
 
-        return \Illuminate\Support\Carbon::hasFormat($raw, 'Y-m-d')
+        return Carbon::hasFormat($raw, 'Y-m-d')
             ? $raw
             : today()->toDateString();
     }

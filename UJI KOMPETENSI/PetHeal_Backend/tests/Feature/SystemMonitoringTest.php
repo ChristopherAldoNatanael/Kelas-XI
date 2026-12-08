@@ -452,7 +452,7 @@ class SystemMonitoringTest extends TestCase
         return User::create([
             'name' => 'Monitoring '.$suffix,
             'email' => 'monitoring-'.$suffix.'@test.local',
-            'password' => Hash::make('password123'),
+            'password' => Hash::make('UjiKuat2026'),
             'role' => $role,
             'clinic_id' => $clinicId,
         ]);

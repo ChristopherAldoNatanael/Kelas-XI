@@ -32,8 +32,8 @@ class ClinicAdminDeletionTest extends TestCase
     private function makeClinic(string $suffix): Clinic
     {
         return Clinic::create([
-            'name' => 'Hapus Admin ' . $suffix,
-            'slug' => 'hapus-admin-' . $suffix,
+            'name' => 'Hapus Admin '.$suffix,
+            'slug' => 'hapus-admin-'.$suffix,
             'address' => 'Jl. Uji',
             'is_active' => true,
         ]);
@@ -42,9 +42,9 @@ class ClinicAdminDeletionTest extends TestCase
     private function makeUser(string $suffix, string $role, ?int $clinicId = null): User
     {
         return User::create([
-            'name' => $role . ' ' . $suffix,
-            'email' => $role . $suffix . '@hapus.test',
-            'password' => Hash::make('password123'),
+            'name' => $role.' '.$suffix,
+            'email' => $role.$suffix.'@hapus.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => $role,
             'clinic_id' => $clinicId,
             'email_verified_at' => now(),
@@ -55,8 +55,8 @@ class ClinicAdminDeletionTest extends TestCase
     {
         $suffix = strtolower(Str::random(6));
         $clinic = $this->makeClinic($suffix);
-        $super = $this->makeUser('super' . $suffix, 'super_admin');
-        $target = $this->makeUser('target' . $suffix, 'clinic_admin', $clinic->id);
+        $super = $this->makeUser('super'.$suffix, 'super_admin');
+        $target = $this->makeUser('target'.$suffix, 'clinic_admin', $clinic->id);
 
         // Token & device token harus ikut hilang supaya akun tidak bisa dipakai lagi.
         $target->createToken('uji-hapus');
@@ -88,8 +88,8 @@ class ClinicAdminDeletionTest extends TestCase
     {
         $suffix = strtolower(Str::random(6));
         $clinic = $this->makeClinic($suffix);
-        $actor = $this->makeUser('aktor' . $suffix, 'clinic_admin', $clinic->id);
-        $target = $this->makeUser('rekan' . $suffix, 'clinic_admin', $clinic->id);
+        $actor = $this->makeUser('aktor'.$suffix, 'clinic_admin', $clinic->id);
+        $target = $this->makeUser('rekan'.$suffix, 'clinic_admin', $clinic->id);
 
         $this->actingAs($actor)
             ->delete(route('admin.users.destroy', $target->id))
@@ -103,8 +103,8 @@ class ClinicAdminDeletionTest extends TestCase
     public function test_super_admin_account_cannot_be_deleted(): void
     {
         $suffix = strtolower(Str::random(6));
-        $super = $this->makeUser('super' . $suffix, 'super_admin');
-        $other = $this->makeUser('other' . $suffix, 'super_admin');
+        $super = $this->makeUser('super'.$suffix, 'super_admin');
+        $other = $this->makeUser('other'.$suffix, 'super_admin');
 
         $this->actingAs($super)
             ->delete(route('admin.users.destroy', $other->id))
@@ -118,17 +118,17 @@ class ClinicAdminDeletionTest extends TestCase
     {
         $suffix = strtolower(Str::random(6));
         $clinic = $this->makeClinic($suffix);
-        $super = $this->makeUser('super' . $suffix, 'super_admin');
-        $target = $this->makeUser('target' . $suffix, 'clinic_admin', $clinic->id);
+        $super = $this->makeUser('super'.$suffix, 'super_admin');
+        $target = $this->makeUser('target'.$suffix, 'clinic_admin', $clinic->id);
 
         $pet = Pet::create([
             'user_id' => $target->id,
-            'name' => 'Kucing ' . $suffix,
+            'name' => 'Kucing '.$suffix,
             'species' => 'cat',
         ]);
 
         $doctor = Doctor::create([
-            'name' => 'Dr Hapus ' . $suffix,
+            'name' => 'Dr Hapus '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $clinic->id,
@@ -165,14 +165,14 @@ class ClinicAdminDeletionTest extends TestCase
     {
         $suffix = strtolower(Str::random(6));
         $clinic = $this->makeClinic($suffix);
-        $super = $this->makeUser('super' . $suffix, 'super_admin');
-        $clinicAdmin = $this->makeUser('aktor' . $suffix, 'clinic_admin', $clinic->id);
-        $target = $this->makeUser('target' . $suffix, 'clinic_admin', $clinic->id);
+        $super = $this->makeUser('super'.$suffix, 'super_admin');
+        $clinicAdmin = $this->makeUser('aktor'.$suffix, 'clinic_admin', $clinic->id);
+        $target = $this->makeUser('target'.$suffix, 'clinic_admin', $clinic->id);
 
         $deleteUrl = route('admin.users.destroy', $target->id);
         // Aksi hapus memakai path yang sama dengan halaman detail (beda method),
         // jadi yang diperiksa adalah markup form-nya, bukan URL mentah.
-        $deleteForm = 'action="' . $deleteUrl . '"';
+        $deleteForm = 'action="'.$deleteUrl.'"';
 
         // Super admin: tombol hapus muncul dan pembungkusnya memakai konfirmasi
         // khusus admin (bukan pesan hapus data biasa).

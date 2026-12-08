@@ -17,7 +17,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('clinics', function (Blueprint $table) {
-            if (!Schema::hasColumn('clinics', 'slot_interval_minutes')) {
+            if (! Schema::hasColumn('clinics', 'slot_interval_minutes')) {
                 $table->unsignedSmallInteger('slot_interval_minutes')->default(30)->after('operating_days');
             }
         });

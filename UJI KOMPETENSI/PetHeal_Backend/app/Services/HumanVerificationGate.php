@@ -25,8 +25,7 @@ class HumanVerificationGate
     public function __construct(
         private readonly TurnstileService $turnstile,
         private readonly CaptchaService $native,
-    ) {
-    }
+    ) {}
 
     public function provider(): string
     {
@@ -68,10 +67,18 @@ class HumanVerificationGate
 
     /**
      * @return array{ok:bool,payload:?array}
-     *         payload = data siap kirim ke klien saat gagal.
+     *                                       payload = data siap kirim ke klien saat gagal.
      */
     public function verify(Request $request, string $purpose): array
     {
+        // Lingkungan uji otomatis tidak bisa menyelesaikan captcha (butuh
+        // jaringan Cloudflare / jawaban soal). Matikan lewat
+        // HUMAN_VERIFICATION_ENABLED=false di `.env.testing`; di produksi
+        // nilai itu ditolak oleh `petheal:security-check`.
+        if (! config('security.human_verification_enabled', true)) {
+            return ['ok' => true, 'payload' => null];
+        }
+
         $token = $request->input('turnstile_token') ?? $request->input('cf-turnstile-response');
         $hasNativeFields = $request->filled('captcha_id') && $request->filled('captcha_answer');
 

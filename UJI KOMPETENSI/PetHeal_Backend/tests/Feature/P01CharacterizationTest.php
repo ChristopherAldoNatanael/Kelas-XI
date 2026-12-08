@@ -28,19 +28,33 @@ class P01CharacterizationTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $ownerA;
+
     private User $ownerB;
+
     private User $adminA;
+
     private User $doctorUserA;
+
     private Doctor $doctorA;
+
     private Doctor $doctorB;
+
     private Pet $petA;
+
     private Pet $petB;
+
     private Booking $bookingA;
+
     private Booking $bookingB;
+
     private MedicalRecord $recordA;
+
     private MedicalRecord $recordB;
 
     protected function setUp(): void
@@ -51,23 +65,23 @@ class P01CharacterizationTest extends TestCase
         $this->suffix = strtolower(Str::random(6));
 
         $this->clinicA = Clinic::create([
-            'name' => 'P01 A ' . $this->suffix,
-            'slug' => 'p01-a-' . $this->suffix,
+            'name' => 'P01 A '.$this->suffix,
+            'slug' => 'p01-a-'.$this->suffix,
             'address' => 'Jl. P01 A',
             'is_active' => true,
         ]);
         $this->clinicB = Clinic::create([
-            'name' => 'P01 B ' . $this->suffix,
-            'slug' => 'p01-b-' . $this->suffix,
+            'name' => 'P01 B '.$this->suffix,
+            'slug' => 'p01-b-'.$this->suffix,
             'address' => 'Jl. P01 B',
             'is_active' => true,
         ]);
 
         $mkUser = function (string $tag, int $clinicId, string $role = 'user') {
             return User::create([
-                'name' => $tag . ' ' . $this->suffix,
-                'email' => $tag . $this->suffix . '@p01.test',
-                'password' => Hash::make('password123'),
+                'name' => $tag.' '.$this->suffix,
+                'email' => $tag.$this->suffix.'@p01.test',
+                'password' => Hash::make('UjiKuat2026'),
                 'role' => $role,
                 'clinic_id' => $clinicId,
             ]);
@@ -79,7 +93,7 @@ class P01CharacterizationTest extends TestCase
         $this->doctorUserA = $mkUser('doctor-a', $this->clinicA->id, 'doctor');
 
         $this->doctorA = Doctor::create([
-            'name' => 'Dr P01 A ' . $this->suffix,
+            'name' => 'Dr P01 A '.$this->suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinicA->id,
@@ -89,7 +103,7 @@ class P01CharacterizationTest extends TestCase
             'end_time' => '17:00:00',
         ]);
         $this->doctorB = Doctor::create([
-            'name' => 'Dr P01 B ' . $this->suffix,
+            'name' => 'Dr P01 B '.$this->suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinicB->id,
@@ -99,13 +113,13 @@ class P01CharacterizationTest extends TestCase
         ]);
 
         $serviceA = Service::create([
-            'name' => 'Layanan P01 A ' . $this->suffix,
+            'name' => 'Layanan P01 A '.$this->suffix,
             'price' => 100000,
             'is_active' => true,
             'clinic_id' => $this->clinicA->id,
         ]);
         $serviceB = Service::create([
-            'name' => 'Layanan P01 B ' . $this->suffix,
+            'name' => 'Layanan P01 B '.$this->suffix,
             'price' => 100000,
             'is_active' => true,
             'clinic_id' => $this->clinicB->id,
@@ -182,7 +196,7 @@ class P01CharacterizationTest extends TestCase
         $token = $user->createToken('p01-test')->plainTextToken;
 
         return $this->withHeaders([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
         ]);
     }
@@ -196,7 +210,7 @@ class P01CharacterizationTest extends TestCase
             JSON_THROW_ON_ERROR
         );
 
-        $response = $this->apiAs($this->ownerA)->getJson('/api/medical-records/' . $this->recordA->id);
+        $response = $this->apiAs($this->ownerA)->getJson('/api/medical-records/'.$this->recordA->id);
 
         $response->assertOk();
         $data = $response->json('data');
@@ -213,22 +227,22 @@ class P01CharacterizationTest extends TestCase
     public function test_owner_cannot_read_another_owners_record(): void
     {
         $this->apiAs($this->ownerA)
-            ->getJson('/api/medical-records/' . $this->recordB->id)
+            ->getJson('/api/medical-records/'.$this->recordB->id)
             ->assertNotFound();
 
         $this->apiAs($this->ownerA)
-            ->getJson('/api/pets/' . $this->petB->id . '/medical-records')
+            ->getJson('/api/pets/'.$this->petB->id.'/medical-records')
             ->assertNotFound();
     }
 
     public function test_admin_and_doctor_cannot_cross_clinic_boundaries(): void
     {
         $this->actingAs($this->adminA)
-            ->get('/admin/medical-records/' . $this->recordB->id)
+            ->get('/admin/medical-records/'.$this->recordB->id)
             ->assertNotFound();
 
         $this->actingAs($this->doctorUserA)
-            ->get('/doctor/medical-records/' . $this->recordB->id)
+            ->get('/doctor/medical-records/'.$this->recordB->id)
             ->assertNotFound();
     }
 
@@ -238,11 +252,11 @@ class P01CharacterizationTest extends TestCase
         $index->assertOk();
         $this->assertContains($this->recordA->id, array_column($index->json('data'), 'id'));
 
-        $byPet = $this->apiAs($this->ownerA)->getJson('/api/pets/' . $this->petA->id . '/medical-records');
+        $byPet = $this->apiAs($this->ownerA)->getJson('/api/pets/'.$this->petA->id.'/medical-records');
         $byPet->assertOk();
         $this->assertSame($this->recordA->id, $byPet->json('data.0.id'));
 
-        $byBooking = $this->apiAs($this->ownerA)->getJson('/api/bookings/' . $this->bookingA->id . '/medical-record');
+        $byBooking = $this->apiAs($this->ownerA)->getJson('/api/bookings/'.$this->bookingA->id.'/medical-record');
         $byBooking->assertOk();
         $this->assertSame($this->recordA->id, $byBooking->json('data.id'));
     }

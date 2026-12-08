@@ -26,7 +26,7 @@ return new class extends Migration
             $ids = $duplicates->pluck('medical_record_id')->implode(', ');
             throw new RuntimeException(
                 "Duplikat bookings.medical_record_id ditemukan untuk record: {$ids}. "
-                . 'Selesaikan manual review sebelum menjalankan migrasi ini.'
+                .'Selesaikan manual review sebelum menjalankan migrasi ini.'
             );
         }
 

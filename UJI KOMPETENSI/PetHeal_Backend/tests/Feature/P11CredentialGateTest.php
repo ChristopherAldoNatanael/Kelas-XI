@@ -32,11 +32,17 @@ class P11CredentialGateTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $doctorUser;
+
     private User $admin;
+
     private Doctor $doctor;
+
     private Pet $pet;
+
     private MedicalRecordLifecycleService $lifecycle;
+
     private ProfessionalCredentialService $credentials;
 
     protected function setUp(): void
@@ -46,33 +52,33 @@ class P11CredentialGateTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'P11 ' . $suffix,
-            'slug' => 'p11-' . $suffix,
+            'name' => 'P11 '.$suffix,
+            'slug' => 'p11-'.$suffix,
             'address' => 'Jl. P11',
-            'license_number' => 'KLINIK-P11-' . strtoupper($suffix),
+            'license_number' => 'KLINIK-P11-'.strtoupper($suffix),
             'license_expiry' => now()->addYears(3)->toDateString(),
             'is_active' => true,
         ]);
 
         $this->doctorUser = User::create([
             'name' => 'Dokter P11',
-            'email' => 'doctor' . $suffix . '@p11.test',
-            'password' => Hash::make('password123'),
+            'email' => 'doctor'.$suffix.'@p11.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->admin = User::create([
             'name' => 'Admin P11',
-            'email' => 'admin' . $suffix . '@p11.test',
-            'password' => Hash::make('password123'),
+            'email' => 'admin'.$suffix.'@p11.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->doctor = Doctor::create([
             'user_id' => $this->doctorUser->id,
-            'name' => 'Dr P11 ' . $suffix,
+            'name' => 'Dr P11 '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -83,8 +89,8 @@ class P11CredentialGateTest extends TestCase
 
         $owner = User::create([
             'name' => 'Owner P11',
-            'email' => 'owner' . $suffix . '@p11.test',
-            'password' => Hash::make('password123'),
+            'email' => 'owner'.$suffix.'@p11.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
 

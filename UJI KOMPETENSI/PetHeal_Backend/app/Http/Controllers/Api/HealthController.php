@@ -66,7 +66,7 @@ class HealthController extends Controller
         $midtransProduction = (bool) config('services.midtrans.is_production', false);
         $midtransSnapUrl = config('services.midtrans.snap_url');
         $midtransApiUrl = config('services.midtrans.api_url');
-        $midtransReady = !empty($midtransServerKey) && !empty($midtransClientKey) && !empty($midtransSnapUrl) && !empty($midtransApiUrl);
+        $midtransReady = ! empty($midtransServerKey) && ! empty($midtransClientKey) && ! empty($midtransSnapUrl) && ! empty($midtransApiUrl);
         if ($midtransReady) {
             $checks['midtrans'] = [
                 'status' => 'ok',
@@ -80,8 +80,8 @@ class HealthController extends Controller
             ];
 
             Log::warning('Health check: konfigurasi Midtrans pusat belum lengkap', [
-                'server_key' => !empty($midtransServerKey) ? 'configured' : 'missing',
-                'client_key' => !empty($midtransClientKey) ? 'configured' : 'missing',
+                'server_key' => ! empty($midtransServerKey) ? 'configured' : 'missing',
+                'client_key' => ! empty($midtransClientKey) ? 'configured' : 'missing',
                 'snap_url' => $midtransSnapUrl,
                 'api_url' => $midtransApiUrl,
                 'mode' => $midtransProduction ? 'production' : 'sandbox',
@@ -133,11 +133,11 @@ class HealthController extends Controller
         ];
         $missingRoutes = [];
         foreach ($requiredRoutes as $name => $uri) {
-            if (!$this->routeExists($uri)) {
+            if (! $this->routeExists($uri)) {
                 $missingRoutes[] = $name;
             }
         }
-        if (!empty($missingRoutes)) {
+        if (! empty($missingRoutes)) {
             $overallOk = false;
         }
         $checks['routes'] = [

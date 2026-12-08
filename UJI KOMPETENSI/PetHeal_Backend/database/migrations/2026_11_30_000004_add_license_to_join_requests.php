@@ -16,10 +16,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('clinic_join_requests', function (Blueprint $table) {
-            if (!Schema::hasColumn('clinic_join_requests', 'requested_license_number')) {
+            if (! Schema::hasColumn('clinic_join_requests', 'requested_license_number')) {
                 $table->string('requested_license_number', 100)->nullable()->after('requested_description');
             }
-            if (!Schema::hasColumn('clinic_join_requests', 'requested_license_expiry')) {
+            if (! Schema::hasColumn('clinic_join_requests', 'requested_license_expiry')) {
                 $table->date('requested_license_expiry')->nullable()->after('requested_license_number');
             }
         });

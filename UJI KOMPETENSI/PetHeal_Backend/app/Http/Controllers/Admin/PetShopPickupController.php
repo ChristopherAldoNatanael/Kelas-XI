@@ -7,11 +7,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Payment;
 use App\Models\ProductOrder;
 use App\Models\ProductPickupHandover;
-use App\Models\ProductPickupPass;
 use App\Services\FCMService;
 use App\Services\PaymentService;
 use App\Services\PickupPassService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -59,9 +59,9 @@ class PetShopPickupController extends Controller
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = trim((string) $request->input('search'));
                 $query->where(function ($inner) use ($search) {
-                    $inner->where('order_number', 'like', '%' . $search . '%')
-                        ->orWhere('customer_name', 'like', '%' . $search . '%')
-                        ->orWhere('customer_phone', 'like', '%' . $search . '%');
+                    $inner->where('order_number', 'like', '%'.$search.'%')
+                        ->orWhere('customer_name', 'like', '%'.$search.'%')
+                        ->orWhere('customer_phone', 'like', '%'.$search.'%');
                 });
             })
             ->with(['items', 'pickupPass'])
@@ -200,13 +200,13 @@ class PetShopPickupController extends Controller
             return;
         }
 
-        $code = $order->code ?: ('#' . $order->id);
+        $code = $order->code ?: ('#'.$order->id);
         $total = (int) $order->total_amount;
         $change = max(0, $amountReceived - $total);
 
-        $body = 'Pembayaran Rp' . number_format((int) $order->total_amount, 0, ',', '.')
-            . ' untuk pesanan ' . $code . ' sudah diterima klinik.'
-            . ($change > 0 ? ' Kembalian Rp' . number_format($change, 0, ',', '.') . '.' : '');
+        $body = 'Pembayaran Rp'.number_format((int) $order->total_amount, 0, ',', '.')
+            .' untuk pesanan '.$code.' sudah diterima klinik.'
+            .($change > 0 ? ' Kembalian Rp'.number_format($change, 0, ',', '.').'.' : '');
 
         try {
             $this->fcm->sendToUser(
@@ -223,7 +223,7 @@ class PetShopPickupController extends Controller
                 ]
             );
         } catch (Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Gagal mengirim notifikasi pembayaran Pet Shop', [
+            Log::warning('Gagal mengirim notifikasi pembayaran Pet Shop', [
                 'order_id' => $order->id,
                 'error' => $e->getMessage(),
             ]);

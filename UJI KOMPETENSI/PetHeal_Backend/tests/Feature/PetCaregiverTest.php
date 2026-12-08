@@ -28,10 +28,15 @@ class PetCaregiverTest extends TestCase
     use DatabaseTransactions;
 
     private User $owner;
+
     private User $caregiver;
+
     private Pet $pet;
+
     private Clinic $clinic;
+
     private Doctor $doctor;
+
     private Service $service;
 
     protected function setUp(): void
@@ -47,24 +52,24 @@ class PetCaregiverTest extends TestCase
             $mock->shouldReceive('sendServiceRequestEvent')->andReturn(true);
         });
 
-        $this->owner = $this->user('Pemilik ' . $suffix, 'owner-' . $suffix . '@test.local');
-        $this->caregiver = $this->user('Pengasuh ' . $suffix, 'care-' . $suffix . '@test.local');
+        $this->owner = $this->user('Pemilik '.$suffix, 'owner-'.$suffix.'@test.local');
+        $this->caregiver = $this->user('Pengasuh '.$suffix, 'care-'.$suffix.'@test.local');
 
         $this->pet = Pet::create([
             'user_id' => $this->owner->id,
-            'name' => 'Milo ' . $suffix,
+            'name' => 'Milo '.$suffix,
             'species' => 'Cat',
             'gender' => 'male',
         ]);
 
         $this->clinic = Clinic::create([
-            'name' => 'Klinik Caregiver ' . $suffix,
-            'slug' => 'klinik-caregiver-' . $suffix,
+            'name' => 'Klinik Caregiver '.$suffix,
+            'slug' => 'klinik-caregiver-'.$suffix,
             'address' => 'Jl. Uji',
             'is_active' => true,
         ]);
         $this->doctor = Doctor::create([
-            'name' => 'Dr Caregiver ' . $suffix,
+            'name' => 'Dr Caregiver '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -73,7 +78,7 @@ class PetCaregiverTest extends TestCase
             'available_days' => ['monday'],
         ]);
         $this->service = Service::create([
-            'name' => 'Layanan Caregiver ' . $suffix,
+            'name' => 'Layanan Caregiver '.$suffix,
             'price' => 150000,
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -85,7 +90,7 @@ class PetCaregiverTest extends TestCase
         return User::create([
             'name' => $name,
             'email' => $email,
-            'password' => Hash::make('password123'),
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
     }
@@ -102,15 +107,15 @@ class PetCaregiverTest extends TestCase
         $this->app['auth']->forgetGuards();
 
         return $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->token($user),
+            'Authorization' => 'Bearer '.$this->token($user),
             'Accept' => 'application/json',
         ]);
     }
 
-    private function invite(User $user = null, string $permission = 'schedule_only')
+    private function invite(?User $user = null, string $permission = 'schedule_only')
     {
         return $this->api($user ?? $this->owner)->postJson(
-            '/api/pets/' . $this->pet->id . '/caregivers',
+            '/api/pets/'.$this->pet->id.'/caregivers',
             ['email' => $this->caregiver->email, 'permission' => $permission]
         );
     }
@@ -124,7 +129,7 @@ class PetCaregiverTest extends TestCase
             ->firstOrFail();
 
         $this->api($this->caregiver)
-            ->postJson('/api/caregivers/invitations/' . $link->id . '/accept')
+            ->postJson('/api/caregivers/invitations/'.$link->id.'/accept')
             ->assertOk();
 
         return $link->refresh();
@@ -137,7 +142,7 @@ class PetCaregiverTest extends TestCase
         $response->assertJsonPath('data.status', 'invited')
             ->assertJsonPath('data.permission', 'schedule_only');
 
-        $this->api($this->caregiver)->getJson('/api/pets/' . $this->pet->id)
+        $this->api($this->caregiver)->getJson('/api/pets/'.$this->pet->id)
             ->assertNotFound();
 
         $this->api($this->caregiver)->getJson('/api/caregivers/invitations')
@@ -148,10 +153,10 @@ class PetCaregiverTest extends TestCase
 
         $this->api($this->caregiver)
             ->postJson('/api/caregivers/invitations/'
-                . PetCaregiver::where('pet_id', $this->pet->id)->value('id') . '/accept')
+                .PetCaregiver::where('pet_id', $this->pet->id)->value('id').'/accept')
             ->assertOk();
 
-        $this->api($this->caregiver)->getJson('/api/pets/' . $this->pet->id)
+        $this->api($this->caregiver)->getJson('/api/pets/'.$this->pet->id)
             ->assertOk()
             ->assertJsonPath('data.is_caregiver', true)
             ->assertJsonPath('data.caregiver_permission', 'schedule_only')
@@ -190,7 +195,7 @@ class PetCaregiverTest extends TestCase
             'recorded_by' => $this->owner->id,
         ]);
 
-        $this->api($this->caregiver)->getJson('/api/bookings/' . $booking->id)
+        $this->api($this->caregiver)->getJson('/api/bookings/'.$booking->id)
             ->assertOk()
             ->assertJsonPath('data.refund_proofs', [])
             ->assertJsonPath('data.is_caregiver_booking', true)
@@ -205,15 +210,15 @@ class PetCaregiverTest extends TestCase
     {
         $this->acceptInvitation();
 
-        $this->api($this->caregiver)->getJson('/api/pets/' . $this->pet->id . '/caregivers')
+        $this->api($this->caregiver)->getJson('/api/pets/'.$this->pet->id.'/caregivers')
             ->assertNotFound();
 
-        $this->api($this->caregiver)->postJson('/api/pets/' . $this->pet->id . '/caregivers', [
+        $this->api($this->caregiver)->postJson('/api/pets/'.$this->pet->id.'/caregivers', [
             'email' => $this->owner->email,
             'permission' => 'schedule_and_care',
         ])->assertNotFound();
 
-        $this->api($this->caregiver)->putJson('/api/pets/' . $this->pet->id, [
+        $this->api($this->caregiver)->putJson('/api/pets/'.$this->pet->id, [
             'name' => 'Diubah Pengasuh',
         ])->assertNotFound();
     }
@@ -222,15 +227,15 @@ class PetCaregiverTest extends TestCase
     {
         $link = $this->acceptInvitation();
 
-        $this->api($this->caregiver)->getJson('/api/pets/' . $this->pet->id . '/care-summary')
+        $this->api($this->caregiver)->getJson('/api/pets/'.$this->pet->id.'/care-summary')
             ->assertNotFound();
 
         $this->api($this->owner)->patchJson(
-            '/api/pets/' . $this->pet->id . '/caregivers/' . $link->id,
+            '/api/pets/'.$this->pet->id.'/caregivers/'.$link->id,
             ['permission' => 'schedule_and_care']
         )->assertOk();
 
-        $this->api($this->caregiver)->getJson('/api/pets/' . $this->pet->id . '/care-summary')
+        $this->api($this->caregiver)->getJson('/api/pets/'.$this->pet->id.'/care-summary')
             ->assertOk()
             ->assertJsonPath('data.permission', 'schedule_and_care')
             ->assertJsonStructure([
@@ -244,10 +249,10 @@ class PetCaregiverTest extends TestCase
         $link = $this->acceptInvitation();
 
         $this->api($this->owner)->deleteJson(
-            '/api/pets/' . $this->pet->id . '/caregivers/' . $link->id
+            '/api/pets/'.$this->pet->id.'/caregivers/'.$link->id
         )->assertOk();
 
-        $this->api($this->caregiver)->getJson('/api/pets/' . $this->pet->id)
+        $this->api($this->caregiver)->getJson('/api/pets/'.$this->pet->id)
             ->assertNotFound();
 
         $this->api($this->caregiver)->getJson('/api/caregivers/invitations')
@@ -259,27 +264,27 @@ class PetCaregiverTest extends TestCase
     {
         $link = $this->acceptInvitation();
 
-        $this->api($this->caregiver)->deleteJson('/api/caregivers/' . $link->id)
+        $this->api($this->caregiver)->deleteJson('/api/caregivers/'.$link->id)
             ->assertOk();
 
-        $this->api($this->caregiver)->getJson('/api/pets/' . $this->pet->id)
+        $this->api($this->caregiver)->getJson('/api/pets/'.$this->pet->id)
             ->assertNotFound();
     }
 
     public function test_invite_validation_blocks_self_unknown_and_full_quota(): void
     {
-        $this->api($this->owner)->postJson('/api/pets/' . $this->pet->id . '/caregivers', [
+        $this->api($this->owner)->postJson('/api/pets/'.$this->pet->id.'/caregivers', [
             'email' => $this->owner->email,
             'permission' => 'schedule_only',
         ])->assertStatus(422);
 
-        $this->api($this->owner)->postJson('/api/pets/' . $this->pet->id . '/caregivers', [
+        $this->api($this->owner)->postJson('/api/pets/'.$this->pet->id.'/caregivers', [
             'email' => 'tidak-terdaftar@test.local',
             'permission' => 'schedule_only',
         ])->assertStatus(422);
 
         for ($i = 0; $i < 5; $i++) {
-            $extra = $this->user('Pengasuh Tambahan ' . $i, 'extra-' . $i . '-' . Str::random(5) . '@test.local');
+            $extra = $this->user('Pengasuh Tambahan '.$i, 'extra-'.$i.'-'.Str::random(5).'@test.local');
             PetCaregiver::create([
                 'pet_id' => $this->pet->id,
                 'user_id' => $extra->id,
@@ -343,7 +348,6 @@ class PetCaregiverTest extends TestCase
             ->assertJsonFragment(['id' => $requestId]);
     }
 
-
     public function test_owner_can_resend_pending_invitation(): void
     {
         $this->invite()->assertCreated();
@@ -355,7 +359,7 @@ class PetCaregiverTest extends TestCase
         $link->forceFill(['expires_at' => now()->addDay()])->save();
 
         $this->api($this->owner)
-            ->postJson('/api/pets/' . $this->pet->id . '/caregivers/' . $link->id . '/resend')
+            ->postJson('/api/pets/'.$this->pet->id.'/caregivers/'.$link->id.'/resend')
             ->assertOk();
 
         $link->refresh();
@@ -365,7 +369,7 @@ class PetCaregiverTest extends TestCase
         );
     }
 
-public function test_caregiver_can_cancel_booking_for_shared_pet(): void
+    public function test_caregiver_can_cancel_booking_for_shared_pet(): void
     {
         $this->acceptInvitation();
 
@@ -387,7 +391,7 @@ public function test_caregiver_can_cancel_booking_for_shared_pet(): void
         ]);
 
         $this->api($this->caregiver)
-            ->postJson('/api/bookings/' . $booking->id . '/cancel', ['reason' => 'Pengasuh berhalangan'])
+            ->postJson('/api/bookings/'.$booking->id.'/cancel', ['reason' => 'Pengasuh berhalangan'])
             ->assertOk();
 
         $this->assertSame('cancelled', $booking->fresh()->status);

@@ -8,7 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ChatMessage extends Model
 {
     public const ROLE_OWNER = 'owner';
+
     public const ROLE_DOCTOR = 'doctor';
+
     public const ROLE_SYSTEM = 'system';
 
     protected $fillable = [

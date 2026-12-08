@@ -9,9 +9,11 @@ use App\Models\Doctor;
 use App\Models\MedicalRecord;
 use App\Models\User;
 use App\Services\DoctorScheduleService;
+use App\Services\ImageService;
 use App\Support\VerificationMailer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -34,9 +36,9 @@ class DoctorController extends Controller
         $term = trim((string) $request->input('search'));
 
         $doctors = Doctor::query()
-            ->when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))
+            ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
             ->when($term !== '', function ($q) use ($term) {
-                $like = '%' . $term . '%';
+                $like = '%'.$term.'%';
                 $q->where(function ($inner) use ($like) {
                     $inner->where('name', 'like', $like)
                         ->orWhere('specialization', 'like', $like)
@@ -76,7 +78,7 @@ class DoctorController extends Controller
         // Normalize available_days to lowercase before validation
         if ($request->has('available_days')) {
             $request->merge([
-                'available_days' => array_map('strtolower', $request->available_days)
+                'available_days' => array_map('strtolower', $request->available_days),
             ]);
         }
 
@@ -113,7 +115,7 @@ class DoctorController extends Controller
         // PHASE 3 (F-06 orphan guard): super_admin in overview mode has no
         // target clinic — refuse instead of creating clinic-less doctors.
         $contextClinicId = currentClinicId();
-        if (!$contextClinicId && isSuperAdmin()) {
+        if (! $contextClinicId && isSuperAdmin()) {
             return redirect()->route('admin.doctors.index')
                 ->with('error', __('admin.select_clinic_doctor'));
         }
@@ -136,13 +138,13 @@ class DoctorController extends Controller
                 ]);
 
                 // ✅ OPTIMIZED: Compress and resize to max 800px width, 80% quality
-                $fileName = time() . '_' . uniqid() . '.jpg';
-                $path = \App\Services\ImageService::process($file, 'doctors/' . $fileName, 800, 80);
+                $fileName = time().'_'.uniqid().'.jpg';
+                $path = ImageService::process($file, 'doctors/'.$fileName, 800, 80);
 
                 // Verify file was stored
                 if ($path && Storage::disk('public')->exists($path)) {
                     $data['photo'] = $path;
-                    Log::info('Doctor photo stored successfully (compressed): ' . $path);
+                    Log::info('Doctor photo stored successfully (compressed): '.$path);
                 } else {
                     Log::error('Failed to store doctor photo');
                     $flash = ['error' => __('admin.doctor_photo_failed')];
@@ -150,7 +152,7 @@ class DoctorController extends Controller
             } catch (\Exception $e) {
                 // Dulu kegagalan ini hanya masuk log: admin melihat "berhasil"
                 // padahal foto tidak tersimpan. Sekarang kegagalan dilaporkan.
-                Log::error('Doctor photo upload error: ' . $e->getMessage());
+                Log::error('Doctor photo upload error: '.$e->getMessage());
                 $flash = ['error' => __('admin.doctor_photo_failed')];
             }
         }
@@ -174,7 +176,7 @@ class DoctorController extends Controller
         $clinicId = currentClinicId();
 
         $doctor = Doctor::query()
-            ->when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))
+            ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
             ->withCount([
                 'reviews',
                 'bookings',
@@ -223,7 +225,7 @@ class DoctorController extends Controller
 
         $email = strtolower(trim((string) $doctor->email));
 
-        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return back()->with('error', 'Isi alamat email dokter yang valid terlebih dahulu sebelum mengirim undangan.');
         }
 
@@ -285,7 +287,7 @@ class DoctorController extends Controller
             ->with('user')
             ->findOrFail($id);
 
-        if (!$doctor->user) {
+        if (! $doctor->user) {
             return back()->with('warning', 'Dokter ini belum memiliki akun portal.');
         }
 
@@ -295,7 +297,7 @@ class DoctorController extends Controller
             return back()->with('error', 'Akun ini juga memiliki data pemilik hewan sehingga tidak bisa dicabut dari sini.');
         }
 
-        \Illuminate\Support\Facades\DB::transaction(function () use ($doctor, $user) {
+        DB::transaction(function () use ($doctor, $user) {
             $user->tokens()->delete();
             $doctor->update([
                 'user_id' => null,
@@ -340,7 +342,7 @@ class DoctorController extends Controller
         // Normalize available_days to lowercase before validation
         if ($request->has('available_days')) {
             $request->merge([
-                'available_days' => array_map('strtolower', $request->available_days)
+                'available_days' => array_map('strtolower', $request->available_days),
             ]);
         }
 
@@ -396,18 +398,18 @@ class DoctorController extends Controller
                 }
 
                 // ✅ OPTIMIZED: Compress and resize to max 800px width, 80% quality
-                $fileName = time() . '_' . uniqid() . '.jpg';
-                $path = \App\Services\ImageService::process($file, 'doctors/' . $fileName, 800, 80);
+                $fileName = time().'_'.uniqid().'.jpg';
+                $path = ImageService::process($file, 'doctors/'.$fileName, 800, 80);
 
                 if ($path && Storage::disk('public')->exists($path)) {
                     $data['photo'] = $path;
-                    Log::info('Doctor photo updated successfully (compressed): ' . $path);
+                    Log::info('Doctor photo updated successfully (compressed): '.$path);
                 } else {
                     Log::error('Failed to update doctor photo');
                     $flash = ['error' => __('admin.doctor_photo_failed')];
                 }
             } catch (\Exception $e) {
-                Log::error('Doctor photo update error: ' . $e->getMessage());
+                Log::error('Doctor photo update error: '.$e->getMessage());
                 $flash = ['error' => __('admin.doctor_photo_failed')];
             }
         }
@@ -419,7 +421,7 @@ class DoctorController extends Controller
         // Email berubah sebelum akun aktif → tautan undangan lama tidak boleh
         // lagi berlaku, karena tautan itu dikirim ke alamat lama.
         $newEmail = strtolower(trim((string) $doctor->email));
-        if ($newEmail !== $previousEmail && !$doctor->user_id) {
+        if ($newEmail !== $previousEmail && ! $doctor->user_id) {
             $doctor->forceFill([
                 'invite_token' => null,
                 'invite_token_expires_at' => null,

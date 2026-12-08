@@ -6,8 +6,8 @@ use App\Exceptions\MedicalRecordLifecycleException;
 use App\Models\Clinic;
 use App\Models\Dispensation;
 use App\Models\DispensationItem;
-use App\Models\DoseReference;
 use App\Models\Doctor;
+use App\Models\DoseReference;
 use App\Models\MedicalRecord;
 use App\Models\Medicine;
 use App\Models\MedicineStockMovement;
@@ -31,10 +31,15 @@ class P12PharmacyDispensingTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $doctorUser;
+
     private Doctor $doctor;
+
     private Pet $pet;
+
     private MedicalRecord $record;
+
     private Medicine $medicine;
 
     protected function setUp(): void
@@ -44,23 +49,23 @@ class P12PharmacyDispensingTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'P12 ' . $suffix,
-            'slug' => 'p12-' . $suffix,
+            'name' => 'P12 '.$suffix,
+            'slug' => 'p12-'.$suffix,
             'address' => 'Jl. P12',
             'is_active' => true,
         ]);
 
         $this->doctorUser = User::create([
             'name' => 'Dokter P12',
-            'email' => 'doctor' . $suffix . '@p12.test',
-            'password' => Hash::make('password123'),
+            'email' => 'doctor'.$suffix.'@p12.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->doctor = Doctor::create([
             'user_id' => $this->doctorUser->id,
-            'name' => 'Dr P12 ' . $suffix,
+            'name' => 'Dr P12 '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -71,8 +76,8 @@ class P12PharmacyDispensingTest extends TestCase
 
         $owner = User::create([
             'name' => 'Owner P12',
-            'email' => 'owner' . $suffix . '@p12.test',
-            'password' => Hash::make('password123'),
+            'email' => 'owner'.$suffix.'@p12.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
 
@@ -94,11 +99,11 @@ class P12PharmacyDispensingTest extends TestCase
 
         $this->medicine = Medicine::create([
             'clinic_id' => $this->clinic->id,
-            'name' => 'Amoxicillin P12 ' . $suffix,
+            'name' => 'Amoxicillin P12 '.$suffix,
             'unit' => 'tablet',
             'price' => 2500,
             'registration_status' => Medicine::REGISTRATION_REGISTERED,
-            'registration_number' => 'REG-P12-' . strtoupper($suffix),
+            'registration_number' => 'REG-P12-'.strtoupper($suffix),
             'registration_expires_at' => now()->addYear()->toDateString(),
         ]);
 
@@ -283,7 +288,7 @@ class P12PharmacyDispensingTest extends TestCase
         $prescription = Prescription::create([
             'clinic_id' => $this->clinic->id,
             'medical_record_id' => $this->record->id,
-            'prescription_number' => 'RX-P12-' . strtoupper($suffix),
+            'prescription_number' => 'RX-P12-'.strtoupper($suffix),
             'prescribed_by' => $this->doctorUser->id,
             'prescribed_at' => now(),
             'status' => Prescription::STATUS_ISSUED,

@@ -19,8 +19,7 @@ class CaptchaController extends Controller
     public function __construct(
         private readonly CaptchaService $captcha,
         private readonly HumanVerificationGate $gate,
-    ) {
-    }
+    ) {}
 
     /**
      * Provider verifikasi yang aktif + site key Turnstile (bila ada).

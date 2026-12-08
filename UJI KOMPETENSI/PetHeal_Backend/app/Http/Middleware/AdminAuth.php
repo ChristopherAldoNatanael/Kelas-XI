@@ -4,20 +4,20 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\Response;
 use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
 
 class AdminAuth
 {
     /**
      * Handle an incoming request.
      *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
+     * @param  Closure(Request): (Response)  $next
      */
     public function handle(Request $request, Closure $next): Response
     {
         // Check if user is authenticated
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             return redirect()->route('admin.login');
         }
 
@@ -47,8 +47,9 @@ class AdminAuth
 
         // Allow super_admin, clinic_admin, and legacy admin
         $allowedRoles = ['super_admin', 'clinic_admin', 'admin'];
-        if (!in_array(Auth::user()->role, $allowedRoles)) {
+        if (! in_array(Auth::user()->role, $allowedRoles)) {
             Auth::logout();
+
             return redirect()->route('admin.login')
                 ->withErrors(['email' => 'Anda tidak memiliki akses admin.']);
         }
@@ -61,8 +62,9 @@ class AdminAuth
         // without clinic keeps overview (existing behavior).
         if (Auth::user()->role !== 'super_admin') {
             $clinic = Auth::user()->clinic;
-            if (!Auth::user()->clinic_id || !$clinic || !$clinic->is_active) {
+            if (! Auth::user()->clinic_id || ! $clinic || ! $clinic->is_active) {
                 Auth::logout();
+
                 return redirect()->route('admin.login')
                     ->withErrors(['email' => __('auth.inactive_clinic')]);
             }
@@ -77,7 +79,7 @@ class AdminAuth
                 || $request->routeIs('logout')
                 || $request->routeIs('admin.2fa.*');
 
-            if (!$allowed) {
+            if (! $allowed) {
                 return redirect()
                     ->route('admin.settings', ['tab' => 'keamanan'])
                     ->with('warning', 'Kata sandi Anda belum memenuhi kebijakan keamanan terbaru. Mohon diubah sekarang agar panel bisa dipakai.');

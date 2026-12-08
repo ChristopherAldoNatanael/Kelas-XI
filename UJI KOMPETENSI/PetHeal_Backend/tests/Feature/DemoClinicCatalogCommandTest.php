@@ -27,8 +27,8 @@ class DemoClinicCatalogCommandTest extends TestCase
     private function makeClinic(string $suffix, string $label): Clinic
     {
         return Clinic::create([
-            'name' => 'Demo ' . $label . ' ' . $suffix,
-            'slug' => 'demo-' . $label . '-' . $suffix,
+            'name' => 'Demo '.$label.' '.$suffix,
+            'slug' => 'demo-'.$label.'-'.$suffix,
             'address' => 'Jl. Demo',
             'is_active' => true,
         ]);

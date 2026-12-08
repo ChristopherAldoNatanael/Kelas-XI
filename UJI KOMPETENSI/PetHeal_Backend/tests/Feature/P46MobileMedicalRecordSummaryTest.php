@@ -25,8 +25,8 @@ class P46MobileMedicalRecordSummaryTest extends TestCase
 
         $owner = User::create([
             'name' => 'Owner P46',
-            'email' => 'owner' . $suffix . '@p46.test',
-            'password' => Hash::make('password123'),
+            'email' => 'owner'.$suffix.'@p46.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
 
@@ -38,16 +38,16 @@ class P46MobileMedicalRecordSummaryTest extends TestCase
         ]);
 
         $clinic = Clinic::create([
-            'name' => 'P46 ' . $suffix,
-            'slug' => 'p46-' . $suffix,
+            'name' => 'P46 '.$suffix,
+            'slug' => 'p46-'.$suffix,
             'address' => 'Jl. P46',
             'is_active' => true,
         ]);
 
         $doctorUser = User::create([
             'name' => 'Dokter P46',
-            'email' => 'doctor' . $suffix . '@p46.test',
-            'password' => Hash::make('password123'),
+            'email' => 'doctor'.$suffix.'@p46.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $clinic->id,
         ]);
@@ -68,14 +68,14 @@ class P46MobileMedicalRecordSummaryTest extends TestCase
                 'pet_id' => $pet->id,
                 'doctor_id' => $doctor->id,
                 'clinic_id' => $clinic->id,
-                'diagnosis' => 'Diagnosis ' . $i,
-                'treatment' => 'Tindakan ' . $i,
+                'diagnosis' => 'Diagnosis '.$i,
+                'treatment' => 'Tindakan '.$i,
                 'status' => MedicalRecord::STATUS_FINAL,
             ]);
         }
 
         $headers = [
-            'Authorization' => 'Bearer ' . $owner->createToken('p46')->plainTextToken,
+            'Authorization' => 'Bearer '.$owner->createToken('p46')->plainTextToken,
             'Accept' => 'application/json',
         ];
 

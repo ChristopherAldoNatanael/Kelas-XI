@@ -25,8 +25,8 @@ class ClinicHoursSchedulingTest extends TestCase
         $suffix = Str::lower(Str::random(6));
 
         return Clinic::create(array_merge([
-            'name' => 'Clinic Hours ' . $suffix,
-            'slug' => 'clinic-hours-' . $suffix,
+            'name' => 'Clinic Hours '.$suffix,
+            'slug' => 'clinic-hours-'.$suffix,
             'address' => 'Jl. Jam Klinik',
             'is_active' => true,
             'opening_time' => '10:00',
@@ -38,7 +38,7 @@ class ClinicHoursSchedulingTest extends TestCase
     private function doctor(Clinic $clinic, array $attributes = []): Doctor
     {
         return Doctor::create(array_merge([
-            'name' => 'Dr Jam ' . Str::random(4),
+            'name' => 'Dr Jam '.Str::random(4),
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $clinic->id,

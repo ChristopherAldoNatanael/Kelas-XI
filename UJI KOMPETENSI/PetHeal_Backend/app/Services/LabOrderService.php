@@ -9,6 +9,7 @@ use App\Models\LabResult;
 use App\Models\LabSpecimen;
 use App\Models\MedicalRecord;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -23,8 +24,7 @@ class LabOrderService
     public function __construct(
         private readonly LabReferenceService $references,
         private readonly FCMService $fcm
-    ) {
-    }
+    ) {}
 
     public function create(MedicalRecord $record, array $data, User $actor): LabOrder
     {
@@ -110,7 +110,7 @@ class LabOrderService
             $order = LabOrder::whereKey($order->id)->lockForUpdate()->firstOrFail();
 
             $collectedAt = ! empty($data['collected_at'])
-                ? \Illuminate\Support\Carbon::parse($data['collected_at'])
+                ? Carbon::parse($data['collected_at'])
                 : now();
 
             $specimen = LabSpecimen::create([

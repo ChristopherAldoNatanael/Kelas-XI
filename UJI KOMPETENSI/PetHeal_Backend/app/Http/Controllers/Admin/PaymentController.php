@@ -5,13 +5,20 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Booking;
+use App\Models\BookingRefund;
 use App\Models\MedicalRecord;
+use App\Models\Payment;
+use App\Services\ClinicReadinessService;
 use App\Services\FCMService;
+use App\Services\PaymentService;
+use App\Services\RefundService;
+use App\Support\Money;
 use Dompdf\Dompdf;
 use Illuminate\Database\Eloquent\Builder;
-use App\Support\Money;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
@@ -34,15 +41,17 @@ class PaymentController extends Controller
     private const PAYMENT_TYPES = ['dp', 'full'];
 
     protected FCMService $fcmService;
-    protected \App\Services\RefundService $refunds;
+
+    protected RefundService $refunds;
+
     // Hanya dipakai jalur "Kembalikan via Midtrans" (dana kembali ke metode
     // pembayaran asal). Jalur manual tetap murni pencatatan.
-    protected \App\Services\PaymentService $payments;
+    protected PaymentService $payments;
 
     public function __construct(
         FCMService $fcmService,
-        \App\Services\RefundService $refunds,
-        \App\Services\PaymentService $payments
+        RefundService $refunds,
+        PaymentService $payments
     ) {
         $this->fcmService = $fcmService;
         $this->refunds = $refunds;
@@ -76,7 +85,7 @@ class PaymentController extends Controller
 
         $validated = $request->validate([
             'amount' => 'required|numeric|min:1',
-            'method' => 'required|in:' . implode(',', array_keys(\App\Models\BookingRefund::METHODS)),
+            'method' => 'required|in:'.implode(',', array_keys(BookingRefund::METHODS)),
             'reference' => 'nullable|string|max:100',
             'reason' => 'required|string|max:500',
             // Bukti transfer: foto/screenshot atau PDF, maksimal 2 MB.
@@ -96,7 +105,7 @@ class PaymentController extends Controller
         $refundable = $this->refunds->refundableAmount($booking);
         if ($amount <= 0 || $amount > $refundable) {
             return back()->with('error', __('admin.refund_exceeds_refundable', [
-                'amount' => 'Rp ' . number_format($refundable, 0, ',', '.'),
+                'amount' => 'Rp '.number_format($refundable, 0, ',', '.'),
             ]));
         }
 
@@ -153,9 +162,9 @@ class PaymentController extends Controller
 
         AuditLog::log(
             'payment.refund',
-            'Refunded Rp ' . number_format((float) $refund->amount, 0, ',', '.')
-                . " for booking #{$booking->id} via {$refund->method}. Reason: {$refund->reason}"
-                . ($providerRefundId ? " (provider refund {$providerRefundId})" : ''),
+            'Refunded Rp '.number_format((float) $refund->amount, 0, ',', '.')
+                ." for booking #{$booking->id} via {$refund->method}. Reason: {$refund->reason}"
+                .($providerRefundId ? " (provider refund {$providerRefundId})" : ''),
             $booking
         );
 
@@ -172,7 +181,7 @@ class PaymentController extends Controller
      * Pembayaran online (Midtrans) milik booking ini yang masih punya sisa dana
      * untuk dikembalikan lewat API provider.
      */
-    private function findRefundableOnlinePayment(Booking $booking): ?\App\Models\Payment
+    private function findRefundableOnlinePayment(Booking $booking): ?Payment
     {
         return $booking->refundableOnlinePayment();
     }
@@ -189,14 +198,14 @@ class PaymentController extends Controller
 
         $channel = $method === 'midtrans'
             ? 'lewat Midtrans ke metode pembayaran awal Anda'
-            : 'lewat ' . (\App\Models\BookingRefund::METHODS[$method] ?? $method);
+            : 'lewat '.(BookingRefund::METHODS[$method] ?? $method);
 
         try {
             $this->fcmService->sendToUser(
                 (int) $booking->user_id,
                 'Dana Anda sudah dikembalikan',
-                'Pengembalian dana Rp' . number_format($amount, 0, ',', '.')
-                    . ' untuk booking #' . $booking->id . ' sudah diproses klinik ' . $channel . '.',
+                'Pengembalian dana Rp'.number_format($amount, 0, ',', '.')
+                    .' untuk booking #'.$booking->id.' sudah diproses klinik '.$channel.'.',
                 [
                     'type' => 'payment',
                     'booking_id' => (string) $booking->id,
@@ -225,10 +234,10 @@ class PaymentController extends Controller
         // the table/export below. The unfiltered card set keeps its 5-minute
         // cache; filtered combinations are computed live (and never leave a
         // stale aggregate behind for an arbitrary filter).
-        $statsCacheKey = 'payment_stats_c' . ($clinicId ?: 'all');
+        $statsCacheKey = 'payment_stats_c'.($clinicId ?: 'all');
         $stats = $this->hasActiveFilters($request)
             ? $this->paymentStats($filteredQuery)
-            : Cache::remember($statsCacheKey, 300, fn() => $this->paymentStats($filteredQuery));
+            : Cache::remember($statsCacheKey, 300, fn () => $this->paymentStats($filteredQuery));
 
         $query = clone $filteredQuery;
         $this->applySort($query, $request);
@@ -241,7 +250,7 @@ class PaymentController extends Controller
         // Transfer - BCA, ...), not the old midtrans/cash/bank_transfer
         // pseudo-types. Populate the filter from real rows.
         $paymentMethods = Booking::query()
-            ->when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))
+            ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
             ->whereNotNull('payment_method')
             ->where('payment_method', '!=', '')
             ->distinct()
@@ -251,7 +260,7 @@ class PaymentController extends Controller
         // Status pembayaran online ditampilkan di halaman ini, bukan hanya di
         // halaman pengaturan. Tanpa ini pemilik klinik baru tahu setelah pasien
         // gagal membayar DP (audit P1-12).
-        $readiness = app(\App\Services\ClinicReadinessService::class)->forClinic(currentClinic());
+        $readiness = app(ClinicReadinessService::class)->forClinic(currentClinic());
 
         return view('admin.payments.index', compact('payments', 'stats', 'paymentMethods', 'readiness'));
     }
@@ -284,7 +293,7 @@ class PaymentController extends Controller
         // sama, sehingga filter tanggal/status tetap konsisten.
         $bookingIds = (clone $query)->select('id');
 
-        $refunded = (float) \Illuminate\Support\Facades\DB::table('booking_refunds')
+        $refunded = (float) DB::table('booking_refunds')
             ->whereIn('booking_id', $bookingIds)
             ->sum('amount');
 
@@ -298,7 +307,7 @@ class PaymentController extends Controller
 
         $refundDueCount = (int) (clone $refundDueQuery)->count();
         $refundDuePaid = (float) (clone $refundDueQuery)->sum('paid_amount');
-        $refundDueRefunded = (float) \Illuminate\Support\Facades\DB::table('booking_refunds')
+        $refundDueRefunded = (float) DB::table('booking_refunds')
             ->whereIn('booking_id', (clone $refundDueQuery)->select('id'))
             ->sum('amount');
 
@@ -334,7 +343,7 @@ class PaymentController extends Controller
         $query = Booking::query()
             ->whereNotNull('total_amount')
             ->where('total_amount', '>', 0)
-            ->when($clinicId, fn($q) => $q->where('clinic_id', $clinicId));
+            ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId));
 
         $status = (string) $request->input('status', '');
         if (in_array($status, self::PAYMENT_STATUSES, true)) {
@@ -376,7 +385,7 @@ class PaymentController extends Controller
         $direction = strtolower((string) $request->input('direction', 'desc'));
 
         $allowedSorts = ['updated_at', 'total_amount', 'paid_amount', 'remaining_amount', 'payment_status'];
-        if (!in_array($direction, ['asc', 'desc'], true)) {
+        if (! in_array($direction, ['asc', 'desc'], true)) {
             $direction = 'desc';
         }
 
@@ -407,7 +416,7 @@ class PaymentController extends Controller
         $query->firstOrFail();
 
         return redirect()->to(
-            route('admin.bookings.show', $id) . '#pembayaran'
+            route('admin.bookings.show', $id).'#pembayaran'
         );
     }
 
@@ -428,19 +437,19 @@ class PaymentController extends Controller
 
         // Invoice harus sepakat dengan panel admin: bila ada refund,
         // struknya ikut mencantumkannya, bukan hanya menampilkan "dibayar".
-        $refundedTotal = app(\App\Services\RefundService::class)->refundedTotal($booking);
+        $refundedTotal = app(RefundService::class)->refundedTotal($booking);
 
         $html = view('admin.payments.receipt_pdf', compact('booking', 'refundedTotal'))->render();
-        $dompdf = new Dompdf();
+        $dompdf = new Dompdf;
         $dompdf->loadHtml($html);
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->render();
 
-        $filename = 'invoice-' . str_pad((string) $booking->id, 5, '0', STR_PAD_LEFT) . '.pdf';
+        $filename = 'invoice-'.str_pad((string) $booking->id, 5, '0', STR_PAD_LEFT).'.pdf';
 
         return response($dompdf->output(), 200)
             ->header('Content-Type', 'application/pdf')
-            ->header('Content-Disposition', 'attachment; filename="' . $filename . '"');
+            ->header('Content-Disposition', 'attachment; filename="'.$filename.'"');
     }
 
     /**
@@ -458,7 +467,7 @@ class PaymentController extends Controller
         // PHASE 3 (D-09): read-modify-write on paid/remaining must be atomic
         // with a row lock — concurrent admin confirm vs Midtrans webhook
         // previously lost updates to paid_amount.
-        [$booking, $appliedAmount] = \Illuminate\Support\Facades\DB::transaction(function () use ($id, $clinicId, $request) {
+        [$booking, $appliedAmount] = DB::transaction(function () use ($id, $clinicId, $request) {
             $query = Booking::where('id', $id);
             if ($clinicId) {
                 $query->where('clinic_id', $clinicId);
@@ -527,15 +536,15 @@ class PaymentController extends Controller
         $memo = trim((string) $request->input('notes', ''));
         AuditLog::log(
             'payment.confirm',
-            "Manually confirmed Rp " . number_format($appliedAmount, 0, ',', '.')
-                . " for booking #{$booking->id} ({$booking->payment_status})"
-                . ($memo !== '' ? " — {$memo}" : ''),
+            'Manually confirmed Rp '.number_format($appliedAmount, 0, ',', '.')
+                ." for booking #{$booking->id} ({$booking->payment_status})"
+                .($memo !== '' ? " — {$memo}" : ''),
             $booking
         );
 
         $cacheClinicId = $booking->clinic_id ?: currentClinicId();
-        Cache::forget('payment_stats_c' . ($cacheClinicId ?: 'all'));
-        Cache::forget('dashboard_stats_v4_c' . ($cacheClinicId ?: 'all') . '_all');
+        Cache::forget('payment_stats_c'.($cacheClinicId ?: 'all'));
+        Cache::forget('dashboard_stats_v4_c'.($cacheClinicId ?: 'all').'_all');
 
         // Konfirmasi kasir atas pelunasan tunai sebelumnya senyap: pasien
         // sudah menyerahkan uang tetapi tidak menerima pemberitahuan apa pun,
@@ -562,11 +571,11 @@ class PaymentController extends Controller
 
         $title = $paid ? 'Pembayaran lunas' : 'Pembayaran diterima';
         $body = $paid
-            ? 'Pembayaran Rp' . number_format($amount, 0, ',', '.')
-                . ' untuk booking #' . $booking->id . ' sudah diterima kasir. Tagihan lunas.'
-            : 'Pembayaran Rp' . number_format($amount, 0, ',', '.')
-                . ' untuk booking #' . $booking->id . ' sudah diterima kasir. Sisa tagihan Rp'
-                . number_format($remaining, 0, ',', '.') . '.';
+            ? 'Pembayaran Rp'.number_format($amount, 0, ',', '.')
+                .' untuk booking #'.$booking->id.' sudah diterima kasir. Tagihan lunas.'
+            : 'Pembayaran Rp'.number_format($amount, 0, ',', '.')
+                .' untuk booking #'.$booking->id.' sudah diterima kasir. Sisa tagihan Rp'
+                .number_format($remaining, 0, ',', '.').'.';
 
         try {
             $this->fcmService->sendToUser(
@@ -600,11 +609,11 @@ class PaymentController extends Controller
             ->with(['pet.user', 'doctor', 'service']);
 
         if ($request->filled('from')) {
-            $query->where('updated_at', '>=', \Illuminate\Support\Carbon::parse($request->input('from'))->startOfDay());
+            $query->where('updated_at', '>=', Carbon::parse($request->input('from'))->startOfDay());
         }
 
         if ($request->filled('to')) {
-            $query->where('updated_at', '<=', \Illuminate\Support\Carbon::parse($request->input('to'))->endOfDay());
+            $query->where('updated_at', '<=', Carbon::parse($request->input('to'))->endOfDay());
         }
 
         // Export exactly the rows the list would show: the old unconditional
@@ -612,13 +621,14 @@ class PaymentController extends Controller
         $this->applySort($query, $request);
         $bookings = $query->get();
         $html = view('admin.exports.payments_pdf', compact('bookings'))->render();
-        $dompdf = new Dompdf();
+        $dompdf = new Dompdf;
         $dompdf->loadHtml($html);
         $dompdf->setPaper('A4', 'landscape');
         $dompdf->render();
+
         return response($dompdf->output(), 200)
             ->header('Content-Type', 'application/pdf')
-            ->header('Content-Disposition', 'attachment; filename="payments-export-' . now()->format('Y-m-d') . '.pdf"');
+            ->header('Content-Disposition', 'attachment; filename="payments-export-'.now()->format('Y-m-d').'.pdf"');
     }
 
     public function sendReminder($id)
@@ -630,14 +640,14 @@ class PaymentController extends Controller
         }
         $booking = $query->firstOrFail();
 
-        if (!$booking->user) {
+        if (! $booking->user) {
             return redirect()->back()->with('error', __('admin.customer_not_found'));
         }
 
         $sent = $this->fcmService->sendPaymentReminder(
             $booking->user->id,
             $booking->pet->name,
-            'Rp ' . number_format((float) $booking->remaining_amount, 0, ',', '.'),
+            'Rp '.number_format((float) $booking->remaining_amount, 0, ',', '.'),
             $booking->id,
             $booking->pet_id,
             $booking->doctor_id

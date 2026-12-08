@@ -62,6 +62,7 @@ class BackfillProfessionalCredentials extends Command
 
                     if ($existing) {
                         $skipped++;
+
                         continue;
                     }
 
@@ -99,7 +100,7 @@ class BackfillProfessionalCredentials extends Command
         $this->info("Kredensial dibuat: {$created}; dilewati (sudah ada): {$skipped}");
 
         if ($failed !== []) {
-            $this->error('Gagal: ' . count($failed));
+            $this->error('Gagal: '.count($failed));
             $this->table(['doctor_id', 'type', 'message'], array_slice($failed, 0, 50));
 
             return self::FAILURE;

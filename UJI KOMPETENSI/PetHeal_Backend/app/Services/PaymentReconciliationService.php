@@ -54,7 +54,7 @@ class PaymentReconciliationService
 
         $payment->forceFill(['last_reconciled_at' => now()])->save();
 
-        if (!($result['success'] ?? false)) {
+        if (! ($result['success'] ?? false)) {
             $payment->forceFill(['reconcile_note' => $result['message'] ?? 'Provider tidak merespons'])->save();
 
             return [

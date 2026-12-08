@@ -19,27 +19,45 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 class ProductOrder extends Model
 {
     public const STATUS_PENDING_PAYMENT = 'pending_payment';
+
     public const STATUS_AWAITING_CONFIRMATION = 'awaiting_confirmation';
+
     public const STATUS_ACCEPTED = 'accepted';
+
     public const STATUS_PREPARING = 'preparing';
+
     public const STATUS_READY_FOR_PICKUP = 'ready_for_pickup';
+
     public const STATUS_COMPLETED = 'completed';
+
     public const STATUS_REJECTED = 'rejected';
+
     public const STATUS_CANCELLED = 'cancelled';
+
     public const STATUS_EXPIRED = 'expired';
 
     public const PAYMENT_UNPAID = 'unpaid';
+
     public const PAYMENT_PENDING = 'pending';
+
     public const PAYMENT_PAID = 'paid';
+
     public const PAYMENT_FAILED = 'failed';
+
     public const PAYMENT_EXPIRED = 'expired';
+
     public const PAYMENT_CANCELLED = 'cancelled';
+
     public const PAYMENT_REFUND_PENDING = 'refund_pending';
+
     public const PAYMENT_PARTIALLY_REFUNDED = 'partially_refunded';
+
     public const PAYMENT_REFUNDED = 'refunded';
+
     public const PAYMENT_CHARGEBACK = 'chargeback';
 
     public const METHOD_ONLINE = 'online';
+
     public const METHOD_PAY_AT_CLINIC = 'pay_at_clinic';
 
     /** Status akhir: tidak ada transisi keluar lagi. */
@@ -231,6 +249,6 @@ class ProductOrder extends Model
 
     public static function generateOrderNumber(): string
     {
-        return 'SHOP-' . now()->format('ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+        return 'SHOP-'.now()->format('ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
     }
 }

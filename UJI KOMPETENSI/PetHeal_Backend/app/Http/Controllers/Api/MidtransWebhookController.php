@@ -55,14 +55,14 @@ class MidtransWebhookController extends Controller
             'status_code' => $statusCode,
             'gross_amount' => $grossAmount,
             'payment_type' => $paymentType,
-            'has_partner_id' => !empty($payload['partner_id']),
+            'has_partner_id' => ! empty($payload['partner_id']),
         ]);
 
-        if (!$orderId) {
+        if (! $orderId) {
             return response()->json(['error' => 'Missing order_id'], 400);
         }
 
-        $isPartnerNotification = !empty($payload['partner_id']);
+        $isPartnerNotification = ! empty($payload['partner_id']);
         $payment = Payment::with('credentialVersion')->where('provider_order_id', $orderId)->first();
 
         // Signature diverifikasi memakai kredensial yang tercatat pada
@@ -76,7 +76,7 @@ class MidtransWebhookController extends Controller
             $signatureValid ? null : 'Signature tidak valid'
         );
 
-        if (!$signatureValid) {
+        if (! $signatureValid) {
             Log::warning('Invalid webhook signature', [
                 'order_id' => $orderId,
                 'partner_notification' => $isPartnerNotification,
@@ -114,7 +114,7 @@ class MidtransWebhookController extends Controller
 
     private function handlePetShop(PaymentNotification $notification, ?Payment $payment, array $payload): JsonResponse
     {
-        if (!$payment) {
+        if (! $payment) {
             $notification->forceFill(['processing_note' => 'Payment tidak ditemukan untuk order ini'])->save();
             Log::warning('Pet shop payment not found for webhook', ['order_id' => $payload['order_id']]);
 
@@ -180,7 +180,7 @@ class MidtransWebhookController extends Controller
     ): JsonResponse {
         $record = MedicalRecord::find((int) $recordId);
 
-        if (!$record) {
+        if (! $record) {
             $notification->forceFill(['processing_note' => 'Rekam medis tidak ditemukan'])->save();
 
             return response()->json(['error' => 'Medical record not found'], 404);
@@ -252,7 +252,7 @@ class MidtransWebhookController extends Controller
     ): JsonResponse {
         $booking = Booking::find((int) $bookingId);
 
-        if (!$booking) {
+        if (! $booking) {
             $notification->forceFill(['processing_note' => 'Booking tidak ditemukan'])->save();
 
             return response()->json(['error' => 'Booking not found'], 404);
@@ -353,11 +353,11 @@ class MidtransWebhookController extends Controller
         $legacyKey = (string) config('services.midtrans.server_key', '');
         $keys = array_values(array_unique(array_filter([$centralKey, $legacyKey])));
         $base = (string) ($payload['order_id'] ?? '')
-            . (string) ($payload['status_code'] ?? '')
-            . (string) ($payload['gross_amount'] ?? '');
+            .(string) ($payload['status_code'] ?? '')
+            .(string) ($payload['gross_amount'] ?? '');
 
         foreach ($keys as $key) {
-            if (hash_equals(hash('sha512', $base . $key), $signatureKey)) {
+            if (hash_equals(hash('sha512', $base.$key), $signatureKey)) {
                 return true;
             }
         }

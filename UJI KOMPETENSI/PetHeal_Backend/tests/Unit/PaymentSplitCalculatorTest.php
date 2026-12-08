@@ -17,7 +17,7 @@ class PaymentSplitCalculatorTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->calculator = new PaymentSplitCalculator();
+        $this->calculator = new PaymentSplitCalculator;
     }
 
     public function test_zero_commission_sends_everything_to_clinic(): void

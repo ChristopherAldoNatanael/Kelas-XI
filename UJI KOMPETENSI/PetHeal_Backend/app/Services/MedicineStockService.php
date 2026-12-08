@@ -8,7 +8,7 @@ use App\Models\MedicineBatch;
 use App\Models\MedicineStockMovement;
 use App\Models\MedicineStockTransaction;
 use App\Models\PrescriptionItem;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -45,6 +45,7 @@ class MedicineStockService
      *
      * @param  float  $quantity  Positif menambah saldo, negatif mengurangi.
      * @param  string  $stockState  `available` atau `quarantine`.
+     *
      * @throws RuntimeException bila saldo akan menjadi negatif.
      */
     public function record(
@@ -65,11 +66,11 @@ class MedicineStockService
         ?string $movementKind = null,
         ?string $notes = null
     ): MedicineStockMovement {
-        if (!in_array($type, self::TYPES, true)) {
+        if (! in_array($type, self::TYPES, true)) {
             throw new RuntimeException("Jenis mutasi stok tidak dikenal: {$type}");
         }
 
-        if (!in_array($stockState, [
+        if (! in_array($stockState, [
             MedicineStockMovement::STOCK_STATE_AVAILABLE,
             MedicineStockMovement::STOCK_STATE_QUARANTINE,
         ], true)) {
@@ -101,7 +102,7 @@ class MedicineStockService
                     ->lockForUpdate()
                     ->first();
 
-                if (!$batch) {
+                if (! $batch) {
                     throw new RuntimeException(
                         "Batch obat tidak ditemukan untuk {$locked->name} di klinik ini."
                     );
@@ -116,9 +117,9 @@ class MedicineStockService
 
             if ($after < -0.0001) {
                 throw new RuntimeException(
-                    "Stok " . ($isQuarantine ? 'karantina ' : '') . "{$locked->name} tidak cukup. "
-                    . "Tersedia " . $this->formatNumber($current) . " {$locked->unit}, "
-                    . "diminta " . $this->formatNumber(abs($quantity)) . " {$locked->unit}."
+                    'Stok '.($isQuarantine ? 'karantina ' : '')."{$locked->name} tidak cukup. "
+                    .'Tersedia '.$this->formatNumber($current)." {$locked->unit}, "
+                    .'diminta '.$this->formatNumber(abs($quantity))." {$locked->unit}."
                 );
             }
 
@@ -130,9 +131,9 @@ class MedicineStockService
 
                 if ($batchAfter < -0.0001) {
                     throw new RuntimeException(
-                        "Stok " . ($isQuarantine ? 'karantina ' : '') . "batch {$batch->batch_number} "
-                        . "{$locked->name} tidak cukup. Tersedia "
-                        . $this->formatNumber($batchCurrent) . " {$locked->unit}."
+                        'Stok '.($isQuarantine ? 'karantina ' : '')."batch {$batch->batch_number} "
+                        ."{$locked->name} tidak cukup. Tersedia "
+                        .$this->formatNumber($batchCurrent)." {$locked->unit}."
                     );
                 }
 
@@ -231,7 +232,7 @@ class MedicineStockService
                     ->first();
             }
 
-            if (!$batch) {
+            if (! $batch) {
                 $batch = MedicineBatch::create([
                     'clinic_id' => $locked->clinic_id,
                     'medicine_id' => $locked->id,
@@ -279,7 +280,7 @@ class MedicineStockService
         string $reason,
         ?int $userId = null
     ): MedicineStockMovement {
-        if (!in_array($method, Medicine::DISPOSAL_METHODS, true)) {
+        if (! in_array($method, Medicine::DISPOSAL_METHODS, true)) {
             throw new RuntimeException("Metode pemusnahan tidak dikenal: {$method}");
         }
 
@@ -304,7 +305,7 @@ class MedicineStockService
             // riwayat pemusnahan tidak terpecah di dua halaman berbeda.
             $isReturn = $method === Medicine::DISPOSAL_RETURNED;
             $transaction = MedicineStockTransaction::create([
-                'reference' => 'MUT-LGS-' . now()->format('Ymd') . '-' . $medicine->id . '-' . random_int(1000, 9999),
+                'reference' => 'MUT-LGS-'.now()->format('Ymd').'-'.$medicine->id.'-'.random_int(1000, 9999),
                 'clinic_id' => $medicine->clinic_id,
                 'medicine_id' => $medicine->id,
                 'batch_id' => null,
@@ -441,7 +442,7 @@ class MedicineStockService
                     ->lockForUpdate()
                     ->first();
 
-                if (!$batch) {
+                if (! $batch) {
                     $batch = MedicineBatch::create([
                         'clinic_id' => $medicine->clinic_id,
                         'medicine_id' => $medicine->id,
@@ -476,6 +477,7 @@ class MedicineStockService
      * seluruh transaksi ditolak — bukan dipotong sebagian.
      *
      * @return array<int, MedicineStockMovement>
+     *
      * @throws RuntimeException
      */
     public function consumePrescription(MedicalRecord $record): array
@@ -488,7 +490,7 @@ class MedicineStockService
 
         foreach ($record->prescriptionItems()->with('medicine')->get() as $item) {
             /** @var PrescriptionItem $item */
-            if (!$item->medicine_id || !$item->medicine) {
+            if (! $item->medicine_id || ! $item->medicine) {
                 continue;
             }
 
@@ -499,7 +501,7 @@ class MedicineStockService
                 continue;
             }
 
-            $reason = "Resep rekam medis #{$record->id}" . ($item->dose ? " ({$item->dose})" : '');
+            $reason = "Resep rekam medis #{$record->id}".($item->dose ? " ({$item->dose})" : '');
 
             $batches = DB::transaction(function () use ($medicine) {
                 return $this->batchesWithStock($medicine, quarantine: false);
@@ -521,10 +523,11 @@ class MedicineStockService
                 $movements[] = $movement;
                 $dispensedBatches[$item->id] = null;
                 $this->markDispensed($item, null);
+
                 continue;
             }
 
-            $dispensable = $batches->filter(fn (MedicineBatch $batch) => !$batch->isExpired());
+            $dispensable = $batches->filter(fn (MedicineBatch $batch) => ! $batch->isExpired());
             $available = (float) $dispensable->sum('stock');
 
             if ($available + 0.0001 < $quantity) {
@@ -533,13 +536,13 @@ class MedicineStockService
                     ->sum('stock');
 
                 $message = "Stok layak pakai {$medicine->name} tidak cukup. "
-                    . "Tersedia " . $this->formatNumber($available) . " {$medicine->unit}, "
-                    . "diminta " . $this->formatNumber($quantity) . " {$medicine->unit}.";
+                    .'Tersedia '.$this->formatNumber($available)." {$medicine->unit}, "
+                    .'diminta '.$this->formatNumber($quantity)." {$medicine->unit}.";
 
                 if ($expiredQuantity > 0) {
-                    $message .= ' Sebanyak ' . $this->formatNumber($expiredQuantity)
-                        . " {$medicine->unit} berada di batch kedaluwarsa dan tidak boleh dipakai "
-                        . '— karantina lalu musnahkan batch tersebut.';
+                    $message .= ' Sebanyak '.$this->formatNumber($expiredQuantity)
+                        ." {$medicine->unit} berada di batch kedaluwarsa dan tidak boleh dipakai "
+                        .'— karantina lalu musnahkan batch tersebut.';
                 }
 
                 throw new RuntimeException($message);
@@ -585,7 +588,7 @@ class MedicineStockService
      */
     private function markDispensed(PrescriptionItem $item, ?MedicineBatch $batch): void
     {
-        if (!$item->exists) {
+        if (! $item->exists) {
             return;
         }
 
@@ -624,7 +627,7 @@ class MedicineStockService
             $returnQty = abs($net);
 
             $medicine = Medicine::find($row->medicine_id);
-            if (!$medicine) {
+            if (! $medicine) {
                 continue;
             }
 
@@ -669,7 +672,7 @@ class MedicineStockService
         $batchesWithStock = MedicineBatch::where('medicine_id', $medicine->id)
             ->where('stock', '>', 0);
 
-        if (!(clone $batchesWithStock)->exists()) {
+        if (! (clone $batchesWithStock)->exists()) {
             return;
         }
 
@@ -685,7 +688,7 @@ class MedicineStockService
 
     private function reviveIfDisposed(Medicine $medicine): void
     {
-        if (!$medicine->isDisposed()) {
+        if (! $medicine->isDisposed()) {
             return;
         }
 
@@ -699,7 +702,7 @@ class MedicineStockService
     }
 
     /**
-     * @return \Illuminate\Support\Collection<int, MedicineBatch>
+     * @return Collection<int, MedicineBatch>
      */
     private function batchesWithStock(Medicine $medicine, bool $quarantine = false, bool $expiredFirst = false)
     {
@@ -719,15 +722,15 @@ class MedicineStockService
     {
         return new RuntimeException(
             "Obat {$medicine->name} sudah kedaluwarsa sejak "
-            . $medicine->expiry_date?->format('d M Y')
-            . " dan tidak boleh diresepkan. Karantina lalu musnahkan obat ini lebih dulu."
+            .$medicine->expiry_date?->format('d M Y')
+            .' dan tidak boleh diresepkan. Karantina lalu musnahkan obat ini lebih dulu.'
         );
     }
 
     private function generateBatchNumber(Medicine $medicine): string
     {
         do {
-            $number = 'AUTO-' . now()->format('Ymd') . '-' . Str::upper(Str::random(5));
+            $number = 'AUTO-'.now()->format('Ymd').'-'.Str::upper(Str::random(5));
         } while (MedicineBatch::where('medicine_id', $medicine->id)
             ->where('batch_number', $number)
             ->exists());

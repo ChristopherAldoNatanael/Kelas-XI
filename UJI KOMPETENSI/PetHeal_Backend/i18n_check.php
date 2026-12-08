@@ -1,9 +1,11 @@
 <?php
 
-require __DIR__ . '/vendor/autoload.php';
+use Illuminate\Contracts\Console\Kernel;
 
-$app = require __DIR__ . '/bootstrap/app.php';
-$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+require __DIR__.'/vendor/autoload.php';
+
+$app = require __DIR__.'/bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
 
 $views = [
     'admin/medicines/index.blade.php',
@@ -17,7 +19,7 @@ $views = [
 $missing = [];
 
 foreach ($views as $view) {
-    $src = file_get_contents(__DIR__ . '/resources/views/' . $view);
+    $src = file_get_contents(__DIR__.'/resources/views/'.$view);
 
     if (preg_match_all("/__\('([a-z0-9_]+\.[a-z0-9_]+)'/i", $src, $m)) {
         foreach (array_unique($m[1]) as $key) {
@@ -30,11 +32,11 @@ foreach ($views as $view) {
     }
 }
 
-if (!$missing) {
+if (! $missing) {
     echo "ALL KEYS PRESENT\n";
     exit(0);
 }
 
 foreach ($missing as $view => $keys) {
-    echo $view . ":\n  - " . implode("\n  - ", $keys) . "\n";
+    echo $view.":\n  - ".implode("\n  - ", $keys)."\n";
 }

@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\Service;
 use App\Models\ServiceCategory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -23,15 +23,15 @@ class ServiceCategoryController extends Controller
     public function index()
     {
         $categories = ServiceCategory::withCount([
-                'services',
-                'services as active_services_count' => fn ($q) => $q->where('is_active', true),
-            ])
+            'services',
+            'services as active_services_count' => fn ($q) => $q->where('is_active', true),
+        ])
             ->orderBy('name')
             ->paginate(30)
             ->withQueryString();
 
         // Layanan yang belum punya kategori standar: tidak bisa dibandingkan.
-        $uncategorizedCount = \App\Models\Service::whereNull('service_category_id')->count();
+        $uncategorizedCount = Service::whereNull('service_category_id')->count();
 
         return view('admin.service-categories.index', compact('categories', 'uncategorizedCount'));
     }
@@ -64,7 +64,7 @@ class ServiceCategoryController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:120',
-            'slug' => 'nullable|string|max:120|regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/|unique:service_categories,slug,' . $serviceCategory->id,
+            'slug' => 'nullable|string|max:120|regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/|unique:service_categories,slug,'.$serviceCategory->id,
             'icon' => 'nullable|string|max:64',
             'description' => 'nullable|string|max:255',
             'is_active' => 'boolean',

@@ -7,9 +7,7 @@ use Maatwebsite\Excel\Concerns\WithHeadings;
 
 class ServicesImportErrorReportExport implements FromArray, WithHeadings
 {
-    public function __construct(private readonly array $rows)
-    {
-    }
+    public function __construct(private readonly array $rows) {}
 
     public function headings(): array
     {

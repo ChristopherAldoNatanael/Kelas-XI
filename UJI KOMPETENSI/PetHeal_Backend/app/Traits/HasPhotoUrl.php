@@ -11,12 +11,10 @@ trait HasPhotoUrl
     /**
      * Get the full URL for the photo attribute.
      * Handles both local storage paths and external URLs.
-     *
-     * @return string|null
      */
     public function getPhotoUrlAttribute(): ?string
     {
-        if (!$this->photo) {
+        if (! $this->photo) {
             return null;
         }
 
@@ -30,6 +28,6 @@ trait HasPhotoUrl
         $photo = preg_replace('#^storage/#', '', $photo);
         $photo = preg_replace('#^public/#', '', $photo);
 
-        return asset('storage/' . $photo);
+        return asset('storage/'.$photo);
     }
 }

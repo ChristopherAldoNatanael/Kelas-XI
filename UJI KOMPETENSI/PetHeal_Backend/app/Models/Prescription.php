@@ -9,9 +9,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Prescription extends Model
 {
     public const STATUS_DRAFT = 'draft';
+
     public const STATUS_ISSUED = 'issued';
+
     public const STATUS_PARTIALLY_DISPENSED = 'partially_dispensed';
+
     public const STATUS_DISPENSED = 'dispensed';
+
     public const STATUS_CANCELLED = 'cancelled';
 
     protected $fillable = [

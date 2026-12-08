@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\MedicalRecord;
+use App\Models\VitalMeasurement;
 use App\Services\PaymentGatewayException;
 use App\Services\PaymentRoutingException;
 use App\Services\PaymentService;
@@ -31,7 +32,7 @@ class MedicalRecordController extends Controller
         $canViewFullRecord = $record->can_view_full_record;
         $clinic = $record->booking?->clinic;
         $vitalSeries = $record->vitalMeasurements
-            ->where('status', \App\Models\VitalMeasurement::STATUS_RECORDED)
+            ->where('status', VitalMeasurement::STATUS_RECORDED)
             ->map(fn ($measurement) => $measurement->toSeriesArray())
             ->values();
         $latestVital = $record->vitals;
@@ -77,7 +78,7 @@ class MedicalRecordController extends Controller
                         'mime_type' => $attachment->mime_type,
                         'is_image' => $attachment->isImage(),
                     ])
-                    ->filter(fn ($item) => !empty($item['url']))
+                    ->filter(fn ($item) => ! empty($item['url']))
                     ->values()
                     ->all()
                 : [],
@@ -165,6 +166,7 @@ class MedicalRecordController extends Controller
             'created_at' => $record->created_at?->toDateTimeString(),
         ];
     }
+
     /**
      * Daftar ringan untuk layar utama Android.
      *
@@ -244,7 +246,7 @@ class MedicalRecordController extends Controller
                 ],
             ]);
         } catch (\Exception $e) {
-            Log::error('MedicalRecord summary error: ' . $e->getMessage());
+            Log::error('MedicalRecord summary error: '.$e->getMessage());
 
             return response()->json([
                 'success' => false,
@@ -278,7 +280,8 @@ class MedicalRecordController extends Controller
                 ],
             ]);
         } catch (\Exception $e) {
-            Log::error('MedicalRecord index error: ' . $e->getMessage());
+            Log::error('MedicalRecord index error: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to load medical records.',
@@ -293,7 +296,7 @@ class MedicalRecordController extends Controller
     {
         try {
             $pet = $request->user()->pets()->find($petId);
-            if (!$pet) {
+            if (! $pet) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Pet not found',
@@ -317,7 +320,8 @@ class MedicalRecordController extends Controller
                 ],
             ]);
         } catch (\Exception $e) {
-            Log::error('MedicalRecord getByPet error: ' . $e->getMessage());
+            Log::error('MedicalRecord getByPet error: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to load records for this pet.',
@@ -338,7 +342,7 @@ class MedicalRecordController extends Controller
                 ->with(['booking.clinic', 'pet.allergies', 'doctor', 'prescriptionItems', 'vitals', 'vitalMeasurements', 'attachments'])
                 ->find($id);
 
-            if (!$record) {
+            if (! $record) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Medical record not found',
@@ -362,7 +366,8 @@ class MedicalRecordController extends Controller
                 'data' => $this->serializeRecord($record),
             ]);
         } catch (\Exception $e) {
-            Log::error('MedicalRecord show error: ' . $e->getMessage());
+            Log::error('MedicalRecord show error: '.$e->getMessage());
+
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to load medical record details.',
@@ -374,7 +379,7 @@ class MedicalRecordController extends Controller
     {
         try {
             $booking = $request->user()->bookings()->find($id);
-            if (!$booking) {
+            if (! $booking) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Booking not found',
@@ -385,7 +390,7 @@ class MedicalRecordController extends Controller
                 ->with(['booking.clinic', 'pet.allergies', 'doctor', 'prescriptionItems', 'vitals', 'vitalMeasurements', 'attachments'])
                 ->first();
 
-            if (!$record) {
+            if (! $record) {
                 return response()->json([
                     'success' => true,
                     'message' => 'Medical record is not available yet',
@@ -417,7 +422,7 @@ class MedicalRecordController extends Controller
                 ->whereHas('booking', fn ($query) => $query->where('user_id', $request->user()->id))
                 ->find($id);
 
-            if (!$record) {
+            if (! $record) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Medical record not found',
@@ -479,7 +484,7 @@ class MedicalRecordController extends Controller
         } catch (PaymentGatewayException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to create extra medical payment token: ' . $e->getMessage(),
+                'message' => 'Failed to create extra medical payment token: '.$e->getMessage(),
             ], 502);
         } catch (RuntimeException $e) {
             return response()->json([
@@ -505,7 +510,7 @@ class MedicalRecordController extends Controller
         $record = MedicalRecord::whereHas('booking', fn ($query) => $query->where('user_id', $request->user()->id))
             ->find($id);
 
-        if (!$record) {
+        if (! $record) {
             return response()->json([
                 'success' => false,
                 'message' => 'Medical record not found',

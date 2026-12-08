@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
+use Kreait\Firebase\Factory;
 use Throwable;
 use UnexpectedValueException;
 
@@ -64,7 +65,7 @@ class FirebaseService
      */
     private function verifyWithKreait(string $idToken): ?array
     {
-        if (!class_exists(\Kreait\Firebase\Factory::class)) {
+        if (! class_exists(Factory::class)) {
             return null;
         }
 
@@ -74,26 +75,28 @@ class FirebaseService
                 ? $configured
                 : storage_path('app/firebase-service-account.json');
 
-            if (!file_exists($credentialsPath)) {
-                Log::info('Firebase credentials file not found at: ' . $credentialsPath);
+            if (! file_exists($credentialsPath)) {
+                Log::info('Firebase credentials file not found at: '.$credentialsPath);
+
                 return null;
             }
 
-            $factory = (new \Kreait\Firebase\Factory())->withServiceAccount($credentialsPath);
+            $factory = (new Factory)->withServiceAccount($credentialsPath);
             $auth = $factory->createAuth();
 
             $verifiedIdToken = $auth->verifyIdToken($idToken, true);
             $claims = $verifiedIdToken->claims()->all();
 
             $this->assertClaims($claims);
-            Log::info('Kreait Firebase token verified, uid: ' . $claims['sub']);
+            Log::info('Kreait Firebase token verified, uid: '.$claims['sub']);
 
             return $this->mapClaims($claims);
         } catch (FirebaseTokenException $e) {
             throw $e;
         } catch (Throwable $e) {
             // Fallback ke verifikasi manual (leeway & pesan error lebih jelas).
-            Log::warning('Kreait verification failed, falling back to manual: ' . $e->getMessage());
+            Log::warning('Kreait verification failed, falling back to manual: '.$e->getMessage());
+
             return null;
         }
     }
@@ -112,17 +115,17 @@ class FirebaseService
         }
 
         $header = json_decode($this->base64UrlDecode($parts[0]), true);
-        if (!is_array($header)) {
+        if (! is_array($header)) {
             throw FirebaseTokenException::malformed('header is not valid JSON');
         }
 
         $alg = $header['alg'] ?? 'none';
         if ($alg !== 'RS256') {
-            throw FirebaseTokenException::malformed('unsupported alg: ' . $alg);
+            throw FirebaseTokenException::malformed('unsupported alg: '.$alg);
         }
 
         $kid = $header['kid'] ?? '';
-        if (!is_string($kid) || $kid === '') {
+        if (! is_string($kid) || $kid === '') {
             throw FirebaseTokenException::malformed('missing kid in header');
         }
 
@@ -135,19 +138,19 @@ class FirebaseService
         } catch (BeforeValidException $e) {
             // iat/nbf masih "di masa depan" melebihi leeway → clock skew parah.
             Log::warning(
-                'Firebase token timestamp beyond leeway (' . $this->leeway . 's): ' . $e->getMessage()
+                'Firebase token timestamp beyond leeway ('.$this->leeway.'s): '.$e->getMessage()
             );
             throw FirebaseTokenException::notYetValid();
         } catch (SignatureInvalidException) {
-            throw FirebaseTokenException::invalidSignature('kid ' . $kid . ' did not verify');
-        } catch (UnexpectedValueException | InvalidArgumentException | DomainException $e) {
+            throw FirebaseTokenException::invalidSignature('kid '.$kid.' did not verify');
+        } catch (UnexpectedValueException|InvalidArgumentException|DomainException $e) {
             throw FirebaseTokenException::malformed($e->getMessage());
         }
 
         $claims = (array) $decoded;
         $this->assertClaims($claims);
 
-        Log::info('Firebase token verified for uid: ' . $claims['sub']);
+        Log::info('Firebase token verified for uid: '.$claims['sub']);
 
         return $this->mapClaims($claims);
     }
@@ -165,7 +168,7 @@ class FirebaseService
             return $publicKeys[$kid];
         }
 
-        Log::warning('Firebase kid ' . $kid . ' not in cached keys, refreshing...');
+        Log::warning('Firebase kid '.$kid.' not in cached keys, refreshing...');
         Cache::forget('firebase_public_keys');
 
         $publicKeys = $this->getPublicKeys();
@@ -174,7 +177,7 @@ class FirebaseService
         }
 
         throw FirebaseTokenException::invalidSignature(
-            'kid ' . $kid . ' unknown (token from another project or forged)'
+            'kid '.$kid.' unknown (token from another project or forged)'
         );
     }
 
@@ -185,18 +188,18 @@ class FirebaseService
      */
     private function assertClaims(array $claims): void
     {
-        $expectedIssuer = 'https://securetoken.google.com/' . $this->projectId;
+        $expectedIssuer = 'https://securetoken.google.com/'.$this->projectId;
         $issuer = (string) ($claims['iss'] ?? '');
         if ($issuer !== $expectedIssuer) {
-            throw FirebaseTokenException::claimsMismatch('iss=' . $issuer . ' expected=' . $expectedIssuer);
+            throw FirebaseTokenException::claimsMismatch('iss='.$issuer.' expected='.$expectedIssuer);
         }
 
         $audience = (string) ($claims['aud'] ?? '');
         if ($audience !== $this->projectId) {
-            throw FirebaseTokenException::claimsMismatch('aud=' . $audience . ' expected=' . $this->projectId);
+            throw FirebaseTokenException::claimsMismatch('aud='.$audience.' expected='.$this->projectId);
         }
 
-        if (empty($claims['sub']) || !is_string($claims['sub'])) {
+        if (empty($claims['sub']) || ! is_string($claims['sub'])) {
             throw FirebaseTokenException::malformed('missing sub claim');
         }
 
@@ -250,16 +253,16 @@ class FirebaseService
                 throw FirebaseTokenException::keysUnavailable($e->getMessage());
             }
 
-            if (!$response->successful()) {
-                throw FirebaseTokenException::keysUnavailable('HTTP ' . $response->status());
+            if (! $response->successful()) {
+                throw FirebaseTokenException::keysUnavailable('HTTP '.$response->status());
             }
 
             $keys = $response->json();
-            if (!is_array($keys) || $keys === []) {
+            if (! is_array($keys) || $keys === []) {
                 throw FirebaseTokenException::keysUnavailable('empty key set from Google');
             }
 
-            Log::info('Firebase public keys fetched, count: ' . count($keys));
+            Log::info('Firebase public keys fetched, count: '.count($keys));
 
             // Pakai Cache-Control max-age milik Google bila tersedia.
             $cacheControl = $response->header('Cache-Control');

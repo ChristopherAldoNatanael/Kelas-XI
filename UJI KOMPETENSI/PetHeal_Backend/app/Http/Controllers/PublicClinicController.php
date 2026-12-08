@@ -34,14 +34,14 @@ class PublicClinicController extends Controller
                 'services' => fn ($query) => $query->where('is_active', true),
             ])
             ->when($search !== '', function ($query) use ($search) {
-                $like = '%' . $search . '%';
+                $like = '%'.$search.'%';
                 $query->where(function ($inner) use ($like) {
                     $inner->where('name', 'like', $like)
                         ->orWhere('address', 'like', $like)
                         ->orWhere('city', 'like', $like);
                 });
             })
-            ->when($city !== '', fn ($query) => $query->where('city', 'like', '%' . $city . '%'))
+            ->when($city !== '', fn ($query) => $query->where('city', 'like', '%'.$city.'%'))
             ->orderBy('name')
             ->paginate(12)
             ->withQueryString();

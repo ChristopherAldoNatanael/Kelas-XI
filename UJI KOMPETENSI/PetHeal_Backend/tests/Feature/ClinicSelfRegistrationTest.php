@@ -7,6 +7,8 @@ use App\Mail\ClinicRegistrationRejectedMail;
 use App\Mail\OtpMail;
 use App\Models\Clinic;
 use App\Models\ClinicJoinRequest;
+use App\Models\Doctor;
+use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Cache;
@@ -28,6 +30,7 @@ class ClinicSelfRegistrationTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private User $superAdmin;
 
     protected function setUp(): void
@@ -39,8 +42,8 @@ class ClinicSelfRegistrationTest extends TestCase
 
         $this->superAdmin = User::create([
             'name' => 'Super Admin',
-            'email' => 'super.' . $this->suffix . '@petheal.test',
-            'password' => Hash::make('password123'),
+            'email' => 'super.'.$this->suffix.'@petheal.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'super_admin',
             'clinic_id' => null,
         ]);
@@ -51,18 +54,18 @@ class ClinicSelfRegistrationTest extends TestCase
     {
         return array_merge([
             'registration_type' => ClinicJoinRequest::TYPE_NEW_CLINIC,
-            'clinic_name' => 'Klinik Mandiri ' . $this->suffix,
-            'clinic_slug' => 'klinik-mandiri-' . $this->suffix,
+            'clinic_name' => 'Klinik Mandiri '.$this->suffix,
+            'clinic_slug' => 'klinik-mandiri-'.$this->suffix,
             'clinic_address' => 'Jl. Mandiri No. 1',
             'clinic_phone' => '021-555000',
-            'clinic_email' => 'info.' . $this->suffix . '@klinik.test',
+            'clinic_email' => 'info.'.$this->suffix.'@klinik.test',
             'clinic_primary_color' => '#18C964',
             'clinic_description' => 'Klinik hewan mandiri',
             'name' => 'Pemilik Klinik',
-            'email' => 'owner.' . $this->suffix . '@petheal.test',
+            'email' => 'owner.'.$this->suffix.'@petheal.test',
             'phone' => '081200000001',
-            'password' => 'rahasia123',
-            'password_confirmation' => 'rahasia123',
+            'password' => 'KuatSekali2026',
+            'password_confirmation' => 'KuatSekali2026',
         ], $overrides);
     }
 
@@ -77,12 +80,12 @@ class ClinicSelfRegistrationTest extends TestCase
             'type' => ClinicJoinRequest::TYPE_NEW_CLINIC,
             'clinic_id' => null,
             'name' => 'Pemilik Klinik',
-            'email' => 'pending.' . $this->suffix . '@petheal.test',
+            'email' => 'pending.'.$this->suffix.'@petheal.test',
             'phone' => '081200000002',
-            'password_hash' => Hash::make('rahasia123'),
+            'password_hash' => Hash::make('KuatSekali2026'),
             'status' => 'pending',
-            'requested_clinic_name' => 'Klinik Pending ' . $this->suffix,
-            'requested_clinic_slug' => 'klinik-pending-' . $this->suffix,
+            'requested_clinic_name' => 'Klinik Pending '.$this->suffix,
+            'requested_clinic_slug' => 'klinik-pending-'.$this->suffix,
             'requested_clinic_address' => 'Jl. Pending No. 2',
             'requested_clinic_phone' => '021-555111',
             'requested_primary_color' => '#14794B',
@@ -138,7 +141,7 @@ class ClinicSelfRegistrationTest extends TestCase
         $this->assertSame($payload['clinic_slug'], $request->requested_clinic_slug);
         $this->assertSame($payload['clinic_address'], $request->requested_clinic_address);
         $this->assertSame($payload['clinic_primary_color'], $request->requested_primary_color);
-        $this->assertTrue(Hash::check('rahasia123', $request->password_hash));
+        $this->assertTrue(Hash::check('KuatSekali2026', $request->password_hash));
 
         $this->assertDatabaseMissing('clinics', ['slug' => $payload['clinic_slug']]);
         $this->assertDatabaseMissing('users', ['email' => $payload['email']]);
@@ -173,8 +176,8 @@ class ClinicSelfRegistrationTest extends TestCase
         Mail::fake();
 
         $existing = Clinic::create([
-            'name' => 'Klinik Lama ' . $this->suffix,
-            'slug' => 'klinik-lama-' . $this->suffix,
+            'name' => 'Klinik Lama '.$this->suffix,
+            'slug' => 'klinik-lama-'.$this->suffix,
             'address' => 'Jl. Lama',
         ]);
 
@@ -202,15 +205,15 @@ class ClinicSelfRegistrationTest extends TestCase
         Mail::fake();
 
         Clinic::create([
-            'name' => 'Klinik Sama ' . $this->suffix,
-            'slug' => 'klinik-sama-' . $this->suffix,
+            'name' => 'Klinik Sama '.$this->suffix,
+            'slug' => 'klinik-sama-'.$this->suffix,
             'address' => 'Jl. Sama',
             'phone' => '021-777888',
         ]);
 
         $this->post('/admin/register', $this->payload([
-            'clinic_name' => 'Klinik Sama ' . $this->suffix,
-            'clinic_slug' => 'slug-beda-' . $this->suffix,
+            'clinic_name' => 'Klinik Sama '.$this->suffix,
+            'clinic_slug' => 'slug-beda-'.$this->suffix,
             'clinic_phone' => '021-777888',
         ]))->assertSessionHasErrors('clinic_name');
 
@@ -223,18 +226,18 @@ class ClinicSelfRegistrationTest extends TestCase
 
         User::create([
             'name' => 'Existing',
-            'email' => 'existing.' . $this->suffix . '@petheal.test',
-            'password' => Hash::make('password123'),
+            'email' => 'existing.'.$this->suffix.'@petheal.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => null,
         ]);
 
         $this->post('/admin/register', $this->payload([
-            'email' => 'existing.' . $this->suffix . '@petheal.test',
+            'email' => 'existing.'.$this->suffix.'@petheal.test',
         ]))->assertSessionHasErrors('email');
 
         $pending = $this->mkPendingRequest([
-            'email' => 'waiting.' . $this->suffix . '@petheal.test',
+            'email' => 'waiting.'.$this->suffix.'@petheal.test',
         ]);
 
         $this->post('/admin/register', $this->payload([
@@ -253,7 +256,7 @@ class ClinicSelfRegistrationTest extends TestCase
         $request = $this->mkPendingRequest();
 
         $this->actingAs($this->superAdmin)
-            ->post('/admin/join-requests/' . $request->id . '/approve')
+            ->post('/admin/join-requests/'.$request->id.'/approve')
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
@@ -264,7 +267,7 @@ class ClinicSelfRegistrationTest extends TestCase
         $admin = User::where('email', $request->email)->firstOrFail();
         $this->assertSame('clinic_admin', $admin->role);
         $this->assertSame($clinic->id, $admin->clinic_id);
-        $this->assertTrue(Hash::check('rahasia123', $admin->password));
+        $this->assertTrue(Hash::check('KuatSekali2026', $admin->password));
 
         $this->assertSame('approved', $request->fresh()->status);
         $this->assertSame($clinic->id, $request->fresh()->clinic_id);
@@ -285,7 +288,7 @@ class ClinicSelfRegistrationTest extends TestCase
 
         // Syarat publikasi: jam buka, minimal satu dokter, minimal satu layanan.
         $clinic->update(['opening_time' => '08:00', 'closing_time' => '17:00']);
-        \App\Models\Doctor::create([
+        Doctor::create([
             'clinic_id' => $clinic->id,
             'name' => 'drh. Baru',
             'specialization' => 'Umum',
@@ -294,7 +297,7 @@ class ClinicSelfRegistrationTest extends TestCase
             'end_time' => '12:00',
             'is_active' => true,
         ]);
-        \App\Models\Service::create([
+        Service::create([
             'clinic_id' => $clinic->id,
             'name' => 'Konsultasi',
             'price' => 100000,
@@ -315,11 +318,11 @@ class ClinicSelfRegistrationTest extends TestCase
         $request = $this->mkPendingRequest();
 
         $this->actingAs($this->superAdmin)
-            ->post('/admin/join-requests/' . $request->id . '/approve')
+            ->post('/admin/join-requests/'.$request->id.'/approve')
             ->assertRedirect();
 
         $this->actingAs($this->superAdmin)
-            ->post('/admin/join-requests/' . $request->id . '/approve')
+            ->post('/admin/join-requests/'.$request->id.'/approve')
             ->assertNotFound();
 
         $this->assertSame(1, Clinic::where('slug', $request->requested_clinic_slug)->count());
@@ -334,13 +337,13 @@ class ClinicSelfRegistrationTest extends TestCase
 
         // Klinik lain memakai slug tersebut setelah permintaan dibuat.
         Clinic::create([
-            'name' => 'Pemakai Slug ' . $this->suffix,
+            'name' => 'Pemakai Slug '.$this->suffix,
             'slug' => $request->requested_clinic_slug,
             'address' => 'Jl. Pemakai',
         ]);
 
         $this->actingAs($this->superAdmin)
-            ->post('/admin/join-requests/' . $request->id . '/approve')
+            ->post('/admin/join-requests/'.$request->id.'/approve')
             ->assertSessionHasErrors('slug');
 
         // Tidak ada akun/klinik baru; status tetap pending (bisa ditinjau ulang).
@@ -357,7 +360,7 @@ class ClinicSelfRegistrationTest extends TestCase
         $request = $this->mkPendingRequest();
 
         $this->actingAs($this->superAdmin)
-            ->post('/admin/join-requests/' . $request->id . '/reject', [
+            ->post('/admin/join-requests/'.$request->id.'/reject', [
                 'review_note' => 'Alamat klinik belum lengkap.',
             ])
             ->assertRedirect();
@@ -374,7 +377,7 @@ class ClinicSelfRegistrationTest extends TestCase
         });
 
         $this->actingAs($this->superAdmin)
-            ->post('/admin/join-requests/' . $request->id . '/reject')
+            ->post('/admin/join-requests/'.$request->id.'/reject')
             ->assertNotFound();
     }
 
@@ -384,8 +387,8 @@ class ClinicSelfRegistrationTest extends TestCase
 
         // Super admin sedang berada di konteks salah satu klinik.
         $clinic = Clinic::create([
-            'name' => 'Konteks ' . $this->suffix,
-            'slug' => 'konteks-' . $this->suffix,
+            'name' => 'Konteks '.$this->suffix,
+            'slug' => 'konteks-'.$this->suffix,
             'address' => 'Jl. Konteks',
         ]);
 
@@ -404,16 +407,16 @@ class ClinicSelfRegistrationTest extends TestCase
         Mail::fake();
 
         $clinic = Clinic::create([
-            'name' => 'Klinik Existing ' . $this->suffix,
-            'slug' => 'klinik-existing-' . $this->suffix,
+            'name' => 'Klinik Existing '.$this->suffix,
+            'slug' => 'klinik-existing-'.$this->suffix,
             'address' => 'Jl. Existing',
             'is_active' => true,
         ]);
 
         $owner = User::create([
             'name' => 'Pemilik Existing',
-            'email' => 'owner-existing-' . $this->suffix . '@petheal.test',
-            'password' => Hash::make('password123'),
+            'email' => 'owner-existing-'.$this->suffix.'@petheal.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $clinic->id,
         ]);
@@ -422,10 +425,10 @@ class ClinicSelfRegistrationTest extends TestCase
             'registration_type' => ClinicJoinRequest::TYPE_JOIN,
             'clinic_id' => $clinic->id,
             'name' => 'Calon Admin',
-            'email' => 'join.' . $this->suffix . '@petheal.test',
+            'email' => 'join.'.$this->suffix.'@petheal.test',
             'phone' => '081200000003',
-            'password' => 'rahasia123',
-            'password_confirmation' => 'rahasia123',
+            'password' => 'KuatSekali2026',
+            'password_confirmation' => 'KuatSekali2026',
         ];
 
         $this->post('/admin/register', $payload)->assertRedirect();
@@ -439,7 +442,7 @@ class ClinicSelfRegistrationTest extends TestCase
 
         // Super admin tidak boleh memberi akses tanpa persetujuan pemilik.
         $this->actingAs($this->superAdmin)
-            ->post('/admin/join-requests/' . $request->id . '/approve')
+            ->post('/admin/join-requests/'.$request->id.'/approve')
             ->assertSessionHasErrors('email');
 
         $this->assertNull(User::where('email', $payload['email'])->first());

@@ -68,6 +68,7 @@ class ArchiveMedicalRecords extends Command
 
                 if (! $retention->canArchive($record)) {
                     $skipped++;
+
                     continue;
                 }
 

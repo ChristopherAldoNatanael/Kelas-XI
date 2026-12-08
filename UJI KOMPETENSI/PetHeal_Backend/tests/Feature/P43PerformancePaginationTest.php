@@ -35,7 +35,7 @@ class P43PerformancePaginationTest extends TestCase
             'idx_mr_clinic_status_created',
             'idx_mr_clinic_payment_created',
         ] as $index) {
-            $this->assertContains($index, $indexes, 'Indeks hilang: ' . $index);
+            $this->assertContains($index, $indexes, 'Indeks hilang: '.$index);
         }
     }
 
@@ -45,8 +45,8 @@ class P43PerformancePaginationTest extends TestCase
 
         $owner = User::create([
             'name' => 'Owner P43',
-            'email' => 'owner' . $suffix . '@p43.test',
-            'password' => Hash::make('password123'),
+            'email' => 'owner'.$suffix.'@p43.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
 
@@ -58,23 +58,23 @@ class P43PerformancePaginationTest extends TestCase
         ]);
 
         $clinic = Clinic::create([
-            'name' => 'P43 ' . $suffix,
-            'slug' => 'p43-' . $suffix,
+            'name' => 'P43 '.$suffix,
+            'slug' => 'p43-'.$suffix,
             'address' => 'Jl. P43',
             'is_active' => true,
         ]);
 
         $doctorUser = User::create([
             'name' => 'Dokter P43',
-            'email' => 'doctor' . $suffix . '@p43.test',
-            'password' => Hash::make('password123'),
+            'email' => 'doctor'.$suffix.'@p43.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $clinic->id,
         ]);
 
         $doctor = Doctor::create([
             'user_id' => $doctorUser->id,
-            'name' => 'Dr P43 ' . $suffix,
+            'name' => 'Dr P43 '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $clinic->id,
@@ -88,15 +88,15 @@ class P43PerformancePaginationTest extends TestCase
                 'pet_id' => $pet->id,
                 'doctor_id' => $doctor->id,
                 'clinic_id' => $clinic->id,
-                'diagnosis' => 'Diagnosis ' . $i,
-                'treatment' => 'Tindakan ' . $i,
+                'diagnosis' => 'Diagnosis '.$i,
+                'treatment' => 'Tindakan '.$i,
                 'status' => MedicalRecord::STATUS_FINAL,
             ]);
         }
 
         $token = $owner->createToken('p43')->plainTextToken;
 
-        $first = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $first = $this->withHeader('Authorization', 'Bearer '.$token)
             ->withHeader('Accept', 'application/json')
             ->getJson('/api/medical-records');
 
@@ -109,7 +109,7 @@ class P43PerformancePaginationTest extends TestCase
 
         $this->assertCount(20, $first->json('data'));
 
-        $second = $this->withHeader('Authorization', 'Bearer ' . $token)
+        $second = $this->withHeader('Authorization', 'Bearer '.$token)
             ->withHeader('Accept', 'application/json')
             ->getJson('/api/medical-records?page=2');
 

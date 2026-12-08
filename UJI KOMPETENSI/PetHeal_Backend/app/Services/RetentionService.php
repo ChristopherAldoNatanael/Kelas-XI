@@ -10,9 +10,7 @@ use Illuminate\Support\Facades\DB;
 
 class RetentionService
 {
-    public function __construct(private AuditTrailService $audit)
-    {
-    }
+    public function __construct(private AuditTrailService $audit) {}
 
     public function retentionUntil(MedicalRecord $record): Carbon
     {

@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\Clinic;
 use App\Models\ChatConversation;
 use App\Models\ChatMessage;
+use App\Models\Clinic;
 use App\Models\Doctor;
 use App\Models\Pet;
 use App\Models\User;
@@ -23,9 +23,13 @@ class ChatConversationTest extends TestCase
     use DatabaseTransactions;
 
     private User $owner;
+
     private User $other;
+
     private Pet $pet;
+
     private Clinic $clinic;
+
     private Doctor $doctor;
 
     protected function setUp(): void
@@ -38,21 +42,21 @@ class ChatConversationTest extends TestCase
 
         $suffix = strtolower(Str::random(6));
         $this->clinic = Clinic::create([
-            'name' => 'Klinik Chat ' . $suffix,
-            'slug' => 'klinik-chat-' . $suffix,
+            'name' => 'Klinik Chat '.$suffix,
+            'slug' => 'klinik-chat-'.$suffix,
             'address' => 'Jl. Chat',
             'is_active' => true,
         ]);
         $this->owner = User::create([
             'name' => 'Pemilik Chat',
-            'email' => 'chat-' . $suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'chat-'.$suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
         $this->other = User::create([
             'name' => 'Pemilik Lain',
-            'email' => 'chat-other-' . $suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'chat-other-'.$suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
         $this->pet = Pet::create([
@@ -62,7 +66,7 @@ class ChatConversationTest extends TestCase
             'gender' => 'female',
         ]);
         $this->doctor = Doctor::create([
-            'name' => 'Dr Chat ' . $suffix,
+            'name' => 'Dr Chat '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -77,7 +81,7 @@ class ChatConversationTest extends TestCase
         $this->app['auth']->forgetGuards();
 
         return $this->withHeaders([
-            'Authorization' => 'Bearer ' . $user->createToken('chat-test')->plainTextToken,
+            'Authorization' => 'Bearer '.$user->createToken('chat-test')->plainTextToken,
             'Accept' => 'application/json',
         ]);
     }
@@ -93,14 +97,14 @@ class ChatConversationTest extends TestCase
         $this->assertNotNull($conversationId);
 
         $this->api($this->owner)
-            ->postJson('/api/chat/conversations/' . $conversationId . '/messages', [
+            ->postJson('/api/chat/conversations/'.$conversationId.'/messages', [
                 'body' => 'Dokter, obat Mochi sudah habis. Apakah perlu kontrol?',
             ])
             ->assertCreated()
             ->assertJsonPath('data.sender_role', ChatMessage::ROLE_OWNER);
 
         $this->api($this->owner)
-            ->getJson('/api/chat/conversations/' . $conversationId . '/messages')
+            ->getJson('/api/chat/conversations/'.$conversationId.'/messages')
             ->assertOk()
             ->assertJsonPath('data.messages.0.sender_role', ChatMessage::ROLE_OWNER)
             ->assertJsonPath('data.conversation.pet.name', 'Mochi Chat');
@@ -124,15 +128,15 @@ class ChatConversationTest extends TestCase
 
         $doctorUser = User::create([
             'name' => $this->doctor->name,
-            'email' => 'doctor-chat-' . strtolower(Str::random(6)) . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'doctor-chat-'.strtolower(Str::random(6)).'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);
         $this->doctor->forceFill(['user_id' => $doctorUser->id])->save();
 
         $this->actingAs($doctorUser)
-            ->postJson('/doctor/chats/' . $conversation->id . '/messages', [
+            ->postJson('/doctor/chats/'.$conversation->id.'/messages', [
                 'body' => 'Iya, bawa kontrol minggu ini ya.',
             ])
             ->assertCreated();
@@ -143,7 +147,7 @@ class ChatConversationTest extends TestCase
             ->assertJsonPath('data.0.unread_count', 1);
 
         $this->api($this->owner)
-            ->getJson('/api/chat/conversations/' . $conversation->id . '/messages')
+            ->getJson('/api/chat/conversations/'.$conversation->id.'/messages')
             ->assertOk();
 
         $this->api($this->owner)
@@ -163,11 +167,11 @@ class ChatConversationTest extends TestCase
         ]);
 
         $this->api($this->other)
-            ->getJson('/api/chat/conversations/' . $conversation->id . '/messages')
+            ->getJson('/api/chat/conversations/'.$conversation->id.'/messages')
             ->assertNotFound();
 
         $this->api($this->other)
-            ->postJson('/api/chat/conversations/' . $conversation->id . '/messages', ['body' => 'Halo'])
+            ->postJson('/api/chat/conversations/'.$conversation->id.'/messages', ['body' => 'Halo'])
             ->assertNotFound();
     }
 
@@ -182,12 +186,12 @@ class ChatConversationTest extends TestCase
         ]);
 
         $this->api($this->owner)
-            ->postJson('/api/chat/conversations/' . $conversation->id . '/stream-token')
+            ->postJson('/api/chat/conversations/'.$conversation->id.'/stream-token')
             ->assertOk()
             ->assertJsonStructure(['token', 'expires_in']);
 
         $this->api($this->other)
-            ->postJson('/api/chat/conversations/' . $conversation->id . '/stream-token')
+            ->postJson('/api/chat/conversations/'.$conversation->id.'/stream-token')
             ->assertNotFound();
     }
 
@@ -211,8 +215,8 @@ class ChatConversationTest extends TestCase
 
         $doctorUser = User::create([
             'name' => $this->doctor->name,
-            'email' => 'doctor-page-' . strtolower(Str::random(6)) . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'doctor-page-'.strtolower(Str::random(6)).'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);
@@ -224,11 +228,10 @@ class ChatConversationTest extends TestCase
             ->assertSee('Pesan Pemilik');
 
         $this->actingAs($doctorUser)
-            ->get('/doctor/chats/' . $conversation->id)
+            ->get('/doctor/chats/'.$conversation->id)
             ->assertOk()
             ->assertSee('Apakah perlu kontrol?');
     }
-
 
     public function test_long_poll_returns_new_messages_after_cursor(): void
     {
@@ -247,18 +250,17 @@ class ChatConversationTest extends TestCase
         ]);
 
         $this->api($this->owner)
-            ->getJson('/api/chat/conversations/' . $conversation->id . '/poll?after_id=0')
+            ->getJson('/api/chat/conversations/'.$conversation->id.'/poll?after_id=0')
             ->assertOk()
             ->assertJsonPath('data.messages.0.id', $message->id)
             ->assertJsonPath('data.messages.0.body', 'Apakah Mochi boleh makan lagi?')
             ->assertJsonPath('data.last_id', $message->id);
 
         $this->api($this->owner)
-            ->getJson('/api/chat/conversations/' . $conversation->id . '/poll?after_id=' . $message->id)
+            ->getJson('/api/chat/conversations/'.$conversation->id.'/poll?after_id='.$message->id)
             ->assertOk()
             ->assertJsonPath('data.messages', []);
     }
-
 
     public function test_owner_sees_read_receipt_and_time_after_doctor_opens_chat(): void
     {
@@ -278,8 +280,8 @@ class ChatConversationTest extends TestCase
 
         $doctorUser = User::create([
             'name' => $this->doctor->name,
-            'email' => 'doctor-read-' . strtolower(Str::random(6)) . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'doctor-read-'.strtolower(Str::random(6)).'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);
@@ -291,7 +293,7 @@ class ChatConversationTest extends TestCase
             ->assertJsonPath('data.0.last_message_read', false);
 
         $this->actingAs($doctorUser)
-            ->get('/doctor/chats/' . $conversation->id)
+            ->get('/doctor/chats/'.$conversation->id)
             ->assertOk();
 
         $this->api($this->owner)
@@ -302,5 +304,4 @@ class ChatConversationTest extends TestCase
 
         $this->assertNotNull($conversation->fresh()->doctor_read_at);
     }
-
 }

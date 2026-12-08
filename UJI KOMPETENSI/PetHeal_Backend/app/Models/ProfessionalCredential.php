@@ -8,16 +8,25 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ProfessionalCredential extends Model
 {
     public const STATUS_ACTIVE = 'active';
+
     public const STATUS_EXPIRED = 'expired';
+
     public const STATUS_REVOKED = 'revoked';
+
     public const STATUS_PENDING = 'pending';
 
     public const TYPE_STR = 'STR';
+
     public const TYPE_SIP = 'SIP';
+
     public const TYPE_SIPP = 'SIPP';
+
     public const TYPE_SIPP_KESWAN = 'SIPP_KESWAN';
+
     public const TYPE_SIPP_INSEMINATOR = 'SIPP_INSEMINATOR';
+
     public const TYPE_SIPP_PKB = 'SIPP_PKB';
+
     public const TYPE_SIPP_ATR = 'SIPP_ATR';
 
     protected $fillable = [

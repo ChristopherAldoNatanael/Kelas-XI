@@ -24,12 +24,17 @@ use InvalidArgumentException;
 class ProfessionalCredentialService
 {
     public const HOLDER_DOCTOR = 'doctor';
+
     public const HOLDER_PARAMEDIC = 'paramedic';
+
     public const HOLDER_CLINIC = 'clinic';
 
     public const SNAPSHOT_VALID = 'valid';
+
     public const SNAPSHOT_EXPIRED = 'expired';
+
     public const SNAPSHOT_MISSING = 'missing';
+
     public const SNAPSHOT_EXCEPTION = 'exception';
 
     public const DOCTOR_REQUIRED_TYPES = [

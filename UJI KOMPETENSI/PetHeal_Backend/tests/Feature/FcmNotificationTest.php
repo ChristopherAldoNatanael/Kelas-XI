@@ -5,11 +5,14 @@ namespace Tests\Feature;
 use App\Models\Booking;
 use App\Models\Clinic;
 use App\Models\DeviceToken;
+use App\Models\Doctor;
 use App\Models\Notification;
 use App\Models\Pet;
+use App\Models\Service;
 use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Services\FCMService;
+use App\Services\QueueService;
 use App\Services\ServiceRequestService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Hash;
@@ -31,6 +34,7 @@ class FcmNotificationTest extends TestCase
     use DatabaseTransactions;
 
     private User $user;
+
     private Clinic $clinic;
 
     protected function setUp(): void
@@ -40,16 +44,16 @@ class FcmNotificationTest extends TestCase
         $suffix = Str::lower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'Fcm ' . $suffix,
-            'slug' => 'fcm-' . $suffix,
+            'name' => 'Fcm '.$suffix,
+            'slug' => 'fcm-'.$suffix,
             'address' => 'Jl. FCM',
             'is_active' => true,
         ]);
 
         $this->user = User::create([
             'name' => 'Pemilik FCM',
-            'email' => 'fcm' . $suffix . '@notif.test',
-            'password' => Hash::make('password123'),
+            'email' => 'fcm'.$suffix.'@notif.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
     }
@@ -82,8 +86,8 @@ class FcmNotificationTest extends TestCase
     /** Booking terkonfirmasi dengan antrian yang siap dipanggil. */
     private function queueBooking(int $number = 7): Booking
     {
-        $doctor = \App\Models\Doctor::create([
-            'name' => 'Dr Notif ' . Str::random(4),
+        $doctor = Doctor::create([
+            'name' => 'Dr Notif '.Str::random(4),
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -92,7 +96,7 @@ class FcmNotificationTest extends TestCase
             'available_days' => ['monday'],
         ]);
 
-        $service = \App\Models\Service::create([
+        $service = Service::create([
             'clinic_id' => $this->clinic->id,
             'name' => 'Layanan Notif',
             'price' => 100000,
@@ -159,7 +163,7 @@ class FcmNotificationTest extends TestCase
         $deviceToken = $this->token('token-lama', DeviceToken::STATUS_INVALID);
 
         $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->user->createToken('fcm-test')->plainTextToken,
+            'Authorization' => 'Bearer '.$this->user->createToken('fcm-test')->plainTextToken,
             'Accept' => 'application/json',
         ])
             ->postJson('/api/device-token', [
@@ -281,14 +285,14 @@ class FcmNotificationTest extends TestCase
 
         $booking = $this->queueBooking();
         $booking->forceFill([
-            'queue_status' => \App\Services\QueueService::STATUS_WAITING,
+            'queue_status' => QueueService::STATUS_WAITING,
             'called_at' => null,
         ])->save();
 
-        $queue = app(\App\Services\QueueService::class);
+        $queue = app(QueueService::class);
 
         // Panggilan pertama: menunggu -> dipanggil.
-        $queue->transition($booking->fresh(), \App\Services\QueueService::STATUS_CALLED);
+        $queue->transition($booking->fresh(), QueueService::STATUS_CALLED);
 
         $first = Notification::where('user_id', $this->user->id)
             ->where('type', 'queue_called')
@@ -298,7 +302,7 @@ class FcmNotificationTest extends TestCase
 
         // Dokter menekan "Panggil ulang": status tetap `called`, tetapi
         // pasien harus dipanggil (dan diumumkan) sekali lagi.
-        $queue->transition($booking->fresh(), \App\Services\QueueService::STATUS_CALLED);
+        $queue->transition($booking->fresh(), QueueService::STATUS_CALLED);
 
         $second = Notification::where('user_id', $this->user->id)
             ->where('type', 'queue_called')

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Support\Mail\BrevoApiTransport;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\Mailer\Exception\TransportException;
+use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
 use Tests\TestCase;
 
@@ -23,9 +24,9 @@ class BrevoApiTransportTest extends TestCase
             'api.brevo.com/v3/smtp/email' => Http::response(['messageId' => '<2026.petheal@smtp-relay.brevo.com>'], 201),
         ]);
 
-        $email = (new Email())
-            ->from(new \Symfony\Component\Mime\Address('verifikasi@petheal.id', 'PetHeal'))
-            ->to(new \Symfony\Component\Mime\Address('pemilik@contoh.test', 'Pemilik'))
+        $email = (new Email)
+            ->from(new Address('verifikasi@petheal.id', 'PetHeal'))
+            ->to(new Address('pemilik@contoh.test', 'Pemilik'))
             ->subject('PetHeal: pendaftaran akun Anda')
             ->text('Kode Anda 123456')
             ->html('<p>Kode Anda <b>123456</b></p>');
@@ -51,7 +52,7 @@ class BrevoApiTransportTest extends TestCase
             'api.brevo.com/*' => Http::response(['message' => 'Sender not valid'], 400),
         ]);
 
-        $email = (new Email())
+        $email = (new Email)
             ->from('belum.terverifikasi@contoh.test')
             ->to('pemilik@contoh.test')
             ->subject('Uji')

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Booking;
 use App\Models\Clinic;
 use App\Models\ClinicClosure;
+use App\Models\ClinicExperienceReview;
 use App\Models\ClinicMerchantConfig;
 use App\Models\ClinicPaymentAccount;
 use App\Models\ClinicProduct;
@@ -43,7 +44,7 @@ class ClinicReadinessService
 
     public static function cacheKey(int $clinicId): string
     {
-        return 'clinic_readiness_' . self::CACHE_VERSION . '_' . $clinicId;
+        return 'clinic_readiness_'.self::CACHE_VERSION.'_'.$clinicId;
     }
 
     /** Panggil setelah pengaturan klinik / pembayaran / produk berubah. */
@@ -65,7 +66,7 @@ class ClinicReadinessService
      */
     public function forClinic(?Clinic $clinic): array
     {
-        if (!$clinic) {
+        if (! $clinic) {
             return $this->emptyState();
         }
 
@@ -138,7 +139,7 @@ class ClinicReadinessService
             ->count();
 
         // Ulasan pasien: satu agregat, dipakai kartu dashboard dan panel status.
-        $reviewRow = \App\Models\ClinicExperienceReview::query()
+        $reviewRow = ClinicExperienceReview::query()
             ->where('clinic_id', $clinicId)
             ->selectRaw('COUNT(*) as total')
             ->selectRaw('COALESCE(AVG(rating), 0) as average')
@@ -159,9 +160,9 @@ class ClinicReadinessService
             'titik peta' => $clinic->latitude !== null && $clinic->longitude !== null,
             'nomor izin' => filled($clinic->license_number),
             'jam buka & tutup' => filled($clinic->opening_time) && filled($clinic->closing_time),
-            'hari operasional' => !empty($clinic->operating_days),
+            'hari operasional' => ! empty($clinic->operating_days),
         ];
-        $missing = array_keys(array_filter($profileFields, fn ($ok) => !$ok));
+        $missing = array_keys(array_filter($profileFields, fn ($ok) => ! $ok));
         $profilePercent = (int) round((count($profileFields) - count($missing)) / max(count($profileFields), 1) * 100);
 
         $profileDone = $missing === [];
@@ -180,8 +181,8 @@ class ClinicReadinessService
                 'key' => 'hours',
                 'label' => 'Atur jam & hari operasional',
                 'hint' => 'Tanpa jam buka, klinik dianggap buka setiap hari dan booking bisa masuk saat tutup.',
-                'done' => $hoursDone && !empty($clinic->operating_days),
-                'url' => route('admin.settings', ['tab' => 'klinik']) . '#jam-operasional',
+                'done' => $hoursDone && ! empty($clinic->operating_days),
+                'url' => route('admin.settings', ['tab' => 'klinik']).'#jam-operasional',
                 'cta' => 'Atur jam buka',
             ],
             [
@@ -225,7 +226,7 @@ class ClinicReadinessService
                 'label' => 'Tayangkan klinik di aplikasi',
                 'hint' => 'Klinik baru tidak muncul di pencarian pasien sampai pemilik menayangkannya.',
                 'done' => (bool) $clinic->is_published,
-                'url' => route('admin.settings', ['tab' => 'klinik']) . '#publikasi-klinik',
+                'url' => route('admin.settings', ['tab' => 'klinik']).'#publikasi-klinik',
                 'cta' => 'Atur publikasi',
             ],
         ];
@@ -252,13 +253,13 @@ class ClinicReadinessService
             ];
         }
 
-        if (!$clinic->is_published) {
+        if (! $clinic->is_published) {
             $alerts[] = [
                 'key' => 'publish',
                 'level' => 'warning',
                 'title' => 'Klinik belum tayang di aplikasi',
                 'message' => 'Klinik tidak muncul di pencarian pasien sampai Anda menayangkannya.',
-                'url' => $settingsUrl . '#publikasi-klinik',
+                'url' => $settingsUrl.'#publikasi-klinik',
                 'cta' => 'Tayangkan klinik',
             ];
         }
@@ -267,14 +268,14 @@ class ClinicReadinessService
             $alerts[] = [
                 'key' => 'profile',
                 'level' => count($missing) >= 4 ? 'warning' : 'info',
-                'title' => 'Profil klinik ' . $profilePercent . '% lengkap',
-                'message' => 'Belum terisi: ' . implode(', ', $missing) . '.',
+                'title' => 'Profil klinik '.$profilePercent.'% lengkap',
+                'message' => 'Belum terisi: '.implode(', ', $missing).'.',
                 'url' => $settingsUrl,
                 'cta' => 'Lengkapi profil',
             ];
         }
 
-        if ($hasProducts && !$clinic->pickup_enabled) {
+        if ($hasProducts && ! $clinic->pickup_enabled) {
             $alerts[] = [
                 'key' => 'pickup',
                 'level' => 'info',
@@ -310,7 +311,7 @@ class ClinicReadinessService
                 'key' => 'license_soon',
                 'level' => 'warning',
                 'title' => 'Izin klinik akan kedaluwarsa',
-                'message' => 'Masa berlaku berakhir ' . $clinic->license_expiry->translatedFormat('d F Y') . '.',
+                'message' => 'Masa berlaku berakhir '.$clinic->license_expiry->translatedFormat('d F Y').'.',
                 'url' => $settingsUrl,
                 'cta' => 'Perbarui izin',
             ];
@@ -331,13 +332,13 @@ class ClinicReadinessService
         if ($expiringCredentials->isNotEmpty()) {
             $names = $expiringCredentials
                 ->map(fn ($credential) => ($credential->doctor->name ?? 'Dokter')
-                    . ' (' . Carbon::parse($credential->expires_at)->translatedFormat('d M Y') . ')')
+                    .' ('.Carbon::parse($credential->expires_at)->translatedFormat('d M Y').')')
                 ->join(', ');
             $alerts[] = [
                 'key' => 'credential',
                 'level' => 'warning',
                 'title' => 'Kredensial dokter hampir kedaluwarsa',
-                'message' => $names . '.',
+                'message' => $names.'.',
                 'url' => route('admin.doctors.index'),
                 'cta' => 'Periksa dokter',
             ];
@@ -352,7 +353,7 @@ class ClinicReadinessService
             $alerts[] = [
                 'key' => 'privacy',
                 'level' => 'danger',
-                'title' => $overduePrivacy . ' permintaan privasi melewati tenggat',
+                'title' => $overduePrivacy.' permintaan privasi melewati tenggat',
                 'message' => 'UU PDP mewajibkan tanggapan dalam batas waktu. Selesaikan atau tolak dengan alasan.',
                 'url' => route('admin.privacy-requests.index'),
                 'cta' => 'Buka permintaan',
@@ -363,7 +364,7 @@ class ClinicReadinessService
             $alerts[] = [
                 'key' => 'reviews',
                 'level' => 'info',
-                'title' => $reviewUnanswered . ' ulasan pasien belum dibalas',
+                'title' => $reviewUnanswered.' ulasan pasien belum dibalas',
                 'message' => 'Balasan singkat menunjukkan keluhan ditanggapi dan menjaga reputasi klinik.',
                 'url' => route('admin.clinic-reviews.index', ['filter' => 'unanswered']),
                 'cta' => 'Balas ulasan',
@@ -381,7 +382,7 @@ class ClinicReadinessService
             $alerts[] = [
                 'key' => 'offers',
                 'level' => 'info',
-                'title' => $expiredOffers . ' penawaran layanan sudah kedaluwarsa',
+                'title' => $expiredOffers.' penawaran layanan sudah kedaluwarsa',
                 'message' => 'Penawaran lewat masa berlaku tidak lagi bisa diterima pasien.',
                 'url' => route('admin.service-requests.index', ['status' => 'expired']),
                 'cta' => 'Tinjau penawaran',

@@ -61,7 +61,7 @@ class ListCredentialReview extends Command
         }
 
         $this->info("Snapshot menunggu review: {$rows->count()}");
-        $this->info('Terlambat SLA: ' . $rows->where('overdue', true)->count());
+        $this->info('Terlambat SLA: '.$rows->where('overdue', true)->count());
 
         if ($rows->isNotEmpty()) {
             $this->table(

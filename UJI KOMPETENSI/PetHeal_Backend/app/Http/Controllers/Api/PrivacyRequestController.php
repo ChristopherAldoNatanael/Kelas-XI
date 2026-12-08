@@ -14,8 +14,7 @@ class PrivacyRequestController extends Controller
     public function __construct(
         private readonly PrivacyRequestService $privacy,
         private readonly PrivacyResponseService $responses
-    ) {
-    }
+    ) {}
 
     public function index(Request $request)
     {
@@ -84,12 +83,12 @@ class PrivacyRequestController extends Controller
             ], $e->httpStatus);
         }
 
-        $name = $item->response_file_name ?: 'salinan-data-pdp-' . $item->id . '.pdf';
+        $name = $item->response_file_name ?: 'salinan-data-pdp-'.$item->id.'.pdf';
         $ascii = preg_replace('/[^A-Za-z0-9._-]/', '-', $name) ?: 'salinan-data.pdf';
 
         return response($bytes, 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="' . $ascii . '"',
+            'Content-Disposition' => 'attachment; filename="'.$ascii.'"',
             'Content-Length' => (string) strlen($bytes),
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',

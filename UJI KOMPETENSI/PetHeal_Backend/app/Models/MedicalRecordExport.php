@@ -7,14 +7,19 @@ use Illuminate\Database\Eloquent\Model;
 class MedicalRecordExport extends Model
 {
     public const FORMAT_PDF = 'pdf';
+
     public const FORMAT_JSON = 'json';
+
     public const FORMAT_CSV = 'csv';
 
     public const FORMATS = [self::FORMAT_PDF, self::FORMAT_JSON, self::FORMAT_CSV];
 
     public const PURPOSE_OWNER_COPY = 'owner_copy';
+
     public const PURPOSE_REFERRAL = 'referral';
+
     public const PURPOSE_INSURANCE = 'insurance';
+
     public const PURPOSE_LEGAL = 'legal';
 
     public const PURPOSES = [

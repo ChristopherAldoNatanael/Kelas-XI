@@ -11,6 +11,7 @@ use App\Models\Notification;
 use App\Models\Pet;
 use App\Models\Service;
 use App\Models\User;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -27,16 +28,27 @@ class Phase6SecurityMatrixTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $adminA;
+
     private User $userA;
+
     private User $userB;
+
     private User $doctorUser;
+
     private Doctor $doctorB;
+
     private Service $serviceB;
+
     private Booking $bookingB;
+
     private Pet $petB;
+
     private MedicalRecord $recordB;
 
     protected function setUp(): void
@@ -48,8 +60,8 @@ class Phase6SecurityMatrixTest extends TestCase
 
         $mkClinic = function (string $tag) {
             return Clinic::create([
-                'name' => 'SEC ' . $tag . ' ' . $this->suffix,
-                'slug' => 'sec-' . strtolower($tag) . '-' . $this->suffix,
+                'name' => 'SEC '.$tag.' '.$this->suffix,
+                'slug' => 'sec-'.strtolower($tag).'-'.$this->suffix,
                 'address' => 'Jl. SEC',
                 'is_active' => true,
             ]);
@@ -59,8 +71,8 @@ class Phase6SecurityMatrixTest extends TestCase
 
         $mkUser = function (string $tag, ?int $clinicId, string $role = 'user') {
             return User::create([
-                'name' => $tag, 'email' => $tag . $this->suffix . '@sec.test',
-                'password' => Hash::make('password123'),
+                'name' => $tag, 'email' => $tag.$this->suffix.'@sec.test',
+                'password' => Hash::make('UjiKuat2026'),
                 'role' => $role, 'clinic_id' => $clinicId,
             ]);
         };
@@ -105,7 +117,7 @@ class Phase6SecurityMatrixTest extends TestCase
         $token = $user->createToken('phase6sec-test')->plainTextToken;
 
         return $this->withHeaders(array_merge([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
         ], $headers));
     }
@@ -116,29 +128,29 @@ class Phase6SecurityMatrixTest extends TestCase
     {
         $asA = fn () => $this->actingAs($this->adminA);
 
-        $asA()->put('/admin/doctors/' . $this->doctorB->id, [
+        $asA()->put('/admin/doctors/'.$this->doctorB->id, [
             'name' => 'Hijacked', 'specialization' => 'Umum',
             'available_days' => ['monday'],
             'start_time' => '09:00', 'end_time' => '17:00',
         ])->assertNotFound();
         $this->assertEquals('Dr SEC B', $this->doctorB->fresh()->name);
 
-        $asA()->put('/admin/services/' . $this->serviceB->id, [
+        $asA()->put('/admin/services/'.$this->serviceB->id, [
             'name' => 'Hijacked', 'price' => 1,
         ])->assertNotFound();
         $this->assertEquals('Layanan SEC B', $this->serviceB->fresh()->name);
 
-        $asA()->delete('/admin/doctors/' . $this->doctorB->id)->assertNotFound();
+        $asA()->delete('/admin/doctors/'.$this->doctorB->id)->assertNotFound();
         $this->assertNotNull(Doctor::find($this->doctorB->id));
 
-        $asA()->get('/admin/medical-records/' . $this->recordB->id)->assertNotFound();
-        $asA()->get('/admin/payments/' . $this->bookingB->id)->assertNotFound();
-        $asA()->get('/admin/users/' . $this->userB->id)->assertNotFound();
+        $asA()->get('/admin/medical-records/'.$this->recordB->id)->assertNotFound();
+        $asA()->get('/admin/payments/'.$this->bookingB->id)->assertNotFound();
+        $asA()->get('/admin/users/'.$this->userB->id)->assertNotFound();
     }
 
     public function test_web_super_only_and_doctor_role_denied(): void
     {
-        $this->actingAs($this->adminA)->get('/admin/clinics/' . $this->clinicB->id . '/edit')->assertStatus(403);
+        $this->actingAs($this->adminA)->get('/admin/clinics/'.$this->clinicB->id.'/edit')->assertStatus(403);
 
         // Doctor role has its own portal. Admin pages must never render for it;
         // a linked doctor is sent to /doctor instead of the admin panel.
@@ -159,8 +171,8 @@ class Phase6SecurityMatrixTest extends TestCase
         // allowed into the admin panel.
         $orphanDoctor = User::create([
             'name' => 'Orphan Doctor',
-            'email' => 'orphan' . $this->suffix . '@sec.test',
-            'password' => Hash::make('password123'),
+            'email' => 'orphan'.$this->suffix.'@sec.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinicA->id,
         ]);
@@ -170,7 +182,7 @@ class Phase6SecurityMatrixTest extends TestCase
         auth()->logout();
         $this->app['auth']->forgetGuards();
         $this->post('/admin/doctors', ['name' => 'Ghost'])->assertRedirect(route('admin.login'));
-        $this->post('/admin/bookings/' . $this->bookingB->id . '/confirm')
+        $this->post('/admin/bookings/'.$this->bookingB->id.'/confirm')
             ->assertRedirect(route('admin.login'));
         $this->assertEquals('pending', $this->bookingB->fresh()->status);
     }
@@ -179,17 +191,17 @@ class Phase6SecurityMatrixTest extends TestCase
 
     public function test_web_field_smuggling_ignored(): void
     {
-        $this->actingAs($this->adminA)->put('/admin/services/' . $this->serviceB->id, [
+        $this->actingAs($this->adminA)->put('/admin/services/'.$this->serviceB->id, [
             'name' => 'x', 'price' => 1, 'clinic_id' => $this->clinicA->id,
         ])->assertNotFound();
         $this->assertEquals($this->clinicB->id, $this->serviceB->fresh()->clinic_id);
 
         $this->actingAs($this->adminA)->post('/admin/users', [
-            'name' => 'S', 'email' => 'smug' . $this->suffix . '@sec.test',
-            'password' => 'password123', 'role' => 'super_admin',
+            'name' => 'S', 'email' => 'smug'.$this->suffix.'@sec.test',
+            'password' => 'UjiKuat2026', 'role' => 'super_admin',
             'is_active' => true, 'clinic_id' => $this->clinicB->id,
         ])->assertRedirect(route('admin.users.index'));
-        $created = User::where('email', 'smug' . $this->suffix . '@sec.test')->firstOrFail();
+        $created = User::where('email', 'smug'.$this->suffix.'@sec.test')->firstOrFail();
         $this->assertEquals('user', $created->role);
         $this->assertEquals($this->clinicA->id, $created->clinic_id);
     }
@@ -200,23 +212,23 @@ class Phase6SecurityMatrixTest extends TestCase
     {
         $apiA = fn () => $this->apiAs($this->userA);
 
-        $apiA()->putJson('/api/pets/' . $this->petB->id, ['name' => 'Hijacked'])->assertStatus(404);
+        $apiA()->putJson('/api/pets/'.$this->petB->id, ['name' => 'Hijacked'])->assertStatus(404);
         $this->assertEquals('SecPetB', $this->petB->fresh()->name);
 
-        $apiA()->deleteJson('/api/bookings/' . $this->bookingB->id)->assertStatus(404);
+        $apiA()->deleteJson('/api/bookings/'.$this->bookingB->id)->assertStatus(404);
         $this->assertNotNull(Booking::find($this->bookingB->id));
 
-        $apiA()->getJson('/api/medical-records/' . $this->recordB->id)->assertStatus(404);
+        $apiA()->getJson('/api/medical-records/'.$this->recordB->id)->assertStatus(404);
 
-        $apiA()->postJson('/api/medical-records/' . $this->recordB->id . '/pay')->assertStatus(404);
+        $apiA()->postJson('/api/medical-records/'.$this->recordB->id.'/pay')->assertStatus(404);
 
-        $apiA()->getJson('/api/payment/booking/' . $this->bookingB->id)->assertStatus(404);
+        $apiA()->getJson('/api/payment/booking/'.$this->bookingB->id)->assertStatus(404);
 
         // MULTI-CLINIC (2026-11-11): review lintas klinik dijaga oleh
         // KEPEMILIKAN booking, bukan klinik akun (pasien = akun global).
         // Booking milik pasien lain ditolak validasi → 422, tanpa baris
         // review yang tercipta.
-        $apiA()->postJson('/api/doctors/' . $this->doctorB->id . '/reviews', [
+        $apiA()->postJson('/api/doctors/'.$this->doctorB->id.'/reviews', [
             'booking_id' => $this->bookingB->id, 'rating' => 5,
         ])->assertStatus(422);
         $this->assertDatabaseMissing('doctor_reviews', ['booking_id' => $this->bookingB->id]);
@@ -229,16 +241,16 @@ class Phase6SecurityMatrixTest extends TestCase
             'title' => 'Hi B', 'body' => 'secret', 'type' => 'general',
         ]);
 
-        $this->apiAs($this->userA)->postJson('/api/notifications/' . $notifB->id . '/read')
+        $this->apiAs($this->userA)->postJson('/api/notifications/'.$notifB->id.'/read')
             ->assertStatus(404);
         $this->assertNull($notifB->fresh()->read_at);
 
         $tokenB = DeviceToken::create([
             'user_id' => $this->userB->id,
-            'token' => 'token-b-' . $this->suffix, 'device_type' => 'android',
+            'token' => 'token-b-'.$this->suffix, 'device_type' => 'android',
         ]);
         $this->apiAs($this->userA)->deleteJson('/api/device-token', [
-            'token' => 'token-b-' . $this->suffix,
+            'token' => 'token-b-'.$this->suffix,
         ])->assertOk();
         $this->assertNotNull(DeviceToken::find($tokenB->id));
     }
@@ -258,7 +270,7 @@ class Phase6SecurityMatrixTest extends TestCase
         // (production behavior), which is the actual security property.
         $web = $this->app->make('router')->getMiddlewareGroups()['web'] ?? [];
         $this->assertContains(
-            \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+            ValidateCsrfToken::class,
             $web
         );
     }
@@ -274,7 +286,7 @@ class Phase6SecurityMatrixTest extends TestCase
         // tetap berlaku: klinik itu hilang dari katalog & staf terkunci.
         $this->apiAs($this->userA)->getJson('/api/doctors')->assertStatus(200);
 
-        $this->actingAs($this->adminA)->get('/admin/bookings/' . $this->bookingB->id)
+        $this->actingAs($this->adminA)->get('/admin/bookings/'.$this->bookingB->id)
             ->assertRedirect(route('admin.login'));
     }
 }

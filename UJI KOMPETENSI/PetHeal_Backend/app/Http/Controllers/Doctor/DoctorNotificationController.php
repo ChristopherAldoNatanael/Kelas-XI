@@ -17,9 +17,7 @@ use Illuminate\Http\Request;
  */
 class DoctorNotificationController extends Controller
 {
-    public function __construct(private readonly AdminNotificationService $notifications)
-    {
-    }
+    public function __construct(private readonly AdminNotificationService $notifications) {}
 
     public function feed(Request $request)
     {

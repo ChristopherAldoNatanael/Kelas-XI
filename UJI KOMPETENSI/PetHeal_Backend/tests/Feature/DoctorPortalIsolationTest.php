@@ -32,23 +32,41 @@ class DoctorPortalIsolationTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $doctorUserA;
+
     private User $doctorUserB;
+
     private Doctor $doctorA;
+
     private Doctor $doctorB;
+
     private User $ownerA;
+
     private User $ownerB;
+
     private Pet $petA;
+
     private Pet $petB;
+
     private Service $serviceA;
+
     private Service $serviceB;
+
     private Booking $bookingA;
+
     private Booking $bookingB;
+
     private MedicalRecord $recordA;
+
     private MedicalRecord $recordB;
+
     private DoctorScheduleException $exceptionA;
+
     private DoctorScheduleException $exceptionB;
 
     protected function setUp(): void
@@ -59,23 +77,23 @@ class DoctorPortalIsolationTest extends TestCase
         $this->suffix = strtolower(Str::random(6));
 
         $this->clinicA = Clinic::create([
-            'name' => 'ISO A ' . $this->suffix,
-            'slug' => 'iso-a-' . $this->suffix,
+            'name' => 'ISO A '.$this->suffix,
+            'slug' => 'iso-a-'.$this->suffix,
             'address' => 'Jl. Iso A',
             'is_active' => true,
         ]);
         $this->clinicB = Clinic::create([
-            'name' => 'ISO B ' . $this->suffix,
-            'slug' => 'iso-b-' . $this->suffix,
+            'name' => 'ISO B '.$this->suffix,
+            'slug' => 'iso-b-'.$this->suffix,
             'address' => 'Jl. Iso B',
             'is_active' => true,
         ]);
 
         $mkUser = function (string $tag, int $clinicId, string $role = 'user') {
             return User::create([
-                'name' => $tag . ' ' . $this->suffix,
-                'email' => $tag . $this->suffix . '@iso.test',
-                'password' => Hash::make('password123'),
+                'name' => $tag.' '.$this->suffix,
+                'email' => $tag.$this->suffix.'@iso.test',
+                'password' => Hash::make('UjiKuat2026'),
                 'role' => $role,
                 'clinic_id' => $clinicId,
             ]);
@@ -100,11 +118,11 @@ class DoctorPortalIsolationTest extends TestCase
                 'end_time' => '17:00:00',
             ]);
         };
-        $this->doctorA = $mkDoctor($this->doctorUserA, $this->clinicA, 'Dr Iso A ' . $this->suffix);
-        $this->doctorB = $mkDoctor($this->doctorUserB, $this->clinicB, 'Dr Iso B ' . $this->suffix);
+        $this->doctorA = $mkDoctor($this->doctorUserA, $this->clinicA, 'Dr Iso A '.$this->suffix);
+        $this->doctorB = $mkDoctor($this->doctorUserB, $this->clinicB, 'Dr Iso B '.$this->suffix);
 
         $mkService = fn (Clinic $clinic, string $tag) => Service::create([
-            'name' => 'Layanan ' . $tag . ' ' . $this->suffix,
+            'name' => 'Layanan '.$tag.' '.$this->suffix,
             'price' => 75000,
             'is_active' => true,
             'clinic_id' => $clinic->id,
@@ -114,13 +132,13 @@ class DoctorPortalIsolationTest extends TestCase
 
         $this->petA = Pet::create([
             'user_id' => $this->ownerA->id,
-            'name' => 'PetIsoA' . $this->suffix,
+            'name' => 'PetIsoA'.$this->suffix,
             'species' => 'Dog',
             'gender' => 'male',
         ]);
         $this->petB = Pet::create([
             'user_id' => $this->ownerB->id,
-            'name' => 'PetIsoB' . $this->suffix,
+            'name' => 'PetIsoB'.$this->suffix,
             'species' => 'Cat',
             'gender' => 'female',
         ]);
@@ -148,7 +166,7 @@ class DoctorPortalIsolationTest extends TestCase
             'pet_id' => $this->petA->id,
             'doctor_id' => $this->doctorA->id,
             'clinic_id' => $this->clinicA->id,
-            'diagnosis' => 'DiagnosisA-' . $this->suffix,
+            'diagnosis' => 'DiagnosisA-'.$this->suffix,
             'treatment' => 'TreatmentA',
         ]);
         $this->recordB = MedicalRecord::create([
@@ -156,7 +174,7 @@ class DoctorPortalIsolationTest extends TestCase
             'pet_id' => $this->petB->id,
             'doctor_id' => $this->doctorB->id,
             'clinic_id' => $this->clinicB->id,
-            'diagnosis' => 'DiagnosisB-' . $this->suffix,
+            'diagnosis' => 'DiagnosisB-'.$this->suffix,
             'treatment' => 'TreatmentB',
         ]);
 
@@ -197,18 +215,18 @@ class DoctorPortalIsolationTest extends TestCase
 
         $this->actingAs($this->doctorUserA)->get('/doctor/medical-records')
             ->assertOk()
-            ->assertSee('DiagnosisA-' . $this->suffix)
-            ->assertDontSee('DiagnosisB-' . $this->suffix);
+            ->assertSee('DiagnosisA-'.$this->suffix)
+            ->assertDontSee('DiagnosisB-'.$this->suffix);
     }
 
     public function test_cross_doctor_booking_access_is_denied(): void
     {
         $asA = fn () => $this->actingAs($this->doctorUserA);
 
-        $asA()->get('/doctor/bookings/' . $this->bookingB->id)->assertNotFound();
-        $asA()->post('/doctor/bookings/' . $this->bookingB->id . '/confirm')->assertNotFound();
-        $asA()->post('/doctor/bookings/' . $this->bookingB->id . '/complete')->assertNotFound();
-        $asA()->post('/doctor/bookings/' . $this->bookingB->id . '/cancel', [
+        $asA()->get('/doctor/bookings/'.$this->bookingB->id)->assertNotFound();
+        $asA()->post('/doctor/bookings/'.$this->bookingB->id.'/confirm')->assertNotFound();
+        $asA()->post('/doctor/bookings/'.$this->bookingB->id.'/complete')->assertNotFound();
+        $asA()->post('/doctor/bookings/'.$this->bookingB->id.'/cancel', [
             'reason' => 'Niat jahat',
         ])->assertNotFound();
 
@@ -217,22 +235,22 @@ class DoctorPortalIsolationTest extends TestCase
         $this->assertNull($fresh->cancellation_reason);
 
         // Booking sendiri tetap bisa diakses.
-        $asA()->get('/doctor/bookings/' . $this->bookingA->id)->assertOk();
+        $asA()->get('/doctor/bookings/'.$this->bookingA->id)->assertOk();
     }
 
     public function test_cross_doctor_medical_records_are_denied(): void
     {
         $asA = fn () => $this->actingAs($this->doctorUserA);
 
-        $asA()->get('/doctor/medical-records/' . $this->recordB->id)->assertNotFound();
-        $asA()->get('/doctor/medical-records/' . $this->recordB->id . '/edit')->assertNotFound();
-        $asA()->get('/doctor/medical-records/create/' . $this->bookingB->id)->assertNotFound();
+        $asA()->get('/doctor/medical-records/'.$this->recordB->id)->assertNotFound();
+        $asA()->get('/doctor/medical-records/'.$this->recordB->id.'/edit')->assertNotFound();
+        $asA()->get('/doctor/medical-records/create/'.$this->bookingB->id)->assertNotFound();
 
-        $asA()->put('/doctor/medical-records/' . $this->recordB->id, [
+        $asA()->put('/doctor/medical-records/'.$this->recordB->id, [
             'diagnosis' => 'Hijacked',
             'treatment' => 'Hijacked',
         ])->assertNotFound();
-        $this->assertSame('DiagnosisB-' . $this->suffix, $this->recordB->fresh()->diagnosis);
+        $this->assertSame('DiagnosisB-'.$this->suffix, $this->recordB->fresh()->diagnosis);
 
         // Menyimpan rekam medis dengan booking_id milik dokter/klinik lain
         // harus ditolak validasi, bukan membuat rekam medis baru.
@@ -244,19 +262,19 @@ class DoctorPortalIsolationTest extends TestCase
         ])->assertSessionHasErrors('booking_id');
         $this->assertSame($before, MedicalRecord::count());
 
-        $asA()->get('/doctor/medical-records/' . $this->recordA->id)->assertOk();
+        $asA()->get('/doctor/medical-records/'.$this->recordA->id)->assertOk();
     }
 
     public function test_cross_doctor_schedule_exception_is_denied(): void
     {
         $this->actingAs($this->doctorUserA)
-            ->delete('/doctor/schedule/' . $this->exceptionB->id)
+            ->delete('/doctor/schedule/'.$this->exceptionB->id)
             ->assertNotFound();
 
         $this->assertNotNull(DoctorScheduleException::find($this->exceptionB->id));
 
         $this->actingAs($this->doctorUserA)
-            ->delete('/doctor/schedule/' . $this->exceptionA->id)
+            ->delete('/doctor/schedule/'.$this->exceptionA->id)
             ->assertRedirect();
 
         $this->assertNull(DoctorScheduleException::find($this->exceptionA->id));
@@ -299,11 +317,11 @@ class DoctorPortalIsolationTest extends TestCase
 
         // Langkah 1: kata sandi baru + minta kode. Tidak ada kata sandi lama.
         $this->actingAs($this->doctorUserA)->post('/doctor/profile/password/otp', [
-            'password' => 'new-password-123',
-            'password_confirmation' => 'new-password-123',
+            'password' => 'BaruKuat2026',
+            'password_confirmation' => 'BaruKuat2026',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
-        $this->assertTrue(Hash::check('password123', $this->doctorUserA->fresh()->password));
+        $this->assertTrue(Hash::check('UjiKuat2026', $this->doctorUserA->fresh()->password));
 
         $code = $this->sentOtpCode();
 
@@ -312,15 +330,15 @@ class DoctorPortalIsolationTest extends TestCase
             'code' => str_split($code),
         ])->assertRedirect()->assertSessionHasNoErrors();
 
-        $this->assertTrue(Hash::check('new-password-123', $this->doctorUserA->fresh()->password));
+        $this->assertTrue(Hash::check('BaruKuat2026', $this->doctorUserA->fresh()->password));
         $this->assertSame($otherHash, $this->doctorUserB->fresh()->password);
 
         // Tidak ada parameter target user: permintaan tanpa kode valid tidak
         // bisa mengubah akun lain.
         $this->actingAs($this->doctorUserA)->put('/doctor/profile/password', [
             'user_id' => $this->doctorUserB->id,
-            'password' => 'another-pass-123',
-            'password_confirmation' => 'another-pass-123',
+            'password' => 'LainKuat2026',
+            'password_confirmation' => 'LainKuat2026',
         ])->assertSessionHasErrors('code');
 
         $this->assertSame($otherHash, $this->doctorUserB->fresh()->password);
@@ -346,7 +364,7 @@ class DoctorPortalIsolationTest extends TestCase
     {
         // Simulasi data rusak/manipulasi: akun clinic A ditautkan ke profil
         // dokter clinic B. Middleware harus menolak sebelum controller jalan.
-        $this->doctorUserA->update(['clinic_id' => $this->clinicB->id]);
+        $this->doctorUserA->forceFill(['clinic_id' => $this->clinicB->id])->save();
 
         $this->actingAs($this->doctorUserA)
             ->get('/doctor')

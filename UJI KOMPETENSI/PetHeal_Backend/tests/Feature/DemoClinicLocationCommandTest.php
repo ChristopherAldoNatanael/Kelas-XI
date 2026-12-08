@@ -23,8 +23,8 @@ class DemoClinicLocationCommandTest extends TestCase
     private function makeClinic(string $suffix, string $label, string $address, ?float $lat = null, ?float $lng = null): Clinic
     {
         return Clinic::create([
-            'name' => 'Lokasi ' . $label . ' ' . $suffix,
-            'slug' => 'lokasi-' . $label . '-' . $suffix,
+            'name' => 'Lokasi '.$label.' '.$suffix,
+            'slug' => 'lokasi-'.$label.'-'.$suffix,
             'address' => $address,
             'latitude' => $lat,
             'longitude' => $lng,

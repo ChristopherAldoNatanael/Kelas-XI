@@ -25,13 +25,12 @@ class StaffInviteMail extends Mailable
         public string $roleLabel = 'Staf klinik',
         public int $validMinutes = 60,
         public ?string $invitedByName = null,
-    ) {
-    }
+    ) {}
 
     public function build()
     {
         $name = trim((string) $this->recipientName);
-        $greeting = $name !== '' ? 'Halo ' . $name . ',' : 'Halo,';
+        $greeting = $name !== '' ? 'Halo '.$name.',' : 'Halo,';
 
         $mailable = $this
             ->subject("PetHeal: undangan akses panel — {$this->clinicName}")

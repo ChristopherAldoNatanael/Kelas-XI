@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\AdminAuth;
 use App\Models\Booking;
 use App\Models\Clinic;
 use App\Models\Doctor;
@@ -13,6 +14,7 @@ use App\Models\User;
 use App\Services\MedicineStockService;
 use App\Services\PrescriptionService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -31,11 +33,17 @@ class MedicineStockTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $adminA;
+
     private Medicine $medicine;
+
     private Medicine $medicineB;
+
     private MedicalRecord $record;
+
     private Booking $booking;
 
     protected function setUp(): void
@@ -44,29 +52,29 @@ class MedicineStockTest extends TestCase
         $suffix = Str::lower(Str::random(6));
 
         $this->clinicA = Clinic::create([
-            'name' => 'Stok A ' . $suffix, 'slug' => 'stok-a-' . $suffix,
+            'name' => 'Stok A '.$suffix, 'slug' => 'stok-a-'.$suffix,
             'address' => 'Jl. A', 'is_active' => true,
         ]);
         $this->clinicB = Clinic::create([
-            'name' => 'Stok B ' . $suffix, 'slug' => 'stok-b-' . $suffix,
+            'name' => 'Stok B '.$suffix, 'slug' => 'stok-b-'.$suffix,
             'address' => 'Jl. B', 'is_active' => true,
         ]);
 
         $mk = fn (string $tag, string $role, ?int $clinicId) => User::create([
-            'name' => $tag, 'email' => $tag . $suffix . '@stok.test',
-            'password' => Hash::make('password123'), 'role' => $role, 'clinic_id' => $clinicId,
+            'name' => $tag, 'email' => $tag.$suffix.'@stok.test',
+            'password' => Hash::make('UjiKuat2026'), 'role' => $role, 'clinic_id' => $clinicId,
         ]);
 
         $this->adminA = $mk('sadmin', 'clinic_admin', $this->clinicA->id);
         $owner = $mk('sowner', 'user', null);
 
         $doctor = Doctor::create([
-            'name' => 'Dr Stok ' . $suffix, 'specialization' => 'Umum', 'is_active' => true,
+            'name' => 'Dr Stok '.$suffix, 'specialization' => 'Umum', 'is_active' => true,
             'clinic_id' => $this->clinicA->id, 'start_time' => '08:00:00', 'end_time' => '17:00:00',
             'available_days' => ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
         ]);
         $service = Service::create([
-            'name' => 'Layanan Stok ' . $suffix, 'price' => 100000,
+            'name' => 'Layanan Stok '.$suffix, 'price' => 100000,
             'is_active' => true, 'clinic_id' => $this->clinicA->id,
         ]);
         $pet = Pet::create([
@@ -90,13 +98,13 @@ class MedicineStockTest extends TestCase
         ]);
 
         $this->medicine = Medicine::create([
-            'clinic_id' => $this->clinicA->id, 'name' => 'Amoxicillin ' . $suffix,
+            'clinic_id' => $this->clinicA->id, 'name' => 'Amoxicillin '.$suffix,
             'unit' => 'tablet', 'min_stock' => 5, 'price' => 2500,
         ]);
 
         // Nama sama di klinik lain: harus boleh, dan tidak boleh tercampur.
         $this->medicineB = Medicine::create([
-            'clinic_id' => $this->clinicB->id, 'name' => 'Amoxicillin ' . $suffix,
+            'clinic_id' => $this->clinicB->id, 'name' => 'Amoxicillin '.$suffix,
             'unit' => 'tablet', 'min_stock' => 5, 'price' => 2500,
         ]);
 
@@ -250,8 +258,8 @@ class MedicineStockTest extends TestCase
 
     public function test_admin_only_sees_own_clinic_medicine(): void
     {
-        (new \App\Http\Middleware\AdminAuth())->handle(
-            \Illuminate\Http\Request::create('/admin/medicines', 'GET'),
+        (new AdminAuth)->handle(
+            Request::create('/admin/medicines', 'GET'),
             fn () => null
         );
 
@@ -273,7 +281,7 @@ class MedicineStockTest extends TestCase
         ]);
 
         $this->actingAs($this->adminA)
-            ->delete('/admin/medicines/' . $this->medicine->id);
+            ->delete('/admin/medicines/'.$this->medicine->id);
 
         $this->assertDatabaseHas('medicines', [
             'id' => $this->medicine->id,
@@ -284,12 +292,12 @@ class MedicineStockTest extends TestCase
     public function test_unused_medicine_is_deleted(): void
     {
         $spare = Medicine::create([
-            'clinic_id' => $this->clinicA->id, 'name' => 'Spare ' . Str::random(5),
+            'clinic_id' => $this->clinicA->id, 'name' => 'Spare '.Str::random(5),
             'unit' => 'botol', 'min_stock' => 0, 'price' => 1000,
         ]);
 
         $this->actingAs($this->adminA)
-            ->delete('/admin/medicines/' . $spare->id);
+            ->delete('/admin/medicines/'.$spare->id);
 
         $this->assertDatabaseMissing('medicines', ['id' => $spare->id]);
     }
@@ -304,7 +312,7 @@ class MedicineStockTest extends TestCase
     {
         $expired = Medicine::create([
             'clinic_id' => $this->clinicA->id,
-            'name' => 'Expired ' . Str::random(5),
+            'name' => 'Expired '.Str::random(5),
             'unit' => 'tablet', 'min_stock' => 0, 'price' => 1000,
             'expiry_date' => Carbon::yesterday()->format('Y-m-d'),
         ]);
@@ -334,7 +342,7 @@ class MedicineStockTest extends TestCase
     {
         $expired = Medicine::create([
             'clinic_id' => $this->clinicA->id,
-            'name' => 'Partial ' . Str::random(5),
+            'name' => 'Partial '.Str::random(5),
             'unit' => 'tablet', 'min_stock' => 0, 'price' => 1000,
             'expiry_date' => Carbon::yesterday()->format('Y-m-d'),
         ]);
@@ -351,7 +359,7 @@ class MedicineStockTest extends TestCase
     {
         $expired = Medicine::create([
             'clinic_id' => $this->clinicA->id,
-            'name' => 'Over ' . Str::random(5),
+            'name' => 'Over '.Str::random(5),
             'unit' => 'tablet', 'min_stock' => 0, 'price' => 1000,
             'expiry_date' => Carbon::yesterday()->format('Y-m-d'),
         ]);
@@ -369,7 +377,7 @@ class MedicineStockTest extends TestCase
     {
         $expired = Medicine::create([
             'clinic_id' => $this->clinicA->id,
-            'name' => 'NoPrescribe ' . Str::random(5),
+            'name' => 'NoPrescribe '.Str::random(5),
             'unit' => 'tablet', 'min_stock' => 0, 'price' => 1000,
             'expiry_date' => Carbon::yesterday()->format('Y-m-d'),
         ]);
@@ -389,7 +397,7 @@ class MedicineStockTest extends TestCase
     {
         $expired = Medicine::create([
             'clinic_id' => $this->clinicA->id,
-            'name' => 'Hidden ' . Str::random(5),
+            'name' => 'Hidden '.Str::random(5),
             'unit' => 'tablet', 'min_stock' => 0, 'price' => 1000,
             'expiry_date' => Carbon::yesterday()->format('Y-m-d'),
         ]);
@@ -409,7 +417,7 @@ class MedicineStockTest extends TestCase
     {
         $expired = Medicine::create([
             'clinic_id' => $this->clinicA->id,
-            'name' => 'Revive ' . Str::random(5),
+            'name' => 'Revive '.Str::random(5),
             'unit' => 'tablet', 'min_stock' => 0, 'price' => 1000,
             'expiry_date' => Carbon::yesterday()->format('Y-m-d'),
         ]);
@@ -428,7 +436,7 @@ class MedicineStockTest extends TestCase
     public function test_bulk_delete_deactivates_used_and_deletes_unused(): void
     {
         $spare = Medicine::create([
-            'clinic_id' => $this->clinicA->id, 'name' => 'BulkSpare ' . Str::random(5),
+            'clinic_id' => $this->clinicA->id, 'name' => 'BulkSpare '.Str::random(5),
             'unit' => 'botol', 'min_stock' => 0, 'price' => 1000,
         ]);
 
@@ -481,7 +489,7 @@ class MedicineStockTest extends TestCase
     public function test_delete_all_handles_every_medicine_in_the_clinic(): void
     {
         $spare = Medicine::create([
-            'clinic_id' => $this->clinicA->id, 'name' => 'AllSpare ' . Str::random(5),
+            'clinic_id' => $this->clinicA->id, 'name' => 'AllSpare '.Str::random(5),
             'unit' => 'botol', 'min_stock' => 0, 'price' => 1000,
         ]);
 
@@ -506,7 +514,7 @@ class MedicineStockTest extends TestCase
     {
         $expired = Medicine::create([
             'clinic_id' => $this->clinicA->id,
-            'name' => 'Reported ' . Str::random(5),
+            'name' => 'Reported '.Str::random(5),
             'unit' => 'tablet', 'min_stock' => 0, 'price' => 1000,
             'expiry_date' => Carbon::yesterday()->format('Y-m-d'),
         ]);
@@ -529,7 +537,7 @@ class MedicineStockTest extends TestCase
     {
         $expired = Medicine::create([
             'clinic_id' => $this->clinicA->id,
-            'name' => 'Filtered ' . Str::random(5),
+            'name' => 'Filtered '.Str::random(5),
             'unit' => 'tablet', 'min_stock' => 0, 'price' => 1000,
             'expiry_date' => Carbon::yesterday()->format('Y-m-d'),
         ]);

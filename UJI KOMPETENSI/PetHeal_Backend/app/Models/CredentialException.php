@@ -8,8 +8,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class CredentialException extends Model
 {
     public const STATUS_OPEN = 'open';
+
     public const STATUS_UNDER_REVIEW = 'under_review';
+
     public const STATUS_CLOSED = 'closed';
+
     public const STATUS_REJECTED = 'rejected';
 
     protected $fillable = [

@@ -25,8 +25,7 @@ class OwnerMedicalRecordPortalController extends Controller
     public function __construct(
         private readonly MedicalRecordExportService $exports,
         private readonly AuditTrailService $audit
-    ) {
-    }
+    ) {}
 
     public function amendments(Request $request, int $id)
     {
@@ -151,7 +150,7 @@ class OwnerMedicalRecordPortalController extends Controller
                     'format' => $export->format,
                     'purpose' => $export->purpose,
                     'expires_at' => $export->expires_at?->toIso8601String(),
-                    'download_url' => url('/api/medical-record-exports/' . $created['token']),
+                    'download_url' => url('/api/medical-record-exports/'.$created['token']),
                     'token' => $created['token'],
                 ],
             ], 201);
@@ -218,7 +217,7 @@ class OwnerMedicalRecordPortalController extends Controller
 
         return Storage::disk('local')->download(
             $export->rendered_path,
-            'rekam-medis-' . $export->medical_record_id . '.pdf',
+            'rekam-medis-'.$export->medical_record_id.'.pdf',
             ['Content-Type' => 'application/pdf']
         );
     }

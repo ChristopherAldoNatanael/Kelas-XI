@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Doctor;
 
+use App\Models\AuditLog;
+use App\Models\MedicalRecord;
 use App\Models\ServiceRequest;
 use App\Services\ServiceRequestService;
 use Illuminate\Http\Request;
@@ -17,9 +19,7 @@ use RuntimeException;
  */
 class DoctorServiceRequestController extends DoctorPortalController
 {
-    public function __construct(private readonly ServiceRequestService $service)
-    {
-    }
+    public function __construct(private readonly ServiceRequestService $service) {}
 
     public function index(Request $request)
     {
@@ -65,7 +65,7 @@ class DoctorServiceRequestController extends DoctorPortalController
             ->findOrFail($id);
 
         // Riwayat pemeriksaan hewan ini, agar evaluasi tidak menebak.
-        $history = \App\Models\MedicalRecord::with('doctor')
+        $history = MedicalRecord::with('doctor')
             ->where('pet_id', $request->pet_id)
             ->where('clinic_id', $doctor->clinic_id)
             ->orderByDesc('created_at')
@@ -107,7 +107,7 @@ class DoctorServiceRequestController extends DoctorPortalController
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        \App\Models\AuditLog::log(
+        AuditLog::log(
             'service_request.doctor_review',
             "Dokter menyelesaikan evaluasi permintaan {$serviceRequest->code}.",
             $serviceRequest
@@ -127,7 +127,7 @@ class DoctorServiceRequestController extends DoctorPortalController
 
         $attachment = $request->attachments->firstWhere('id', (int) $attachmentId);
 
-        if (!$attachment || !Storage::disk('local')->exists($attachment->path)) {
+        if (! $attachment || ! Storage::disk('local')->exists($attachment->path)) {
             abort(404);
         }
 

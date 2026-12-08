@@ -7,6 +7,7 @@ use App\Models\AnimalWelfareAssessment;
 use App\Models\ClinicalEncounter;
 use App\Models\MedicalRecord;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 
 /**
  * Penilaian kesejahteraan hewan (five freedoms).
@@ -44,7 +45,7 @@ class AnimalWelfareService
             'notes' => $this->text($data['notes'] ?? null),
             'assessed_by' => $actor->id,
             'assessed_at' => ! empty($data['assessed_at'])
-                ? \Illuminate\Support\Carbon::parse($data['assessed_at'])
+                ? Carbon::parse($data['assessed_at'])
                 : now(),
         ]))->refresh();
     }

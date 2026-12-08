@@ -22,10 +22,15 @@ class ClinicPaymentAccount extends Model
     public const PROVIDER_MIDTRANS = 'midtrans';
 
     public const STATUS_NOT_CONFIGURED = 'not_configured';
+
     public const STATUS_PENDING_VERIFICATION = 'pending_verification';
+
     public const STATUS_ACTIVE = 'active';
+
     public const STATUS_INVALID = 'invalid';
+
     public const STATUS_DISABLED = 'disabled';
+
     public const STATUS_SUSPENDED = 'suspended';
 
     public const STATUSES = [

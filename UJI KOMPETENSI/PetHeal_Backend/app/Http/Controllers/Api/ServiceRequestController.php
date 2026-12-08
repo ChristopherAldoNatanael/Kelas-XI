@@ -10,6 +10,7 @@ use App\Models\Pet;
 use App\Models\ServiceRequest;
 use App\Models\ServiceRequestAttachment;
 use App\Services\ServiceRequestService;
+use App\Support\PetAccess;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -24,9 +25,7 @@ use RuntimeException;
  */
 class ServiceRequestController extends Controller
 {
-    public function __construct(private readonly ServiceRequestService $service)
-    {
-    }
+    public function __construct(private readonly ServiceRequestService $service) {}
 
     public function index(Request $request)
     {
@@ -60,7 +59,7 @@ class ServiceRequestController extends Controller
         $clinicRule = Rule::exists('clinics', 'id')->where('is_active', true);
         $request->validate([
             'clinic_id' => ['required', $clinicRule],
-            'pet_id' => ['required', Rule::exists('pets', 'id')->whereIn('id', \App\Support\PetAccess::accessiblePetIds($user))],
+            'pet_id' => ['required', Rule::exists('pets', 'id')->whereIn('id', PetAccess::accessiblePetIds($user))],
             'need_type' => ['required', Rule::in(array_keys(ServiceRequest::NEED_TYPES))],
             'complaint' => 'required|string|min:10|max:2000',
             'preferred_date' => 'nullable|date|after_or_equal:today',
@@ -73,7 +72,7 @@ class ServiceRequestController extends Controller
         ]);
 
         $clinic = Clinic::where('is_active', true)->findOrFail($request->input('clinic_id'));
-        $pet = Pet::whereIn('id', \App\Support\PetAccess::accessiblePetIds($user))
+        $pet = Pet::whereIn('id', PetAccess::accessiblePetIds($user))
             ->findOrFail($request->input('pet_id'));
 
         // Referensi rekam medis hanya boleh milik hewan ini.
@@ -84,7 +83,7 @@ class ServiceRequestController extends Controller
                 ->where('clinic_id', $clinic->id)
                 ->first();
 
-            if (!$record) {
+            if (! $record) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Rekam medis rujukan tidak ditemukan untuk hewan ini di klinik tersebut.',
@@ -100,7 +99,7 @@ class ServiceRequestController extends Controller
                 ->where('is_active', true)
                 ->first();
 
-            if (!$doctor) {
+            if (! $doctor) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Dokter tidak tersedia di klinik yang dipilih.',
@@ -133,7 +132,7 @@ class ServiceRequestController extends Controller
             ->with(['clinic', 'pet', 'doctor', 'offerDoctor', 'offerService', 'booking', 'attachments'])
             ->find($id);
 
-        if (!$serviceRequest) {
+        if (! $serviceRequest) {
             return response()->json([
                 'success' => false,
                 'message' => 'Permintaan layanan tidak ditemukan.',
@@ -192,7 +191,7 @@ class ServiceRequestController extends Controller
 
         $serviceRequest = $this->accessibleRequests($request)->find($id);
 
-        if (!$serviceRequest) {
+        if (! $serviceRequest) {
             return response()->json([
                 'success' => false,
                 'message' => 'Permintaan layanan tidak ditemukan.',
@@ -226,7 +225,7 @@ class ServiceRequestController extends Controller
 
         $serviceRequest = $this->accessibleRequests($request)->find($id);
 
-        if (!$serviceRequest) {
+        if (! $serviceRequest) {
             return response()->json([
                 'success' => false,
                 'message' => 'Permintaan layanan tidak ditemukan.',
@@ -310,12 +309,12 @@ class ServiceRequestController extends Controller
                     'name' => $file->original_name,
                     'mime_type' => $file->mime_type,
                     'size_bytes' => (int) $file->size_bytes,
-                    'url' => url('/api/service-requests/' . $request->id . '/attachments/' . $file->id),
+                    'url' => url('/api/service-requests/'.$request->id.'/attachments/'.$file->id),
                 ])
                 ->values()
                 ->all(),
             'offer' => $offer,
-            'can_respond' => $request->status === ServiceRequest::STATUS_OFFERED && !$request->isOfferExpired(),
+            'can_respond' => $request->status === ServiceRequest::STATUS_OFFERED && ! $request->isOfferExpired(),
             'can_cancel' => in_array($request->status, [
                 ServiceRequest::STATUS_SUBMITTED,
                 ServiceRequest::STATUS_UNDER_REVIEW,
@@ -363,7 +362,7 @@ class ServiceRequestController extends Controller
 
         $serviceRequest = $request->user()->serviceRequests()->find($id);
 
-        if (!$serviceRequest) {
+        if (! $serviceRequest) {
             return response()->json([
                 'success' => false,
                 'message' => 'Permintaan layanan tidak ditemukan.',
@@ -390,7 +389,7 @@ class ServiceRequestController extends Controller
         }
 
         $file = $request->file('photo');
-        $path = $file->store('service-requests/' . $serviceRequest->id, 'local');
+        $path = $file->store('service-requests/'.$serviceRequest->id, 'local');
 
         $attachment = $serviceRequest->attachments()->create([
             'user_id' => $request->user()->id,
@@ -408,7 +407,7 @@ class ServiceRequestController extends Controller
                 'name' => $attachment->original_name,
                 'mime_type' => $attachment->mime_type,
                 'size_bytes' => (int) $attachment->size_bytes,
-                'url' => url('/api/service-requests/' . $serviceRequest->id . '/attachments/' . $attachment->id),
+                'url' => url('/api/service-requests/'.$serviceRequest->id.'/attachments/'.$attachment->id),
             ],
         ], 201);
     }
@@ -417,13 +416,13 @@ class ServiceRequestController extends Controller
     {
         $serviceRequest = $request->user()->serviceRequests()->find($id);
 
-        if (!$serviceRequest) {
+        if (! $serviceRequest) {
             abort(404);
         }
 
         $attachment = $serviceRequest->attachments()->find($attachmentId);
 
-        if (!$attachment || !Storage::disk('local')->exists($attachment->path)) {
+        if (! $attachment || ! Storage::disk('local')->exists($attachment->path)) {
             abort(404);
         }
 
@@ -433,6 +432,7 @@ class ServiceRequestController extends Controller
             ['Content-Type' => $attachment->mime_type]
         );
     }
+
     /**
      * Permintaan milik pemilik hewan atau yang dibuat pengasuh.
      * Status/penawaran tetap satu baris; kepemilikan pembayaran tidak berubah.
@@ -447,5 +447,4 @@ class ServiceRequestController extends Controller
                     ->orWhere('created_by_user_id', $userId);
             });
     }
-
 }

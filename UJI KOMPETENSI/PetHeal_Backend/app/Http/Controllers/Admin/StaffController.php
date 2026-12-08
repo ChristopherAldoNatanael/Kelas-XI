@@ -7,13 +7,19 @@ use App\Mail\ClinicRegistrationApprovedMail;
 use App\Mail\ClinicRegistrationRejectedMail;
 use App\Mail\StaffInviteMail;
 use App\Models\AuditLog;
+use App\Models\Clinic;
 use App\Models\ClinicJoinRequest;
+use App\Models\Doctor;
 use App\Models\StaffInvitation;
 use App\Models\User;
+use App\Rules\StrongPassword;
+use App\Services\HumanVerificationGate;
 use App\Support\VerificationMailer;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -57,7 +63,7 @@ class StaffController extends Controller
 
         // Dokter punya modulnya sendiri; hanya ditampilkan sebagai konteks
         // supaya pemilik tahu siapa saja yang benar-benar bisa masuk.
-        $doctors = \App\Models\Doctor::query()
+        $doctors = Doctor::query()
             ->where('clinic_id', $clinic->id)
             ->whereNotNull('user_id')
             ->with('user:id,name,email,last_login_at')
@@ -129,6 +135,9 @@ class StaffController extends Controller
                 'role' => 'admin',
                 'clinic_id' => $clinic->id,
                 'email_verified_at' => now(),
+                // Sandi dibuat saat pendaftaran (sudah melewati StrongPassword),
+                // jadi jangan paksa rotasi tepat setelah disetujui.
+                'password_policy_version' => StrongPassword::POLICY_VERSION,
             ]);
 
             $joinRequest->update([
@@ -153,7 +162,7 @@ class StaffController extends Controller
                 ['join_request_id' => $joinRequest->id, 'tujuan' => 'owner_approved_join']
             );
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Email persetujuan gabung gagal dikirim', [
+            Log::warning('Email persetujuan gabung gagal dikirim', [
                 'join_request_id' => $joinRequest->id,
                 'error' => $e->getMessage(),
             ]);
@@ -201,7 +210,7 @@ class StaffController extends Controller
                 ['join_request_id' => $joinRequest->id, 'tujuan' => 'owner_rejected_join']
             );
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Email penolakan gabung gagal dikirim', [
+            Log::warning('Email penolakan gabung gagal dikirim', [
                 'join_request_id' => $joinRequest->id,
                 'error' => $e->getMessage(),
             ]);
@@ -265,14 +274,14 @@ class StaffController extends Controller
         AuditLog::log(
             'staff.invite',
             "Undangan staf {$invitation->name} ({$email}) sebagai {$invitation->role} "
-                . ($sent ? 'dikirim.' : 'dibuat tetapi email gagal dikirim.'),
+                .($sent ? 'dikirim.' : 'dibuat tetapi email gagal dikirim.'),
             $invitation
         );
 
         return back()->with(
             $sent ? 'success' : 'warning',
             $sent
-                ? "Undangan dikirim ke {$email}. Tautan berlaku " . self::INVITE_TTL_MINUTES . ' menit dan hanya sekali pakai.'
+                ? "Undangan dikirim ke {$email}. Tautan berlaku ".self::INVITE_TTL_MINUTES.' menit dan hanya sekali pakai.'
                 : 'Undangan tersimpan, tetapi email gagal dikirim. Coba "Kirim ulang" beberapa saat lagi.'
         );
     }
@@ -441,7 +450,7 @@ class StaffController extends Controller
     }
 
     /** Hanya pemilik klinik (clinic_admin) yang mengelola staf kliniknya. */
-    private function authorizedClinic(): \App\Models\Clinic
+    private function authorizedClinic(): Clinic
     {
         $user = auth()->user();
 
@@ -512,20 +521,20 @@ class StaffController extends Controller
     {
         $invitation = $this->findInvitation($token);
 
-        if (!$invitation instanceof StaffInvitation) {
+        if (! $invitation instanceof StaffInvitation) {
             return $invitation;
         }
 
-        return view('admin.auth.staff-activate', app(\App\Services\HumanVerificationGate::class)
+        return view('admin.auth.staff-activate', app(HumanVerificationGate::class)
             ->viewData('staff_activate') + compact('invitation', 'token'));
     }
 
     public function activate(Request $request, string $token)
     {
-        $verification = app(\App\Services\HumanVerificationGate::class);
+        $verification = app(HumanVerificationGate::class);
         $check = $verification->verify($request, 'staff_activate');
 
-        if (!$check['ok']) {
+        if (! $check['ok']) {
             return back()->withErrors([
                 'captcha_answer' => $check['payload']['message'] ?? 'Verifikasi keamanan gagal.',
             ])->with($verification->viewData('staff_activate'));
@@ -533,12 +542,12 @@ class StaffController extends Controller
 
         $invitation = $this->findInvitation($token);
 
-        if (!$invitation instanceof StaffInvitation) {
+        if (! $invitation instanceof StaffInvitation) {
             return $invitation;
         }
 
         $validated = $request->validate([
-            'password' => ['required', 'string', 'max:72', 'confirmed', new \App\Rules\StrongPassword()],
+            'password' => ['required', 'string', 'max:72', 'confirmed', new StrongPassword],
         ]);
 
         if (User::where('email', $invitation->email)->exists()) {
@@ -553,7 +562,7 @@ class StaffController extends Controller
                 'name' => $invitation->name,
                 'email' => $invitation->email,
                 'password' => Hash::make($validated['password']),
-                'password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION,
+                'password_policy_version' => StrongPassword::POLICY_VERSION,
                 'role' => $invitation->role,
                 'clinic_id' => $invitation->clinic_id,
                 'email_verified_at' => now(),
@@ -561,7 +570,7 @@ class StaffController extends Controller
 
             $invitation->update([
                 'accepted_at' => now(),
-                'token_hash' => StaffInvitation::hashToken('used:' . $invitation->id . ':' . now()->timestamp),
+                'token_hash' => StaffInvitation::hashToken('used:'.$invitation->id.':'.now()->timestamp),
             ]);
 
             return $user;
@@ -582,14 +591,14 @@ class StaffController extends Controller
             ->with('status', 'Akun Anda sudah aktif. Silakan masuk dengan email dan kata sandi yang baru dibuat.');
     }
 
-    /** @return StaffInvitation|\Illuminate\Http\RedirectResponse */
+    /** @return StaffInvitation|RedirectResponse */
     private function findInvitation(string $token)
     {
         $invitation = StaffInvitation::with('clinic')
             ->where('token_hash', StaffInvitation::hashToken($token))
             ->first();
 
-        if (!$invitation || $invitation->accepted_at !== null) {
+        if (! $invitation || $invitation->accepted_at !== null) {
             return redirect()->route('admin.login')
                 ->withErrors(['email' => 'Tautan undangan ini sudah dipakai. Minta pemilik klinik mengirim undangan baru.']);
         }
@@ -604,7 +613,7 @@ class StaffController extends Controller
                 ->withErrors(['email' => 'Tautan undangan sudah kedaluwarsa. Minta pemilik klinik mengirim ulang undangan.']);
         }
 
-        if (!$invitation->clinic || !$invitation->clinic->is_active) {
+        if (! $invitation->clinic || ! $invitation->clinic->is_active) {
             return redirect()->route('admin.login')
                 ->withErrors(['email' => 'Klinik untuk undangan ini sedang tidak aktif.']);
         }

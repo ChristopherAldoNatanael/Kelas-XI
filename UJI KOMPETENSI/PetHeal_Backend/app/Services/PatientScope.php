@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * MULTI-CLINIC DISCOVERY: satu tempat untuk menentukan apakah sebuah akun
@@ -24,7 +26,7 @@ class PatientScope
     /**
      * Batasi query untuk pembacaan katalog publik (dokter, layanan).
      *
-     * @param  \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder  $query
+     * @param  Builder|\Illuminate\Database\Query\Builder  $query
      */
     public static function scopeCatalog($query, ?User $user, ?int $requestedClinicId = null, string $column = 'clinic_id')
     {
@@ -63,12 +65,12 @@ class PatientScope
      */
     public static function clinicPatientIdsQuery(int $clinicId): \Illuminate\Database\Query\Builder
     {
-        return \Illuminate\Support\Facades\DB::table('bookings')
+        return DB::table('bookings')
             ->select('user_id')
             ->where('clinic_id', $clinicId)
             ->whereNotNull('user_id')
             ->union(
-                \Illuminate\Support\Facades\DB::table('medical_records')
+                DB::table('medical_records')
                     ->join('bookings', 'bookings.id', '=', 'medical_records.booking_id')
                     ->select('bookings.user_id')
                     ->where('medical_records.clinic_id', $clinicId)
@@ -82,7 +84,7 @@ class PatientScope
      *
      * Tanpa clinicId (overview super_admin) query tidak dibatasi.
      *
-     * @param  \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder  $query
+     * @param  Builder|\Illuminate\Database\Query\Builder  $query
      */
     public static function scopeClinicUsers($query, ?int $clinicId, string $idColumn = 'users.id', string $clinicColumn = 'users.clinic_id')
     {
@@ -99,7 +101,7 @@ class PatientScope
     /**
      * Versi untuk query hewan: hewan milik pasien klinik (relasi `user`).
      *
-     * @param  \Illuminate\Database\Eloquent\Builder  $query
+     * @param  Builder  $query
      */
     public static function scopeClinicPets($query, ?int $clinicId)
     {
@@ -117,7 +119,7 @@ class PatientScope
     public static function catalogCacheKey(?User $user, ?int $requestedClinicId = null): string
     {
         if ($requestedClinicId) {
-            return 'c' . $requestedClinicId;
+            return 'c'.$requestedClinicId;
         }
 
         if ($user && ($user->role ?? null) === 'super_admin') {
@@ -125,7 +127,7 @@ class PatientScope
         }
 
         if ($user && ! self::isPatient($user)) {
-            return $user->clinic_id ? 'c' . (int) $user->clinic_id : 'none';
+            return $user->clinic_id ? 'c'.(int) $user->clinic_id : 'none';
         }
 
         return 'all';

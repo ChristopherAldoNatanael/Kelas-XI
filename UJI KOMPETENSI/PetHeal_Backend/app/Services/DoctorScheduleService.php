@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\Booking;
 use App\Models\Doctor;
 use App\Models\DoctorScheduleException;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * Satu sumber kebenaran untuk jadwal efektif dokter.
@@ -129,9 +131,9 @@ class DoctorScheduleService
         // ini untuk setiap dokter, dan tanpa memo satu tanggal = N query.
         if ($clinic) {
             static $closureMemo = [];
-            $memoKey = $clinic->id . '|' . $date;
+            $memoKey = $clinic->id.'|'.$date;
 
-            if (!array_key_exists($memoKey, $closureMemo)) {
+            if (! array_key_exists($memoKey, $closureMemo)) {
                 $closureMemo[$memoKey] = $clinic->closures()
                     ->where('start_date', '<=', $date)
                     ->where('end_date', '>=', $date)
@@ -145,12 +147,12 @@ class DoctorScheduleService
                     'is_open' => false,
                     'start_time' => null,
                     'end_time' => null,
-                    'reason' => 'Klinik tutup pada tanggal tersebut (' . $closure->reason . ').',
+                    'reason' => 'Klinik tutup pada tanggal tersebut ('.$closure->reason.').',
                 ];
             }
         }
 
-        if (!$clinic || !$clinic->opening_time || !$clinic->closing_time) {
+        if (! $clinic || ! $clinic->opening_time || ! $clinic->closing_time) {
             return null;
         }
 
@@ -165,19 +167,19 @@ class DoctorScheduleService
             ? array_map(fn ($day) => strtolower((string) $day), $rawDays)
             : [];
 
-        if ($days !== [] && !in_array('all', $days, true) && !in_array($dayName, $days, true)) {
+        if ($days !== [] && ! in_array('all', $days, true) && ! in_array($dayName, $days, true)) {
             return [
                 'is_open' => false,
                 'start_time' => null,
                 'end_time' => null,
-                'reason' => 'Klinik tutup pada hari ' . $this->dayLabel($dayName) . '.',
+                'reason' => 'Klinik tutup pada hari '.$this->dayLabel($dayName).'.',
             ];
         }
 
         $start = self::normalizeTime($clinic->opening_time);
         $end = self::normalizeTime($clinic->closing_time);
 
-        if (!$this->isValidWindow($start, $end)) {
+        if (! $this->isValidWindow($start, $end)) {
             return null;
         }
 
@@ -203,14 +205,14 @@ class DoctorScheduleService
         $schedule['clinic_is_open'] = $window['is_open'] ?? null;
         $schedule['clinic_start_time'] = $window['start_time'] ?? null;
         $schedule['clinic_end_time'] = $window['end_time'] ?? null;
-        $schedule['clinic_closed'] = $window !== null && !$window['is_open'];
+        $schedule['clinic_closed'] = $window !== null && ! $window['is_open'];
         $schedule['outside_clinic_hours'] = false;
 
-        if ($window === null || !$schedule['is_working_day']) {
+        if ($window === null || ! $schedule['is_working_day']) {
             return $schedule;
         }
 
-        if (!$window['is_open']) {
+        if (! $window['is_open']) {
             return array_merge($schedule, [
                 'is_working_day' => false,
                 'is_closed' => false,
@@ -276,7 +278,7 @@ class DoctorScheduleService
     public function slotsFor(Doctor $doctor, string $date, ?array $schedule = null): array
     {
         $schedule ??= $this->effectiveSchedule($doctor, $date);
-        if (!$schedule['is_working_day']) {
+        if (! $schedule['is_working_day']) {
             return [];
         }
 
@@ -286,7 +288,7 @@ class DoctorScheduleService
             return [];
         }
 
-        $booked = \App\Models\Booking::query()
+        $booked = Booking::query()
             ->where('doctor_id', $doctor->id)
             ->where('clinic_id', $doctor->clinic_id)
             ->whereDate('booking_date', Carbon::parse($date)->toDateString())
@@ -307,13 +309,13 @@ class DoctorScheduleService
             // Penandaan di sini membuat aplikasi menyembunyikan/menonaktifkan
             // slot tersebut sebelum pasien memilih.
             $past = $isToday
-                && Carbon::parse($date . ' ' . $time)
+                && Carbon::parse($date.' '.$time)
                     ->addMinutes(self::PAST_SLOT_GRACE_MINUTES)
                     ->isPast();
 
             $slots[] = [
                 'time' => $time,
-                'available' => !$taken && !$past,
+                'available' => ! $taken && ! $past,
             ];
         }
 
@@ -331,16 +333,17 @@ class DoctorScheduleService
 
         if ($schedule['is_closed']) {
             $reason = trim((string) $schedule['reason']);
+
             return $reason !== ''
                 ? "Dokter cuti pada tanggal tersebut ({$reason}). Silakan pilih tanggal lain."
                 : 'Dokter cuti pada tanggal tersebut. Silakan pilih tanggal lain.';
         }
 
-        if (!$schedule['is_working_day']) {
+        if (! $schedule['is_working_day']) {
             $reason = trim((string) ($schedule['reason'] ?? ''));
 
-            if ($reason !== '' && (!empty($schedule['clinic_closed']) || !empty($schedule['outside_clinic_hours']))) {
-                return $reason . ' Silakan pilih tanggal atau jam lain.';
+            if ($reason !== '' && (! empty($schedule['clinic_closed']) || ! empty($schedule['outside_clinic_hours']))) {
+                return $reason.' Silakan pilih tanggal atau jam lain.';
             }
 
             return 'Dokter tidak praktik pada tanggal tersebut. Silakan pilih tanggal lain.';
@@ -374,7 +377,7 @@ class DoctorScheduleService
         // hanya ada di aplikasi sehingga request yang dimanipulasi (atau form
         // yang dibiarkan terbuka lama) tetap bisa membuat booking untuk jam
         // yang sudah lewat.
-        $slotMoment = Carbon::parse($date . ' ' . substr($time, 0, 5));
+        $slotMoment = Carbon::parse($date.' '.substr($time, 0, 5));
         if ($slotMoment->copy()->addMinutes(self::PAST_SLOT_GRACE_MINUTES)->isPast()) {
             return sprintf(
                 'Jam %s pada %s sudah lewat. Silakan pilih jam atau tanggal lain.',
@@ -408,10 +411,10 @@ class DoctorScheduleService
      * Booking aktif yang jatuh di luar jadwal efektif (dipakai admin saat
      * menandai cuti). Booking TIDAK dibatalkan — hanya ditandai untuk ditinjau.
      */
-    public function bookingsOutsideSchedule(Doctor $doctor, string $date): \Illuminate\Support\Collection
+    public function bookingsOutsideSchedule(Doctor $doctor, string $date): Collection
     {
         $schedule = $this->effectiveSchedule($doctor, $date);
-        $bookings = \App\Models\Booking::with(['pet', 'user'])
+        $bookings = Booking::with(['pet', 'user'])
             ->where('doctor_id', $doctor->id)
             ->where('clinic_id', $doctor->clinic_id)
             ->whereDate('booking_date', Carbon::parse($date)->toDateString())
@@ -420,7 +423,7 @@ class DoctorScheduleService
             ->get();
 
         return $bookings
-            ->filter(fn ($booking) => !$this->isTimeWithinSchedule($schedule, (string) $booking->booking_time))
+            ->filter(fn ($booking) => ! $this->isTimeWithinSchedule($schedule, (string) $booking->booking_time))
             ->values();
     }
 
@@ -432,6 +435,7 @@ class DoctorScheduleService
         }
 
         $dayName = strtolower(Carbon::parse($date)->format('l'));
+
         return in_array($dayName, $days, true);
     }
 
@@ -460,22 +464,32 @@ class DoctorScheduleService
      */
     public static function normalizeTime(?string $time): ?string
     {
-        if (!$time) return null;
+        if (! $time) {
+            return null;
+        }
         $trimmed = trim($time);
-        if ($trimmed === '') return null;
+        if ($trimmed === '') {
+            return null;
+        }
+
         return substr($trimmed, 0, 5);
     }
 
     private function minutes(?string $time): ?int
     {
         $normalized = self::normalizeTime($time);
-        if (!$normalized) return null;
-        if (!preg_match('/^(\d{2}):(\d{2})$/', $normalized, $matches)) {
+        if (! $normalized) {
+            return null;
+        }
+        if (! preg_match('/^(\d{2}):(\d{2})$/', $normalized, $matches)) {
             return null;
         }
         $hour = (int) $matches[1];
         $minute = (int) $matches[2];
-        if ($hour > 23 || $minute > 59) return null;
+        if ($hour > 23 || $minute > 59) {
+            return null;
+        }
+
         return ($hour * 60) + $minute;
     }
 
@@ -483,6 +497,7 @@ class DoctorScheduleService
     {
         $startMinutes = $this->minutes($start);
         $endMinutes = $this->minutes($end);
+
         return $startMinutes !== null && $endMinutes !== null && $endMinutes > $startMinutes;
     }
 }

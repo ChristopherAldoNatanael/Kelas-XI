@@ -47,29 +47,29 @@ class DeviceLockout
         $deviceId = trim((string) $request->header('X-Device-Id', ''));
 
         if ($deviceId !== '' && mb_strlen($deviceId) <= 128) {
-            return 'dev:' . hash('sha256', $deviceId);
+            return 'dev:'.hash('sha256', $deviceId);
         }
 
         $cookie = trim((string) $request->cookie(self::COOKIE));
 
         if ($cookie !== '' && mb_strlen($cookie) <= 128) {
-            return 'web:' . hash('sha256', $cookie);
+            return 'web:'.hash('sha256', $cookie);
         }
 
-        return 'ip:' . hash(
+        return 'ip:'.hash(
             'sha256',
-            (string) $request->ip() . '|' . mb_substr((string) $request->userAgent(), 0, 200)
+            (string) $request->ip().'|'.mb_substr((string) $request->userAgent(), 0, 200)
         );
     }
 
     private function lockKey(string $fingerprint): string
     {
-        return 'device:lock:' . $fingerprint;
+        return 'device:lock:'.$fingerprint;
     }
 
     private function levelKey(string $fingerprint): string
     {
-        return 'device:level:' . $fingerprint;
+        return 'device:level:'.$fingerprint;
     }
 
     /** @return int detik tersisa, 0 bila tidak terkunci */
@@ -77,7 +77,7 @@ class DeviceLockout
     {
         $until = Cache::get($this->lockKey($this->fingerprint($request)));
 
-        if (!is_int($until)) {
+        if (! is_int($until)) {
             return 0;
         }
 

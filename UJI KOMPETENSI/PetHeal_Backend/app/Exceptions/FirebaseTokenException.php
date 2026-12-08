@@ -16,10 +16,15 @@ use Illuminate\Support\Facades\Log;
 class FirebaseTokenException extends Exception
 {
     public const MALFORMED = 'firebase_token_malformed';
+
     public const EXPIRED = 'firebase_token_expired';
+
     public const NOT_YET_VALID = 'firebase_token_not_yet_valid';
+
     public const CLAIMS_MISMATCH = 'firebase_token_claims_mismatch';
+
     public const INVALID_SIGNATURE = 'firebase_token_invalid_signature';
+
     public const KEYS_UNAVAILABLE = 'firebase_keys_unavailable';
 
     public function __construct(
@@ -43,7 +48,7 @@ class FirebaseTokenException extends Exception
     public static function malformed(string $reason = ''): self
     {
         if ($reason !== '') {
-            Log::warning('Firebase token malformed: ' . $reason);
+            Log::warning('Firebase token malformed: '.$reason);
         }
 
         return new self(self::MALFORMED, 'Firebase token tidak valid atau rusak.');
@@ -67,7 +72,7 @@ class FirebaseTokenException extends Exception
 
     public static function claimsMismatch(string $detail): self
     {
-        Log::warning('Firebase token claims mismatch: ' . $detail);
+        Log::warning('Firebase token claims mismatch: '.$detail);
 
         return new self(
             self::CLAIMS_MISMATCH,
@@ -78,7 +83,7 @@ class FirebaseTokenException extends Exception
     public static function invalidSignature(string $detail = ''): self
     {
         if ($detail !== '') {
-            Log::warning('Firebase token signature invalid: ' . $detail);
+            Log::warning('Firebase token signature invalid: '.$detail);
         }
 
         return new self(
@@ -89,7 +94,7 @@ class FirebaseTokenException extends Exception
 
     public static function keysUnavailable(string $detail): self
     {
-        Log::error('Firebase public keys unavailable: ' . $detail);
+        Log::error('Firebase public keys unavailable: '.$detail);
 
         return new self(
             self::KEYS_UNAVAILABLE,

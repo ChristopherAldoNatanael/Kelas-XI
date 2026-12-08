@@ -37,18 +37,31 @@ class MultiClinicDiscoveryTest extends TestCase
     use RefreshDatabase;
 
     private string $suffix;
+
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $clinicAdminA;
+
     private User $patient;
+
     private User $superAdmin;
+
     private Doctor $doctorA;
+
     private Doctor $doctorB;
+
     private Service $vaccineA;
+
     private Service $vaccineB;
+
     private Service $groomingA;
+
     private ServiceCategory $vaccination;
+
     private ServiceCategory $grooming;
+
     private Pet $pet;
 
     protected function setUp(): void
@@ -60,8 +73,8 @@ class MultiClinicDiscoveryTest extends TestCase
 
         // Clinic A dekat (Jakarta Pusat), Clinic B jauh (Bandung).
         $this->clinicA = Clinic::create([
-            'name' => 'Discovery A ' . $this->suffix,
-            'slug' => 'disc-a-' . strtolower($this->suffix),
+            'name' => 'Discovery A '.$this->suffix,
+            'slug' => 'disc-a-'.strtolower($this->suffix),
             'address' => 'Jl. Discovery A',
             'is_active' => true,
             'latitude' => -6.1754000,
@@ -73,8 +86,8 @@ class MultiClinicDiscoveryTest extends TestCase
         ]);
 
         $this->clinicB = Clinic::create([
-            'name' => 'Discovery B ' . $this->suffix,
-            'slug' => 'disc-b-' . strtolower($this->suffix),
+            'name' => 'Discovery B '.$this->suffix,
+            'slug' => 'disc-b-'.strtolower($this->suffix),
             'address' => 'Jl. Discovery B',
             'is_active' => true,
             'latitude' => -6.9175000,
@@ -82,9 +95,9 @@ class MultiClinicDiscoveryTest extends TestCase
         ]);
 
         $mkUser = fn (string $tag, string $role, ?int $clinicId) => User::create([
-            'name' => $tag . ' ' . $this->suffix,
-            'email' => strtolower($tag) . '-' . $this->suffix . '@discovery.test',
-            'password' => Hash::make('password123'),
+            'name' => $tag.' '.$this->suffix,
+            'email' => strtolower($tag).'-'.$this->suffix.'@discovery.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => $role,
             'clinic_id' => $clinicId,
         ]);
@@ -95,13 +108,13 @@ class MultiClinicDiscoveryTest extends TestCase
         $this->superAdmin = $mkUser('superadmin', 'super_admin', null);
 
         $this->vaccination = ServiceCategory::create([
-            'name' => 'Vaksinasi ' . $this->suffix,
-            'slug' => 'vaksinasi-' . strtolower($this->suffix),
+            'name' => 'Vaksinasi '.$this->suffix,
+            'slug' => 'vaksinasi-'.strtolower($this->suffix),
             'is_active' => true,
         ]);
         $this->grooming = ServiceCategory::create([
-            'name' => 'Grooming ' . $this->suffix,
-            'slug' => 'grooming-' . $this->suffix,
+            'name' => 'Grooming '.$this->suffix,
+            'slug' => 'grooming-'.$this->suffix,
             'is_active' => true,
         ]);
 
@@ -133,19 +146,20 @@ class MultiClinicDiscoveryTest extends TestCase
 
         $this->pet = Pet::create([
             'user_id' => $this->patient->id,
-            'name' => 'Milo ' . $this->suffix,
+            'name' => 'Milo '.$this->suffix,
             'species' => 'Cat',
             'gender' => 'male',
         ]);
     }
 
     private User $petOwner;
+
     private string $clinicSlugDummy = '';
 
     private function makeDoctor(int $clinicId, string $tag): Doctor
     {
         return Doctor::create([
-            'name' => 'dr ' . $tag . ' ' . $this->suffix,
+            'name' => 'dr '.$tag.' '.$this->suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $clinicId,
@@ -160,7 +174,7 @@ class MultiClinicDiscoveryTest extends TestCase
         auth()->forgetGuards();
 
         return $this->withHeaders(array_merge([
-            'Authorization' => 'Bearer ' . $user->createToken('discovery-test')->plainTextToken,
+            'Authorization' => 'Bearer '.$user->createToken('discovery-test')->plainTextToken,
             'Accept' => 'application/json',
         ], $headers));
     }
@@ -174,20 +188,20 @@ class MultiClinicDiscoveryTest extends TestCase
 
     public function test_registration_never_requires_or_binds_a_clinic()
     {
-        $email = 'newowner-' . $this->suffix . '@discovery.test';
+        $email = 'newowner-'.$this->suffix.'@discovery.test';
 
         $this->postJson('/api/auth/register/request-otp', [
             'name' => 'Pemilik Baru',
             'email' => $email,
-            'password' => 'password123',
+            'password' => 'UjiKuat2026',
         ])->assertOk()->assertJsonPath('success', true);
 
         // Klien lama yang masih mengirim slug asing tidak boleh digagalkan.
         $this->postJson('/api/auth/register/request-otp', [
             'name' => 'Pemilik Lama',
-            'email' => 'legacy-' . $this->suffix . '@discovery.test',
-            'password' => 'password123',
-            'clinic_slug' => 'slug-asing-' . strtolower($this->suffix),
+            'email' => 'legacy-'.$this->suffix.'@discovery.test',
+            'password' => 'UjiKuat2026',
+            'clinic_slug' => 'slug-asing-'.strtolower($this->suffix),
         ])->assertOk()->assertJsonPath('success', true);
     }
 
@@ -204,9 +218,9 @@ class MultiClinicDiscoveryTest extends TestCase
     public function test_clinic_staff_without_clinic_is_still_blocked()
     {
         $staff = User::create([
-            'name' => 'Staff No Clinic ' . $this->suffix,
-            'email' => 'staff-' . $this->suffix . '@discovery.test',
-            'password' => Hash::make('password123'),
+            'name' => 'Staff No Clinic '.$this->suffix,
+            'email' => 'staff-'.$this->suffix.'@discovery.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => null,
         ]);
@@ -236,7 +250,7 @@ class MultiClinicDiscoveryTest extends TestCase
 
         // Status operasional selalu punya nilai yang bisa dibaca klien.
         $this->assertContains($a['operating_status'], ['open', 'closed', 'unknown']);
-        $this->assertNull($rows['disc-a-' . strtolower($this->suffix)]['rating']);
+        $this->assertNull($rows['disc-a-'.strtolower($this->suffix)]['rating']);
         $this->assertNotNull($a['has_coordinates']);
         $this->assertTrue($a['is_open_now'] !== null);
     }
@@ -250,7 +264,7 @@ class MultiClinicDiscoveryTest extends TestCase
         $this->assertNotContains($this->clinicB->slug, $slugs);
 
         // Filter kategori standar.
-        $res = $this->getJson('/api/public/clinics?category=' . $this->grooming->slug)->assertOk();
+        $res = $this->getJson('/api/public/clinics?category='.$this->grooming->slug)->assertOk();
         $this->assertSame([$this->clinicA->slug], collect($res->json('data'))->pluck('slug')->all());
 
         // Filter radius: klinik Bandung tidak ikut bila maksimal 10 km.
@@ -264,8 +278,8 @@ class MultiClinicDiscoveryTest extends TestCase
         // `open_now=true`/`false` sebagai teks. Rule `boolean` Laravel menolak
         // teks itu sehingga filter "Buka sekarang" dulu selalu dijawab 422.
         foreach (['true', 'false', '1', '0'] as $value) {
-            $this->getJson('/api/public/clinics?open_now=' . $value)->assertOk();
-            $this->getJson('/api/public/services/compare?category_slug=' . $this->grooming->slug . '&open_now=' . $value)
+            $this->getJson('/api/public/clinics?open_now='.$value)->assertOk();
+            $this->getJson('/api/public/services/compare?category_slug='.$this->grooming->slug.'&open_now='.$value)
                 ->assertOk();
         }
 
@@ -295,7 +309,7 @@ class MultiClinicDiscoveryTest extends TestCase
 
     public function test_price_comparison_only_compares_equivalent_services()
     {
-        $res = $this->getJson('/api/public/services/compare?category_id=' . $this->vaccination->id . '&sort=price_asc')
+        $res = $this->getJson('/api/public/services/compare?category_id='.$this->vaccination->id.'&sort=price_asc')
             ->assertOk();
 
         $items = collect($res->json('data'));
@@ -323,16 +337,16 @@ class MultiClinicDiscoveryTest extends TestCase
         // Tambah ulasan agar rating klinik terhitung.
         $this->seedReview($this->doctorB, 5);
 
-        $byDistance = $this->getJson('/api/public/services/compare?category_slug=' . $this->vaccination->slug
-            . '&lat=-6.1754&lng=106.8272&sort=distance')->assertOk();
+        $byDistance = $this->getJson('/api/public/services/compare?category_slug='.$this->vaccination->slug
+            .'&lat=-6.1754&lng=106.8272&sort=distance')->assertOk();
         $this->assertSame($this->clinicA->slug, $byDistance->json('data.0.clinic.slug'));
 
-        $byRating = $this->getJson('/api/public/services/compare?category_slug=' . $this->vaccination->slug . '&sort=rating')
+        $byRating = $this->getJson('/api/public/services/compare?category_slug='.$this->vaccination->slug.'&sort=rating')
             ->assertOk();
         $this->assertSame($this->clinicB->slug, $byRating->json('data.0.clinic.slug'));
 
         // Filter rating minimum membuang klinik tanpa ulasan.
-        $withRating = $this->getJson('/api/public/services/compare?category_slug=' . $this->vaccination->slug . '&min_rating=4')
+        $withRating = $this->getJson('/api/public/services/compare?category_slug='.$this->vaccination->slug.'&min_rating=4')
             ->assertOk();
         $this->assertSame([$this->clinicB->slug], collect($withRating->json('data'))->pluck('clinic.slug')->all());
     }
@@ -346,7 +360,7 @@ class MultiClinicDiscoveryTest extends TestCase
 
     public function test_service_detail_lists_equivalent_clinics()
     {
-        $res = $this->getJson('/api/public/services/' . $this->vaccineA->id)->assertOk();
+        $res = $this->getJson('/api/public/services/'.$this->vaccineA->id)->assertOk();
 
         $this->assertSame($this->vaccineA->name, $res->json('data.service.name'));
         $this->assertSame($this->clinicA->slug, $res->json('data.clinic.slug'));
@@ -461,13 +475,13 @@ class MultiClinicDiscoveryTest extends TestCase
 
         // Filter clinic_id: hanya dokter klinik itu.
         $res = $this->apiFor($this->patient)
-            ->getJson('/api/doctors?clinic_id=' . $this->clinicA->id)->assertOk();
+            ->getJson('/api/doctors?clinic_id='.$this->clinicA->id)->assertOk();
         $ids = collect($res->json('data'))->pluck('id')->all();
         $this->assertContains($this->doctorA->id, $ids);
         $this->assertNotContains($this->doctorB->id, $ids);
 
         // Detail dokter juga membawa klinik (layar langkah 3 memakainya).
-        $this->apiFor($this->patient)->getJson('/api/doctors/' . $this->doctorB->id)
+        $this->apiFor($this->patient)->getJson('/api/doctors/'.$this->doctorB->id)
             ->assertOk()
             ->assertJsonPath('data.clinic.id', $this->clinicB->id);
     }
@@ -491,7 +505,7 @@ class MultiClinicDiscoveryTest extends TestCase
         // Dengan clinic_id: hanya layanan klinik itu — inilah yang membuat
         // langkah 3 tidak lagi menawarkan layanan klinik lain.
         $res = $this->apiFor($this->patient)
-            ->getJson('/api/services?clinic_id=' . $this->clinicA->id)->assertOk();
+            ->getJson('/api/services?clinic_id='.$this->clinicA->id)->assertOk();
         $ids = collect($res->json('data'))->pluck('id')->all();
         $this->assertContains($this->vaccineA->id, $ids);
         $this->assertNotContains($this->vaccineB->id, $ids);
@@ -508,7 +522,7 @@ class MultiClinicDiscoveryTest extends TestCase
         // Staf klinik selalu memakai kliennya sendiri: slug klinik lain di
         // query tidak boleh menggeser scope (200 dengan data klinik sendiri).
         $res = $this->apiAs($this->clinicAdminA)
-            ->getJson('/api/services?clinic_slug=' . $this->clinicB->slug)->assertOk();
+            ->getJson('/api/services?clinic_slug='.$this->clinicB->slug)->assertOk();
         $ids = collect($res->json('data'))->pluck('id')->all();
         $this->assertContains($this->vaccineA->id, $ids);
         $this->assertNotContains($this->vaccineB->id, $ids);
@@ -518,7 +532,7 @@ class MultiClinicDiscoveryTest extends TestCase
         // "lolos" di sini hanya karena feature test menyimpan guard antar
         // request, bukan celah produksi (setiap request boot app baru).
 
-        $this->apiAs($this->clinicAdminA)->getJson('/api/doctors/' . $this->doctorB->id)
+        $this->apiAs($this->clinicAdminA)->getJson('/api/doctors/'.$this->doctorB->id)
             ->assertStatus(404);
 
         // Katalog kliniknya sendiri tetap terlihat.
@@ -544,16 +558,16 @@ class MultiClinicDiscoveryTest extends TestCase
 
         // Portal dokter butuh akun yang benar-benar tertaut ke profil dokter.
         $doctorUserA = User::create([
-            'name' => 'dr portal ' . $this->suffix,
-            'email' => 'drportal-' . $this->suffix . '@discovery.test',
-            'password' => Hash::make('password123'),
+            'name' => 'dr portal '.$this->suffix,
+            'email' => 'drportal-'.$this->suffix.'@discovery.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinicA->id,
         ]);
         $this->doctorA->update(['user_id' => $doctorUserA->id]);
 
         // Dokter klinik A tidak boleh membuka booking klinik B.
-        $this->actingAs($doctorUserA)->get('/doctor/bookings/' . $bookingB->id)->assertStatus(404);
+        $this->actingAs($doctorUserA)->get('/doctor/bookings/'.$bookingB->id)->assertStatus(404);
 
         // Booking di kliniknya sendiri tetap bisa dibuka.
         $bookingA = Booking::create([
@@ -567,7 +581,7 @@ class MultiClinicDiscoveryTest extends TestCase
             'payment_status' => 'pending',
             'clinic_id' => $this->clinicA->id,
         ]);
-        $this->actingAs($doctorUserA)->get('/doctor/bookings/' . $bookingA->id)->assertOk();
+        $this->actingAs($doctorUserA)->get('/doctor/bookings/'.$bookingA->id)->assertOk();
     }
 
     // ── G. Web admin ───────────────────────────────────────────────────────

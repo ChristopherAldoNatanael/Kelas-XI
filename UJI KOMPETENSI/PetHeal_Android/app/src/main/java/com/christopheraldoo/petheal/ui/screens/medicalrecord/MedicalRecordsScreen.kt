@@ -111,6 +111,7 @@ import com.christopheraldoo.petheal.data.model.MedicalRecordAmendmentSummary
 import com.christopheraldoo.petheal.data.model.MedicalRecordAttachment
 import com.christopheraldoo.petheal.data.model.PrivacyRequest
 import com.christopheraldoo.petheal.ui.components.Dimens
+import com.christopheraldoo.petheal.ui.components.OfflineCacheBanner
 import com.christopheraldoo.petheal.ui.components.PaymentReceiptSheet
 import com.christopheraldoo.petheal.ui.components.PetHealTopAppBar
 import com.christopheraldoo.petheal.ui.theme.Background
@@ -265,6 +266,15 @@ fun MedicalRecordsScreen(
                                 onNavigateBack = onNavigateBack,
                                 onRefresh = { viewModel.refreshRecords() }
                             )
+                        }
+
+                        if (state.isFromCache) {
+                            item {
+                                OfflineCacheBanner(
+                                    cachedAtMillis = state.cachedAt,
+                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
+                                )
+                            }
                         }
 
                     item {

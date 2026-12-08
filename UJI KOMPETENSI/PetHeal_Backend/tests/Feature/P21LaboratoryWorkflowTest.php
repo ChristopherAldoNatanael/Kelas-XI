@@ -15,6 +15,8 @@ use App\Models\MedicalRecord;
 use App\Models\Pet;
 use App\Models\User;
 use App\Services\LabOrderService;
+use App\Services\LabReferenceService;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -29,10 +31,15 @@ class P21LaboratoryWorkflowTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $doctorUser;
+
     private User $adminUser;
+
     private Doctor $doctor;
+
     private Pet $pet;
+
     private MedicalRecord $record;
 
     protected function setUp(): void
@@ -42,31 +49,31 @@ class P21LaboratoryWorkflowTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'P21 ' . $suffix,
-            'slug' => 'p21-' . $suffix,
+            'name' => 'P21 '.$suffix,
+            'slug' => 'p21-'.$suffix,
             'address' => 'Jl. P21',
             'is_active' => true,
         ]);
 
         $this->doctorUser = User::create([
             'name' => 'Dokter P21',
-            'email' => 'doctor' . $suffix . '@p21.test',
-            'password' => Hash::make('password123'),
+            'email' => 'doctor'.$suffix.'@p21.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->adminUser = User::create([
             'name' => 'Admin P21',
-            'email' => 'admin' . $suffix . '@p21.test',
-            'password' => Hash::make('password123'),
+            'email' => 'admin'.$suffix.'@p21.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->doctor = Doctor::create([
             'user_id' => $this->doctorUser->id,
-            'name' => 'Dr P21 ' . $suffix,
+            'name' => 'Dr P21 '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -77,8 +84,8 @@ class P21LaboratoryWorkflowTest extends TestCase
 
         $owner = User::create([
             'name' => 'Owner P21',
-            'email' => 'owner' . $suffix . '@p21.test',
-            'password' => Hash::make('password123'),
+            'email' => 'owner'.$suffix.'@p21.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
 
@@ -241,7 +248,7 @@ class P21LaboratoryWorkflowTest extends TestCase
             'is_active' => true,
         ]);
 
-        $resolved = app(\App\Services\LabReferenceService::class)->resolve(
+        $resolved = app(LabReferenceService::class)->resolve(
             $femalePet,
             $this->clinic->id,
             'ONLYMALE',
@@ -288,7 +295,7 @@ class P21LaboratoryWorkflowTest extends TestCase
         $this->assertSame(LabResult::STATUS_LEGACY, $legacy->fresh()->status);
         $this->assertSame('2.5', (string) $legacy->fresh()->value);
 
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
         DB::table('lab_results')->where('id', $legacy->id)->update(['status' => 'verified']);
     }
 
@@ -305,7 +312,7 @@ class P21LaboratoryWorkflowTest extends TestCase
 
         $verified = $service->verifyResult($result, $this->doctorUser);
 
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
         DB::table('lab_results')->where('id', $verified->id)->update(['value' => '999']);
     }
 

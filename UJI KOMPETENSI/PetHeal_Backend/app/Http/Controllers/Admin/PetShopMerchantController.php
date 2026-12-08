@@ -45,7 +45,7 @@ class PetShopMerchantController extends Controller
             'merchant_id' => 'nullable|string|max:64|regex:/^[A-Za-z0-9_-]+$/',
             'partner_id' => 'nullable|string|max:64|regex:/^[A-Za-z0-9_-]+$/',
             'environment' => 'required|in:sandbox,production',
-            'onboarding_status' => 'required|in:' . implode(',', ClinicMerchantConfig::ONBOARDING_STATUSES),
+            'onboarding_status' => 'required|in:'.implode(',', ClinicMerchantConfig::ONBOARDING_STATUSES),
             'commission_percent' => 'required|numeric|min:0|max:100',
             'is_online_payment_enabled' => 'nullable|boolean',
             'notes' => 'nullable|string|max:1000',

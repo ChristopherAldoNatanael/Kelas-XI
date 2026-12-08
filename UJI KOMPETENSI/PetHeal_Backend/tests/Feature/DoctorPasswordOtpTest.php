@@ -29,7 +29,9 @@ class DoctorPasswordOtpTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $doctorUser;
+
     private User $otherDoctorUser;
 
     protected function setUp(): void
@@ -41,8 +43,8 @@ class DoctorPasswordOtpTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'OTP Dokter ' . $suffix,
-            'slug' => 'otp-dokter-' . $suffix,
+            'name' => 'OTP Dokter '.$suffix,
+            'slug' => 'otp-dokter-'.$suffix,
             'address' => 'Jl. OTP Dokter',
             'is_active' => true,
         ]);
@@ -56,8 +58,8 @@ class DoctorPasswordOtpTest extends TestCase
         Mail::fake();
 
         $this->actingAs($this->doctorUser)->post('/doctor/profile/password/otp', [
-            'password' => 'sandi-baru-123',
-            'password_confirmation' => 'sandi-baru-123',
+            'password' => 'SandiBaru2026',
+            'password_confirmation' => 'SandiBaru2026',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         // Kode terkirim ke email akun, bukan ditampilkan di halaman.
@@ -67,7 +69,7 @@ class DoctorPasswordOtpTest extends TestCase
         });
 
         // Belum ada perubahan sebelum kode diverifikasi.
-        $this->assertTrue(Hash::check('password123', $this->doctorUser->fresh()->password));
+        $this->assertTrue(Hash::check('UjiKuat2026', $this->doctorUser->fresh()->password));
 
         // Halaman berpindah ke langkah 2 (kolom kode) tanpa error Blade.
         $this->actingAs($this->doctorUser)->get('/doctor/profile')
@@ -81,7 +83,7 @@ class DoctorPasswordOtpTest extends TestCase
             'code' => str_split($code),
         ])->assertRedirect()->assertSessionHasNoErrors();
 
-        $this->assertTrue(Hash::check('sandi-baru-123', $this->doctorUser->fresh()->password));
+        $this->assertTrue(Hash::check('SandiBaru2026', $this->doctorUser->fresh()->password));
         $this->assertNull(DB::table('otp_codes')->where('purpose', 'doctor_password')->first());
 
         // Kode sekali pakai: percobaan kedua ditolak.
@@ -89,7 +91,7 @@ class DoctorPasswordOtpTest extends TestCase
             'code' => str_split($code),
         ])->assertSessionHasErrors('code');
 
-        $this->assertTrue(Hash::check('sandi-baru-123', $this->doctorUser->fresh()->password));
+        $this->assertTrue(Hash::check('SandiBaru2026', $this->doctorUser->fresh()->password));
     }
 
     public function test_wrong_code_does_not_change_password(): void
@@ -97,20 +99,20 @@ class DoctorPasswordOtpTest extends TestCase
         Mail::fake();
 
         $this->actingAs($this->doctorUser)->post('/doctor/profile/password/otp', [
-            'password' => 'sandi-baru-123',
-            'password_confirmation' => 'sandi-baru-123',
+            'password' => 'SandiBaru2026',
+            'password_confirmation' => 'SandiBaru2026',
         ])->assertRedirect();
 
-        $this->assertTrue(Hash::check('password123', $this->doctorUser->fresh()->password));
+        $this->assertTrue(Hash::check('UjiKuat2026', $this->doctorUser->fresh()->password));
 
         $code = $this->lastSentCode();
-        $wrong = ((int) $code[0] + 1) % 10 . substr($code, 1);
+        $wrong = ((int) $code[0] + 1) % 10 .substr($code, 1);
 
         $this->actingAs($this->doctorUser)->put('/doctor/profile/password', [
             'code' => str_split($wrong),
         ])->assertSessionHasErrors('code');
 
-        $this->assertTrue(Hash::check('password123', $this->doctorUser->fresh()->password));
+        $this->assertTrue(Hash::check('UjiKuat2026', $this->doctorUser->fresh()->password));
         $this->assertSame(1, (int) DB::table('otp_codes')->where('purpose', 'doctor_password')->value('attempts'));
     }
 
@@ -124,12 +126,12 @@ class DoctorPasswordOtpTest extends TestCase
         ])->assertSessionHasErrors('password');
 
         $this->actingAs($this->doctorUser)->post('/doctor/profile/password/otp', [
-            'password' => 'sandi-baru-123',
+            'password' => 'SandiBaru2026',
             'password_confirmation' => 'beda-sandi-123',
         ])->assertSessionHasErrors('password');
 
         Mail::assertNothingSent();
-        $this->assertTrue(Hash::check('password123', $this->doctorUser->fresh()->password));
+        $this->assertTrue(Hash::check('UjiKuat2026', $this->doctorUser->fresh()->password));
     }
 
     public function test_resend_does_not_require_retyping_new_password(): void
@@ -137,8 +139,8 @@ class DoctorPasswordOtpTest extends TestCase
         Mail::fake();
 
         $this->actingAs($this->doctorUser)->post('/doctor/profile/password/otp', [
-            'password' => 'sandi-baru-123',
-            'password_confirmation' => 'sandi-baru-123',
+            'password' => 'SandiBaru2026',
+            'password_confirmation' => 'SandiBaru2026',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         // Kirim ulang hanya menekan tombol, tanpa kolom sandi.
@@ -151,7 +153,7 @@ class DoctorPasswordOtpTest extends TestCase
             'code' => str_split($this->lastSentCode()),
         ])->assertRedirect()->assertSessionHasNoErrors();
 
-        $this->assertTrue(Hash::check('sandi-baru-123', $this->doctorUser->fresh()->password));
+        $this->assertTrue(Hash::check('SandiBaru2026', $this->doctorUser->fresh()->password));
     }
 
     public function test_pending_code_from_another_account_cannot_be_used(): void
@@ -159,8 +161,8 @@ class DoctorPasswordOtpTest extends TestCase
         Mail::fake();
 
         $this->actingAs($this->doctorUser)->post('/doctor/profile/password/otp', [
-            'password' => 'sandi-baru-123',
-            'password_confirmation' => 'sandi-baru-123',
+            'password' => 'SandiBaru2026',
+            'password_confirmation' => 'SandiBaru2026',
         ])->assertRedirect();
 
         $code = $this->lastSentCode();
@@ -169,8 +171,8 @@ class DoctorPasswordOtpTest extends TestCase
             'code' => str_split($code),
         ])->assertSessionHasErrors('code');
 
-        $this->assertTrue(Hash::check('password123', $this->doctorUser->fresh()->password));
-        $this->assertTrue(Hash::check('password123', $this->otherDoctorUser->fresh()->password));
+        $this->assertTrue(Hash::check('UjiKuat2026', $this->doctorUser->fresh()->password));
+        $this->assertTrue(Hash::check('UjiKuat2026', $this->otherDoctorUser->fresh()->password));
     }
 
     public function test_cancel_verification_clears_pending_password(): void
@@ -178,8 +180,8 @@ class DoctorPasswordOtpTest extends TestCase
         Mail::fake();
 
         $this->actingAs($this->doctorUser)->post('/doctor/profile/password/otp', [
-            'password' => 'sandi-baru-123',
-            'password_confirmation' => 'sandi-baru-123',
+            'password' => 'SandiBaru2026',
+            'password_confirmation' => 'SandiBaru2026',
         ])->assertRedirect()->assertSessionHasNoErrors();
 
         $this->actingAs($this->doctorUser)->post('/doctor/profile/password/otp/cancel')
@@ -193,15 +195,15 @@ class DoctorPasswordOtpTest extends TestCase
             ->assertOk()
             ->assertSee('Kirim Kode Verifikasi');
 
-        $this->assertTrue(Hash::check('password123', $this->doctorUser->fresh()->password));
+        $this->assertTrue(Hash::check('UjiKuat2026', $this->doctorUser->fresh()->password));
     }
 
     private function makeDoctorUser(string $tag, string $suffix): User
     {
         $user = User::create([
-            'name' => $tag . ' ' . $suffix,
-            'email' => $tag . $suffix . '@otp.test',
-            'password' => Hash::make('password123'),
+            'name' => $tag.' '.$suffix,
+            'email' => $tag.$suffix.'@otp.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);

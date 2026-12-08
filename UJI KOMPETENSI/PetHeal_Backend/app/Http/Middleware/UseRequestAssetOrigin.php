@@ -38,8 +38,8 @@ class UseRequestAssetOrigin
         }
 
         $configuredHost = parse_url($configured, PHP_URL_HOST);
-        if (!is_string($configuredHost)
-            || !in_array(strtolower($configuredHost), self::LOOPBACK_HOSTS, true)) {
+        if (! is_string($configuredHost)
+            || ! in_array(strtolower($configuredHost), self::LOOPBACK_HOSTS, true)) {
             return;
         }
 
@@ -52,7 +52,7 @@ class UseRequestAssetOrigin
             return;
         }
 
-        $origin = $scheme . '://' . $request->getHttpHost();
+        $origin = $scheme.'://'.$request->getHttpHost();
 
         URL::useAssetOrigin($origin);
 
@@ -63,7 +63,7 @@ class UseRequestAssetOrigin
 
         if (is_string($publicHost)
             && in_array(strtolower($publicHost), self::LOOPBACK_HOSTS, true)) {
-            config(['filesystems.disks.public.url' => $origin . '/storage']);
+            config(['filesystems.disks.public.url' => $origin.'/storage']);
         }
     }
 

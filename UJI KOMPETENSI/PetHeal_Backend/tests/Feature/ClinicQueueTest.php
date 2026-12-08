@@ -10,7 +10,6 @@ use App\Models\Service;
 use App\Models\User;
 use App\Services\QueueService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -28,10 +27,15 @@ class ClinicQueueTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $adminA;
+
     private User $patient;
+
     private Doctor $doctorA;
+
     private Pet $pet;
 
     protected function setUp(): void
@@ -40,24 +44,24 @@ class ClinicQueueTest extends TestCase
         $suffix = Str::lower(Str::random(6));
 
         $this->clinicA = Clinic::create([
-            'name' => 'Antri A ' . $suffix, 'slug' => 'antri-a-' . $suffix,
+            'name' => 'Antri A '.$suffix, 'slug' => 'antri-a-'.$suffix,
             'address' => 'Jl. A', 'is_active' => true,
         ]);
         $this->clinicB = Clinic::create([
-            'name' => 'Antri B ' . $suffix, 'slug' => 'antri-b-' . $suffix,
+            'name' => 'Antri B '.$suffix, 'slug' => 'antri-b-'.$suffix,
             'address' => 'Jl. B', 'is_active' => true,
         ]);
 
         $mk = fn (string $tag, string $role, ?int $clinicId) => User::create([
-            'name' => $tag, 'email' => $tag . $suffix . '@antri.test',
-            'password' => Hash::make('password123'), 'role' => $role, 'clinic_id' => $clinicId,
+            'name' => $tag, 'email' => $tag.$suffix.'@antri.test',
+            'password' => Hash::make('UjiKuat2026'), 'role' => $role, 'clinic_id' => $clinicId,
         ]);
 
         $this->adminA = $mk('qadmin', 'clinic_admin', $this->clinicA->id);
         $this->patient = $mk('qpatient', 'user', null);
 
         $this->doctorA = Doctor::create([
-            'name' => 'Dr Antri ' . $suffix, 'specialization' => 'Umum', 'is_active' => true,
+            'name' => 'Dr Antri '.$suffix, 'specialization' => 'Umum', 'is_active' => true,
             'clinic_id' => $this->clinicA->id, 'start_time' => '08:00:00', 'end_time' => '17:00:00',
             'available_days' => ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
         ]);
@@ -67,9 +71,9 @@ class ClinicQueueTest extends TestCase
         ]);
     }
 
-    private function service(): \App\Services\QueueService
+    private function service(): QueueService
     {
-        return app(\App\Services\QueueService::class);
+        return app(QueueService::class);
     }
 
     private function booking(array $overrides = []): Booking
@@ -200,12 +204,12 @@ class ClinicQueueTest extends TestCase
         $this->service()->checkIn($this->booking());
 
         $otherClinicDoctor = Doctor::create([
-            'name' => 'Dr B ' . Str::random(4), 'specialization' => 'Umum', 'is_active' => true,
+            'name' => 'Dr B '.Str::random(4), 'specialization' => 'Umum', 'is_active' => true,
             'clinic_id' => $this->clinicB->id, 'start_time' => '08:00:00', 'end_time' => '17:00:00',
             'available_days' => ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
         ]);
         $otherService = Service::create([
-            'clinic_id' => $this->clinicB->id, 'name' => 'Layanan B ' . Str::random(4),
+            'clinic_id' => $this->clinicB->id, 'name' => 'Layanan B '.Str::random(4),
             'price' => 100000, 'is_active' => true,
         ]);
 
@@ -240,7 +244,7 @@ class ClinicQueueTest extends TestCase
         $booking = $this->booking();
 
         $this->actingAs($this->adminA)
-            ->post('/admin/queue/' . $booking->id . '/check-in')
+            ->post('/admin/queue/'.$booking->id.'/check-in')
             ->assertRedirect();
 
         $this->assertSame(1, $booking->fresh()->queue_number);
@@ -249,12 +253,12 @@ class ClinicQueueTest extends TestCase
     public function test_admin_cannot_touch_other_clinic_booking(): void
     {
         $doctorB = Doctor::create([
-            'name' => 'Dr B2 ' . Str::random(4), 'specialization' => 'Umum', 'is_active' => true,
+            'name' => 'Dr B2 '.Str::random(4), 'specialization' => 'Umum', 'is_active' => true,
             'clinic_id' => $this->clinicB->id, 'start_time' => '08:00:00', 'end_time' => '17:00:00',
             'available_days' => ['monday'],
         ]);
         $serviceB = Service::create([
-            'clinic_id' => $this->clinicB->id, 'name' => 'Svc B ' . Str::random(4),
+            'clinic_id' => $this->clinicB->id, 'name' => 'Svc B '.Str::random(4),
             'price' => 1000, 'is_active' => true,
         ]);
         $bookingB = Booking::create([
@@ -267,7 +271,7 @@ class ClinicQueueTest extends TestCase
         ]);
 
         $this->actingAs($this->adminA)
-            ->post('/admin/queue/' . $bookingB->id . '/check-in')
+            ->post('/admin/queue/'.$bookingB->id.'/check-in')
             ->assertNotFound();
 
         $this->assertNull($bookingB->fresh()->queue_number);
@@ -282,8 +286,8 @@ class ClinicQueueTest extends TestCase
     {
         $super = User::create([
             'name' => 'Super Queue',
-            'email' => 'super-' . Str::random(6) . '@antri.test',
-            'password' => Hash::make('password123'),
+            'email' => 'super-'.Str::random(6).'@antri.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'super_admin',
             'clinic_id' => null,
         ]);
@@ -347,9 +351,9 @@ class ClinicQueueTest extends TestCase
     public function test_doctor_queue_board_is_scoped_to_own_doctor(): void
     {
         $doctorUser = User::create([
-            'name' => 'dr antri ' . Str::random(4),
-            'email' => 'drantri-' . Str::random(6) . '@antri.test',
-            'password' => Hash::make('password123'),
+            'name' => 'dr antri '.Str::random(4),
+            'email' => 'drantri-'.Str::random(6).'@antri.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinicA->id,
         ]);
@@ -366,9 +370,9 @@ class ClinicQueueTest extends TestCase
     public function test_doctor_can_call_waiting_patient(): void
     {
         $doctorUser = User::create([
-            'name' => 'dr panggil ' . Str::random(4),
-            'email' => 'drpanggil-' . Str::random(6) . '@antri.test',
-            'password' => Hash::make('password123'),
+            'name' => 'dr panggil '.Str::random(4),
+            'email' => 'drpanggil-'.Str::random(6).'@antri.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinicA->id,
         ]);
@@ -377,7 +381,7 @@ class ClinicQueueTest extends TestCase
         $booking = $this->service()->checkIn($this->booking());
 
         $this->actingAs($doctorUser)
-            ->post('/doctor/queue/' . $booking->id . '/call')
+            ->post('/doctor/queue/'.$booking->id.'/call')
             ->assertRedirect();
 
         $this->assertSame('called', $booking->fresh()->queue_status);
@@ -394,7 +398,7 @@ class ClinicQueueTest extends TestCase
         $booking = $this->booking(['booking_date' => $tomorrow]);
 
         $this->actingAs($this->adminA)
-            ->post('/admin/queue/' . $booking->id . '/check-in', ['date' => $tomorrow])
+            ->post('/admin/queue/'.$booking->id.'/check-in', ['date' => $tomorrow])
             ->assertRedirect();
 
         $fresh = $booking->fresh();
@@ -403,13 +407,13 @@ class ClinicQueueTest extends TestCase
 
         // Tetap terlihat di papan tanggal yang dipilih, bukan menghilang.
         $this->actingAs($this->adminA)
-            ->get('/admin/queue?date=' . $tomorrow)
+            ->get('/admin/queue?date='.$tomorrow)
             ->assertOk()
             ->assertSee('AntriPet');
 
         // Dan bisa dipanggil dari papan itu.
         $this->actingAs($this->adminA)
-            ->post('/admin/queue/' . $booking->id . '/status', ['queue_status' => 'called'])
+            ->post('/admin/queue/'.$booking->id.'/status', ['queue_status' => 'called'])
             ->assertRedirect();
 
         $this->assertSame('called', $fresh->fresh()->queue_status);
@@ -418,9 +422,9 @@ class ClinicQueueTest extends TestCase
     public function test_doctor_sees_patient_checked_in_for_a_future_board_date(): void
     {
         $doctorUser = User::create([
-            'name' => 'dr besok ' . Str::random(4),
-            'email' => 'drbesok-' . Str::random(6) . '@antri.test',
-            'password' => Hash::make('password123'),
+            'name' => 'dr besok '.Str::random(4),
+            'email' => 'drbesok-'.Str::random(6).'@antri.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinicA->id,
         ]);
@@ -430,11 +434,11 @@ class ClinicQueueTest extends TestCase
         $booking = $this->booking(['booking_date' => $tomorrow]);
 
         $this->actingAs($this->adminA)
-            ->post('/admin/queue/' . $booking->id . '/check-in', ['date' => $tomorrow])
+            ->post('/admin/queue/'.$booking->id.'/check-in', ['date' => $tomorrow])
             ->assertRedirect();
 
         $this->actingAs($doctorUser)
-            ->get('/doctor/queue?date=' . $tomorrow)
+            ->get('/doctor/queue?date='.$tomorrow)
             ->assertOk()
             ->assertSee('AntriPet')
             ->assertSee('Panggil');
@@ -460,12 +464,12 @@ class ClinicQueueTest extends TestCase
         ])->save();
 
         $this->actingAs($this->adminA)
-            ->get('/admin/queue?date=' . $tomorrow)
+            ->get('/admin/queue?date='.$tomorrow)
             ->assertOk()
             ->assertSee('AntriPet');
 
         $this->actingAs($this->adminA)
-            ->post('/admin/queue/' . $booking->id . '/check-in', ['date' => $tomorrow])
+            ->post('/admin/queue/'.$booking->id.'/check-in', ['date' => $tomorrow])
             ->assertRedirect();
 
         $fresh = $booking->fresh();

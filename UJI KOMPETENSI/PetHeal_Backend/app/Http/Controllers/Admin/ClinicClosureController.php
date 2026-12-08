@@ -11,6 +11,7 @@ use App\Services\ClinicReadinessService;
 use App\Services\FCMService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Libur / tutup sementara satu klinik.
@@ -23,9 +24,7 @@ use Illuminate\Support\Facades\DB;
  */
 class ClinicClosureController extends Controller
 {
-    public function __construct(private readonly FCMService $fcm)
-    {
-    }
+    public function __construct(private readonly FCMService $fcm) {}
 
     public function store(Request $request)
     {
@@ -84,7 +83,7 @@ class ClinicClosureController extends Controller
         $closure = ClinicClosure::where('clinic_id', $clinic->id)->findOrFail($id);
         $closure->delete();
 
-        AuditLog::log('clinic.closure.delete', 'Libur klinik dibatalkan: ' . $closure->start_date . ' s/d ' . $closure->end_date, null);
+        AuditLog::log('clinic.closure.delete', 'Libur klinik dibatalkan: '.$closure->start_date.' s/d '.$closure->end_date, null);
         ClinicReadinessService::forget($clinic->id);
 
         return back()->with('success', 'Libur klinik dibatalkan. Slot kembali sesuai jadwal normal.');
@@ -99,7 +98,7 @@ class ClinicClosureController extends Controller
         $clinic = $this->clinic($request);
         $closure = ClinicClosure::where('clinic_id', $clinic->id)->findOrFail($id);
 
-        $reason = 'Klinik tutup: ' . $closure->reason;
+        $reason = 'Klinik tutup: '.$closure->reason;
 
         $bookings = $this->conflictingBookings($closure)->get();
 
@@ -117,11 +116,11 @@ class ClinicClosureController extends Controller
                 $this->fcm->sendToUser(
                     (int) $booking->user_id,
                     'Kunjungan dibatalkan — klinik tutup',
-                    'Booking #' . $booking->id . ' pada ' . $booking->booking_date . ' dibatalkan karena klinik tutup (' . $closure->reason . '). Silakan pilih jadwal baru di aplikasi.',
+                    'Booking #'.$booking->id.' pada '.$booking->booking_date.' dibatalkan karena klinik tutup ('.$closure->reason.'). Silakan pilih jadwal baru di aplikasi.',
                     ['type' => 'booking', 'booking_id' => (string) $booking->id, 'clinic_id' => (string) $booking->clinic_id]
                 );
             } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('Gagal mengirim notifikasi pembatalan libur', [
+                Log::warning('Gagal mengirim notifikasi pembatalan libur', [
                     'booking_id' => $booking->id,
                     'error' => $e->getMessage(),
                 ]);
@@ -134,7 +133,7 @@ class ClinicClosureController extends Controller
             $closure
         );
 
-        return back()->with('success', $bookings->count() . ' booking dibatalkan dan pemiliknya diberi tahu.');
+        return back()->with('success', $bookings->count().' booking dibatalkan dan pemiliknya diberi tahu.');
     }
 
     private function conflictingBookings(ClinicClosure $closure)

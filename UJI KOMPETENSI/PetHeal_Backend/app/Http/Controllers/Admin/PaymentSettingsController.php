@@ -36,12 +36,12 @@ class PaymentSettingsController extends Controller
         $isSuperAdmin = $user->role === 'super_admin';
         $clinic = $isSuperAdmin ? currentClinic() : $user->clinic;
 
-        if (!$isSuperAdmin && !$clinic) {
+        if (! $isSuperAdmin && ! $clinic) {
             abort(403, 'Akun Anda tidak terikat pada klinik manapun.');
         }
 
         $accounts = ClinicPaymentAccount::with(['currentCredentialVersion', 'credentialVersions'])
-            ->when(!$isSuperAdmin, fn ($query) => $query->where('clinic_id', $clinic->id))
+            ->when(! $isSuperAdmin, fn ($query) => $query->where('clinic_id', $clinic->id))
             ->get()
             ->keyBy('clinic_id');
 
@@ -62,7 +62,7 @@ class PaymentSettingsController extends Controller
 
                 $environmentPanels[] = [
                     'environment' => $environment,
-                    'label' => __('payments.env_' . $environment),
+                    'label' => __('payments.env_'.$environment),
                     'latest' => $latest,
                     'active' => $active,
                     'is_app_environment' => $environment === $this->resolver->environment(),
@@ -165,7 +165,7 @@ class PaymentSettingsController extends Controller
         $isSuperAdmin = $user->role === 'super_admin';
         $clinic = $isSuperAdmin ? null : $user->clinic;
 
-        if (!$isSuperAdmin && (!$clinic || (int) $notification->payment?->clinic_id !== (int) $clinic->id)) {
+        if (! $isSuperAdmin && (! $clinic || (int) $notification->payment?->clinic_id !== (int) $clinic->id)) {
             abort(404);
         }
 
@@ -178,7 +178,7 @@ class PaymentSettingsController extends Controller
         $notification->forceFill([
             'processed' => true,
             'processing_note' => mb_substr(
-                $note !== '' ? 'Ditinjau: ' . $note : 'Ditinjau manual oleh admin',
+                $note !== '' ? 'Ditinjau: '.$note : 'Ditinjau manual oleh admin',
                 0,
                 255
             ),
@@ -195,7 +195,7 @@ class PaymentSettingsController extends Controller
                 $notification->id,
                 $notification->provider_order_id ?: '-',
                 $notification->transaction_status ?: '-',
-                $note !== '' ? ': ' . $note : '.'
+                $note !== '' ? ': '.$note : '.'
             ),
             'ip_address' => $request->ip(),
             'user_agent' => substr((string) $request->userAgent(), 0, 500),
@@ -327,7 +327,7 @@ class PaymentSettingsController extends Controller
         $user = $request->user();
         $clinic = $user->role === 'super_admin' ? currentClinic() : $user->clinic;
 
-        if (!$clinic) {
+        if (! $clinic) {
             abort(403, 'Pilih klinik terlebih dahulu.');
         }
 
@@ -379,7 +379,7 @@ class PaymentSettingsController extends Controller
 
         $password = (string) $password;
 
-        if ($password === '' || !Hash::check($password, (string) $request->user()?->password)) {
+        if ($password === '' || ! Hash::check($password, (string) $request->user()?->password)) {
             throw ValidationException::withMessages([
                 'current_password' => __('payments.production_reauth_failed'),
             ]);

@@ -36,12 +36,12 @@ class RegisterPhoneCaptureTest extends TestCase
     {
         Mail::fake();
 
-        $email = 'nomor.' . Str::lower(Str::random(6)) . '@petheal.test';
+        $email = 'nomor.'.Str::lower(Str::random(6)).'@petheal.test';
 
         $this->postJson('/api/auth/register/request-otp', [
             'name' => 'Pemilik Berdasi',
             'email' => $email,
-            'password' => 'rahasia12345',
+            'password' => 'KuatSekali2026',
             'phone' => '081234567890',
         ])->assertOk()->assertJsonPath('mail_sent', true);
 
@@ -58,12 +58,12 @@ class RegisterPhoneCaptureTest extends TestCase
     {
         Mail::fake();
 
-        $email = 'tanpa.nomor.' . Str::lower(Str::random(6)) . '@petheal.test';
+        $email = 'tanpa.nomor.'.Str::lower(Str::random(6)).'@petheal.test';
 
         $this->postJson('/api/auth/register/request-otp', [
             'name' => 'Pemilik Tanpa Nomor',
             'email' => $email,
-            'password' => 'rahasia12345',
+            'password' => 'KuatSekali2026',
         ])->assertOk();
 
         $this->postJson('/api/auth/register/verify-otp', [
@@ -80,14 +80,14 @@ class RegisterPhoneCaptureTest extends TestCase
         // nomor, yang memanggil PUT /api/auth/profile.
         $user = User::create([
             'name' => 'Akun Google',
-            'email' => 'google.' . Str::lower(Str::random(6)) . '@petheal.test',
-            'password' => bcrypt('rahasia12345'),
+            'email' => 'google.'.Str::lower(Str::random(6)).'@petheal.test',
+            'password' => bcrypt('KuatSekali2026'),
             'role' => 'user',
             'phone' => null,
         ]);
 
         $this->withHeaders([
-            'Authorization' => 'Bearer ' . $user->createToken('phone-capture')->plainTextToken,
+            'Authorization' => 'Bearer '.$user->createToken('phone-capture')->plainTextToken,
             'Accept' => 'application/json',
         ])->putJson('/api/auth/profile', [
             'name' => 'Akun Google',

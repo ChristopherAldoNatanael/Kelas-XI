@@ -65,7 +65,7 @@ class PasswordOtpFlow
             $label
         );
 
-        if (!empty($result['ok'])) {
+        if (! empty($result['ok'])) {
             $this->otp->consume($this->otp->normalize($user->email), $purpose);
         }
 

@@ -1,8 +1,11 @@
 <?php
 
+use App\Models\AppSetting;
 use App\Models\Clinic;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 
-if (!function_exists('currentClinic')) {
+if (! function_exists('currentClinic')) {
     function currentClinic(): ?Clinic
     {
         // Cache per REQUEST (bukan static per proses): currentClinic() dipanggil
@@ -12,9 +15,9 @@ if (!function_exists('currentClinic')) {
         // antar klinik/tenant. Request attribute selalu dibuang di akhir request.
         $user = auth()->user();
         $cacheKey = 'petheal.current_clinic.'
-            . ($user?->id ?? 'guest') . '|'
-            . ($user->role ?? '') . '|'
-            . (string) session('current_clinic_id');
+            .($user?->id ?? 'guest').'|'
+            .($user->role ?? '').'|'
+            .(string) session('current_clinic_id');
 
         $request = request();
 
@@ -35,14 +38,14 @@ if (!function_exists('currentClinic')) {
     }
 }
 
-if (!function_exists('currentClinicId')) {
+if (! function_exists('currentClinicId')) {
     function currentClinicId(): ?int
     {
         return currentClinic()?->id;
     }
 }
 
-if (!function_exists('medicine_expiry_warning_days')) {
+if (! function_exists('medicine_expiry_warning_days')) {
     /**
      * Ambang peringatan kedaluwarsa (hari).
      *
@@ -52,7 +55,7 @@ if (!function_exists('medicine_expiry_warning_days')) {
      */
     function medicine_expiry_warning_days(): int
     {
-        $setting = \App\Models\AppSetting::getValue('medicine_expiry_warning_days');
+        $setting = AppSetting::getValue('medicine_expiry_warning_days');
 
         if ($setting !== null && is_numeric($setting) && (int) $setting > 0) {
             return (int) $setting;
@@ -62,7 +65,7 @@ if (!function_exists('medicine_expiry_warning_days')) {
     }
 }
 
-if (!function_exists('isSuperAdmin')) {
+if (! function_exists('isSuperAdmin')) {
     /**
      * PHASE 1 (D1): centralized role check.
      * Only super_admin may operate without a clinic scope (system overview).
@@ -70,11 +73,12 @@ if (!function_exists('isSuperAdmin')) {
     function isSuperAdmin($user = null): bool
     {
         $user = $user ?: auth()->user();
+
         return $user && $user->role === 'super_admin';
     }
 }
 
-if (!function_exists('tenantClinicId')) {
+if (! function_exists('tenantClinicId')) {
     /**
      * PHASE 1 (D1): resolve the effective clinic id for a given user object.
      * - super_admin: session-based overview target (may be null = all clinics).
@@ -84,7 +88,7 @@ if (!function_exists('tenantClinicId')) {
     {
         $user = $user ?: auth()->user();
 
-        if (!$user) {
+        if (! $user) {
             return null;
         }
 
@@ -95,7 +99,7 @@ if (!function_exists('tenantClinicId')) {
         return isset($user->clinic_id) && $user->clinic_id ? (int) $user->clinic_id : null;
     }
 }
-if (!function_exists('requireTenantClinicId')) {
+if (! function_exists('requireTenantClinicId')) {
     /**
      * PHASE 1 (D1): centralized fail-closed tenant resolution.
      *
@@ -110,7 +114,7 @@ if (!function_exists('requireTenantClinicId')) {
     {
         $user = $user ?: auth()->user();
 
-        if (!$user) {
+        if (! $user) {
             abort(403, 'Akses ditolak. Anda belum terautentikasi.');
         }
 
@@ -120,7 +124,7 @@ if (!function_exists('requireTenantClinicId')) {
 
         $clinicId = tenantClinicId($user);
 
-        if (!$clinicId) {
+        if (! $clinicId) {
             abort(403, 'Akses ditolak. Akun Anda tidak terikat pada klinik manapun.');
         }
 
@@ -128,7 +132,7 @@ if (!function_exists('requireTenantClinicId')) {
     }
 }
 
-if (!function_exists('applyClinicScope')) {
+if (! function_exists('applyClinicScope')) {
     /**
      * PHASE 1 (D1): centralized fail-closed query scope.
      *
@@ -141,7 +145,7 @@ if (!function_exists('applyClinicScope')) {
      * - tenant role with null clinic: whereRaw('1 = 0') (empty result, never all rows).
      * - otherwise: where('clinic_id', $clinicId).
      *
-     * @param \Illuminate\Database\Eloquent\Builder|\Illuminate\Database\Query\Builder $query
+     * @param  Builder|Illuminate\Database\Query\Builder  $query
      */
     function applyClinicScope($query, ?int $clinicId = null, $user = null)
     {
@@ -163,7 +167,7 @@ if (!function_exists('applyClinicScope')) {
     }
 }
 
-if (!function_exists('format_rupiah')) {
+if (! function_exists('format_rupiah')) {
     /**
      * Satu-satunya cara menulis rupiah di tampilan.
      *
@@ -175,11 +179,11 @@ if (!function_exists('format_rupiah')) {
     {
         $amount = number_format((float) $value, 0, ',', '.');
 
-        return $withPrefix ? 'Rp ' . $amount : $amount;
+        return $withPrefix ? 'Rp '.$amount : $amount;
     }
 }
 
-if (!function_exists('format_qty')) {
+if (! function_exists('format_qty')) {
     /**
      * Angka stok/jumlah tanpa nol di belakang koma: 42, 42,5, 0,25.
      * Dipakai pada stok obat, batch, dan mutasi agar tidak tampil "42,00".
@@ -194,14 +198,14 @@ if (!function_exists('format_qty')) {
     }
 }
 
-if (!function_exists('format_tanggal')) {
+if (! function_exists('format_tanggal')) {
     /**
      * Tanggal yang mengikuti bahasa antarmuka (id/en).
      *
      * `->format('d M Y')` selalu menghasilkan nama bulan Inggris, sehingga
      * dashboard berbahasa Indonesia menampilkan "Nov" di tengah teks Indonesia.
      *
-     * @param \DateTimeInterface|string|null $value
+     * @param  DateTimeInterface|string|null  $value
      */
     function format_tanggal(mixed $value, string $preset = 'date', string $fallback = '-'): string
     {
@@ -209,9 +213,9 @@ if (!function_exists('format_tanggal')) {
             return $fallback;
         }
 
-        $date = $value instanceof \DateTimeInterface
-            ? \Carbon\Carbon::instance($value)
-            : \Carbon\Carbon::parse($value);
+        $date = $value instanceof DateTimeInterface
+            ? Carbon::instance($value)
+            : Carbon::parse($value);
 
         $pattern = match ($preset) {
             'datetime' => 'd M Y H:i',
@@ -225,7 +229,7 @@ if (!function_exists('format_tanggal')) {
     }
 }
 
-if (!function_exists('has_active_filters')) {
+if (! function_exists('has_active_filters')) {
     /**
      * Apakah ada filter yang benar-benar terisi pada query string.
      *
@@ -235,7 +239,7 @@ if (!function_exists('has_active_filters')) {
      * memfilter apa pun, dan tombol Reset ikut tampil terus. Helper ini hanya
      * menghitung nilai yang benar-benar berisi.
      *
-     * @param array<int, string> $keys
+     * @param  array<int, string>  $keys
      */
     function has_active_filters(array $keys): bool
     {

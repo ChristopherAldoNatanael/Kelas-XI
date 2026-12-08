@@ -2,27 +2,30 @@
 
 namespace App\Http\Controllers\Doctor;
 
+use App\Http\Controllers\Concerns\ManagesEmergencyRecord;
 use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\Doctor;
 use App\Models\MedicalRecord;
 use App\Models\Medicine;
+use App\Services\AdminNotificationService;
 use App\Services\FCMService;
 use App\Services\MedicalRecordAttachmentService;
+use App\Services\MedicalRecordLifecycleService;
 use App\Services\MedicalRecordRevisionService;
 use App\Services\PrescriptionService;
 use App\Services\QueueService;
-use App\Services\MedicalRecordLifecycleService;
 use App\Services\RecordLinkService;
 use App\Services\VitalMeasurementService;
+use Dompdf\Dompdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
-use App\Http\Controllers\Concerns\ManagesEmergencyRecord;
 use Illuminate\Validation\Rule;
-use Dompdf\Dompdf;
 
 /**
  * Rekam medis yang dibuat dokter untuk booking miliknya sendiri.
@@ -42,8 +45,7 @@ class DoctorMedicalRecordController extends DoctorPortalController
         private readonly RecordLinkService $recordLinks,
         private readonly MedicalRecordLifecycleService $lifecycle,
         private readonly VitalMeasurementService $vitals
-    ) {
-    }
+    ) {}
 
     /**
      * Drop the cached admin aggregates for a clinic — a record written from the
@@ -53,8 +55,8 @@ class DoctorMedicalRecordController extends DoctorPortalController
     private function forgetDashboardCaches(?int $clinicId): void
     {
         $suffix = $clinicId ?: 'all';
-        Cache::forget('payment_stats_c' . $suffix);
-        Cache::forget('dashboard_stats_v4_c' . $suffix . '_all');
+        Cache::forget('payment_stats_c'.$suffix);
+        Cache::forget('dashboard_stats_v4_c'.$suffix.'_all');
     }
 
     public function index(Request $request)
@@ -72,10 +74,10 @@ class DoctorMedicalRecordController extends DoctorPortalController
         $records = MedicalRecord::with(['pet', 'booking.user'])
             ->where('doctor_id', $doctor->id)
             ->where('clinic_id', $doctor->clinic_id)
-            ->when(!empty($validated['from']), fn ($q) => $q->whereDate('created_at', '>=', $validated['from']))
-            ->when(!empty($validated['to']), fn ($q) => $q->whereDate('created_at', '<=', $validated['to']))
+            ->when(! empty($validated['from']), fn ($q) => $q->whereDate('created_at', '>=', $validated['from']))
+            ->when(! empty($validated['to']), fn ($q) => $q->whereDate('created_at', '<=', $validated['to']))
             ->when($search !== '', function ($q) use ($search) {
-                $q->whereHas('pet', fn ($pet) => $pet->where('name', 'like', '%' . $search . '%'));
+                $q->whereHas('pet', fn ($pet) => $pet->where('name', 'like', '%'.$search.'%'));
             })
             ->latest()
             ->paginate(15)
@@ -130,7 +132,7 @@ class DoctorMedicalRecordController extends DoctorPortalController
      * rekam medis); jumlah rekam medis di klinik lain hanya diinformasikan
      * sebagai angka, tanpa membocorkan isinya.
      *
-     * @return array{history: \Illuminate\Support\Collection, historyTotal: int, historyOtherClinicCount: int}
+     * @return array{history: Collection, historyTotal: int, historyOtherClinicCount: int}
      */
     private function petHistoryFor(Doctor $doctor, Booking $booking, ?int $excludeRecordId = null): array
     {
@@ -191,8 +193,8 @@ class DoctorMedicalRecordController extends DoctorPortalController
             'medicine' => 'nullable|string|max:5000',
             'notes' => 'nullable|string|max:5000',
             'attachments' => 'nullable|array|max:10',
-            'attachments.*' => 'file|mimes:' . implode(',', MedicalRecordAttachmentService::ALLOWED_MIMES)
-                . '|max:' . MedicalRecordAttachmentService::MAX_KB,
+            'attachments.*' => 'file|mimes:'.implode(',', MedicalRecordAttachmentService::ALLOWED_MIMES)
+                .'|max:'.MedicalRecordAttachmentService::MAX_KB,
             'vitals' => 'nullable|array',
             'vitals.temperature_c' => 'nullable|numeric|between:20,50',
             'vitals.heart_rate' => 'nullable|integer|between:1,400',
@@ -339,7 +341,7 @@ class DoctorMedicalRecordController extends DoctorPortalController
                 $this->queueService->transition($freshBooking, QueueService::STATUS_DONE);
             }
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Queue completion sync failed', [
+            Log::warning('Queue completion sync failed', [
                 'booking_id' => $booking->id,
                 'message' => $e->getMessage(),
             ]);
@@ -460,8 +462,8 @@ class DoctorMedicalRecordController extends DoctorPortalController
             'vitals.weight_kg' => 'nullable|numeric|between:0.1,500',
             'vitals.notes' => 'nullable|string|max:500',
             'attachments' => 'nullable|array|max:10',
-            'attachments.*' => 'file|mimes:' . implode(',', MedicalRecordAttachmentService::ALLOWED_MIMES)
-                . '|max:' . MedicalRecordAttachmentService::MAX_KB,
+            'attachments.*' => 'file|mimes:'.implode(',', MedicalRecordAttachmentService::ALLOWED_MIMES)
+                .'|max:'.MedicalRecordAttachmentService::MAX_KB,
             'remove_attachments' => 'nullable|array',
             'remove_attachments.*' => 'integer',
             'prescription' => 'nullable|array|max:20',
@@ -602,12 +604,12 @@ class DoctorMedicalRecordController extends DoctorPortalController
             $record
         );
 
-        app(\App\Services\AdminNotificationService::class)->notifyClinicStaff(
+        app(AdminNotificationService::class)->notifyClinicStaff(
             $record->clinic_id,
             'Permintaan pembatalan rekam medis',
-            $doctor->name . ' mengajukan pembatalan rekam medis #' . $record->id
-                . ' untuk ' . ($record->pet?->name ?? 'pasien') . '.',
-            \App\Services\AdminNotificationService::TYPE_SYSTEM,
+            $doctor->name.' mengajukan pembatalan rekam medis #'.$record->id
+                .' untuk '.($record->pet?->name ?? 'pasien').'.',
+            AdminNotificationService::TYPE_SYSTEM,
             ['url' => route('admin.medical-records.show', $record->id)]
         );
 
@@ -641,7 +643,7 @@ class DoctorMedicalRecordController extends DoctorPortalController
             'contentHash' => $record->content_hash ?: $record->computeContentHash(),
         ])->render();
 
-        $dompdf = new Dompdf();
+        $dompdf = new Dompdf;
         $dompdf->loadHtml($html);
         $dompdf->setPaper('A4');
         $dompdf->render();
@@ -650,7 +652,7 @@ class DoctorMedicalRecordController extends DoctorPortalController
 
         return response($dompdf->output(), 200)
             ->header('Content-Type', 'application/pdf')
-            ->header('Content-Disposition', 'attachment; filename="resume-medis-' . $record->id . '.pdf"');
+            ->header('Content-Disposition', 'attachment; filename="resume-medis-'.$record->id.'.pdf"');
     }
 
     /**
@@ -684,7 +686,7 @@ class DoctorMedicalRecordController extends DoctorPortalController
         $input = (array) $request->input('vitals', []);
         $hasValue = collect($input)->contains(fn ($value) => $value !== null && $value !== '');
 
-        if (!$hasValue) {
+        if (! $hasValue) {
             return;
         }
 

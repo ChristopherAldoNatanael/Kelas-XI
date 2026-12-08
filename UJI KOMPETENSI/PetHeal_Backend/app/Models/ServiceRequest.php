@@ -14,14 +14,23 @@ use Illuminate\Database\Eloquent\Model;
 class ServiceRequest extends Model
 {
     public const STATUS_SUBMITTED = 'submitted';
+
     public const STATUS_UNDER_REVIEW = 'under_review';
+
     public const STATUS_WAITING_DOCTOR = 'waiting_doctor_review';
+
     public const STATUS_WAITING_OFFER = 'waiting_offer';
+
     public const STATUS_OFFERED = 'offered';
+
     public const STATUS_ACCEPTED = 'accepted';
+
     public const STATUS_REJECTED = 'rejected';
+
     public const STATUS_CONVERTED = 'converted_to_booking';
+
     public const STATUS_CANCELLED = 'cancelled';
+
     public const STATUS_EXPIRED = 'expired';
 
     public const STATUSES = [
@@ -212,7 +221,7 @@ class ServiceRequest extends Model
     /** Boleh dinilai/diubah karena masih menunggu aksi salah satu pihak. */
     public function isOpen(): bool
     {
-        return !in_array($this->status, [
+        return ! in_array($this->status, [
             self::STATUS_REJECTED,
             self::STATUS_CONVERTED,
             self::STATUS_CANCELLED,

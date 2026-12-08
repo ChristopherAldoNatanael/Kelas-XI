@@ -8,12 +8,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class MedicalRecordAmendment extends Model
 {
     public const TYPE_CLINICAL = 'clinical';
+
     public const TYPE_ADMINISTRATIVE = 'administrative';
 
     public const STATUS_REQUESTED = 'requested';
+
     public const STATUS_APPROVED = 'approved';
+
     public const STATUS_REJECTED = 'rejected';
+
     public const STATUS_APPLIED = 'applied';
+
     public const STATUS_CANCELLED = 'cancelled';
 
     protected $fillable = [

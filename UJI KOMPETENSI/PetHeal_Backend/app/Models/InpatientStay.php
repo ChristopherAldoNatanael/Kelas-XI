@@ -7,9 +7,13 @@ use Illuminate\Database\Eloquent\Model;
 class InpatientStay extends Model
 {
     public const STATUS_ADMITTED = 'admitted';
+
     public const STATUS_IN_TREATMENT = 'in_treatment';
+
     public const STATUS_DISCHARGED = 'discharged';
+
     public const STATUS_TRANSFERRED = 'transferred';
+
     public const STATUS_DIED = 'died';
 
     public const STATUSES = [

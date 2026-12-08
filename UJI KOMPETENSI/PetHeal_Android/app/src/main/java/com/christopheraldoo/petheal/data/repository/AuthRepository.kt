@@ -18,7 +18,15 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 sealed class Result<out T> {
-    data class Success<T>(val data: T) : Result<T>()
+    /**
+     * @param fromCache true bila data berasal dari cache offline (jaringan gagal).
+     * @param cachedAt waktu (epoch millis) snapshot cache disimpan.
+     */
+    data class Success<T>(
+        val data: T,
+        val fromCache: Boolean = false,
+        val cachedAt: Long? = null
+    ) : Result<T>()
 
     /**
      * @param code `code` stabil dari backend (mis. firebase_token_expired)
@@ -45,7 +53,8 @@ class AuthRepository @Inject constructor(
     private val okHttpClient: OkHttpClient,
     private val deviceTokenRepository: DeviceTokenRepository,
     private val notificationRepository: NotificationRepository,
-    private val medicalRecordRepository: MedicalRecordRepository
+    private val medicalRecordRepository: MedicalRecordRepository,
+    private val offlineCache: com.christopheraldoo.petheal.data.local.OfflineCache
 ) {
     init {
         // Pre-load token ke cache NetworkInterceptor saat app start
@@ -673,6 +682,8 @@ class AuthRepository @Inject constructor(
             medicalRecordRepository.clearCaches()
             // Cache HTTP juga milik akun ini — jangan dipakai akun berikutnya.
             clearHttpCache()
+            // Snapshot offline (hewan, booking, rekam medis) juga harus hilang.
+            offlineCache.clear()
             // Clear only the session data; keep auth provider for login UX
             preferencesManager.clearSession()
 
@@ -689,6 +700,7 @@ class AuthRepository @Inject constructor(
             runCatching { notificationRepository.clearLocal() }
             medicalRecordRepository.clearCaches()
             clearHttpCache()
+            offlineCache.clear()
 
             Result.Error("Failed to logout from server: ${e.message ?: "Unknown error"}")
         }

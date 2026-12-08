@@ -16,14 +16,21 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class ClinicalEncounter extends Model
 {
     public const TYPE_BOOKING = 'booking';
+
     public const TYPE_WALK_IN = 'walk_in';
+
     public const TYPE_EMERGENCY = 'emergency';
+
     public const TYPE_FOLLOW_UP = 'follow_up';
+
     public const TYPE_INPATIENT = 'inpatient';
 
     public const STATUS_PLANNED = 'planned';
+
     public const STATUS_IN_PROGRESS = 'in_progress';
+
     public const STATUS_COMPLETED = 'completed';
+
     public const STATUS_CANCELLED = 'cancelled';
 
     public const TYPES = [

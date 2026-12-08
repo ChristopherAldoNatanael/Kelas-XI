@@ -27,8 +27,7 @@ class ServicesImport implements ToCollection, WithHeadingRow
         // by name collision. Null = no tenant context (must be rejected by
         // the caller for tenant roles; super_admin overview has no target).
         private readonly ?int $clinicId = null,
-    ) {
-    }
+    ) {}
 
     public function collection(Collection $rows): void
     {
@@ -63,15 +62,17 @@ class ServicesImport implements ToCollection, WithHeadingRow
             if ($validator->fails()) {
                 $this->summary['failed']++;
                 $this->pushErrorRow($rowNumber, $payload, implode(', ', $validator->errors()->all()));
+
                 continue;
             }
 
             // PHASE 1 (C5, fail-closed): without a tenant target, refuse to
             // touch the shared table instead of creating clinic-less orphans
             // or matching another clinic's rows.
-            if (!$this->clinicId) {
+            if (! $this->clinicId) {
                 $this->summary['failed']++;
                 $this->pushErrorRow($rowNumber, $payload, 'Import membutuhkan konteks klinik. Pilih klinik terlebih dahulu.');
+
                 continue;
             }
 
@@ -81,6 +82,7 @@ class ServicesImport implements ToCollection, WithHeadingRow
 
             if ($existing && $this->duplicateStrategy === 'skip') {
                 $this->summary['skipped']++;
+
                 continue;
             }
 
@@ -99,6 +101,7 @@ class ServicesImport implements ToCollection, WithHeadingRow
                 }
                 $existing->update($updatePayload);
                 $this->summary['updated']++;
+
                 continue;
             }
 

@@ -10,9 +10,7 @@ use Illuminate\Support\Carbon;
 
 class PrivacyRequestService
 {
-    public function __construct(private AuditTrailService $audit)
-    {
-    }
+    public function __construct(private AuditTrailService $audit) {}
 
     public function create(User $subject, array $data, User $actor): PrivacyRequest
     {

@@ -11,19 +11,27 @@ use Illuminate\Database\Eloquent\Model;
 class MedicineStockMovement extends Model
 {
     public const TYPE_IN = 'in';
+
     public const TYPE_OUT = 'out';
+
     public const TYPE_ADJUSTMENT = 'adjustment';
+
     public const TYPE_RETURN = 'return';
+
     /** Pemusnahan obat kedaluwarsa / rusak. Quantity selalu negatif. */
     public const TYPE_DISPOSAL = 'disposal';
+
     /** Retur ke supplier (stok keluar permanen). */
     public const TYPE_RETURN_SUPPLIER = 'return_supplier';
+
     /** Pemisahan stok ke karantina (available → quarantine). */
     public const TYPE_QUARANTINE = 'quarantine';
+
     /** Obat rusak yang langsung dikeluarkan dari stok tersedia. */
     public const TYPE_DAMAGED = 'damaged';
 
     public const STOCK_STATE_AVAILABLE = 'available';
+
     public const STOCK_STATE_QUARANTINE = 'quarantine';
 
     /**

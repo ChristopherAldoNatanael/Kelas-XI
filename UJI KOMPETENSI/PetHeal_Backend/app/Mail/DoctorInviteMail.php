@@ -23,13 +23,12 @@ class DoctorInviteMail extends Mailable
         public string $clinicName,
         public ?string $recipientName = null,
         public int $validMinutes = 60,
-    ) {
-    }
+    ) {}
 
     public function build()
     {
         $name = trim((string) $this->recipientName);
-        $greeting = $name !== '' ? 'Halo ' . $name . ',' : 'Halo,';
+        $greeting = $name !== '' ? 'Halo '.$name.',' : 'Halo,';
 
         $mailable = $this
             ->subject("PetHeal: akses portal dokter — {$this->clinicName}")

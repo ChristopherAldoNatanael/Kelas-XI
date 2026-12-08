@@ -51,6 +51,7 @@ class BackfillCredentialSnapshots extends Command
                     if (! $record) {
                         $failed[] = ['version_id' => $version->id, 'message' => 'record tidak ditemukan'];
                         $bar->advance();
+
                         continue;
                     }
 
@@ -125,7 +126,7 @@ class BackfillCredentialSnapshots extends Command
         $this->info("Snapshot dibuat: {$created}");
 
         if ($failed !== []) {
-            $this->error('Gagal: ' . count($failed));
+            $this->error('Gagal: '.count($failed));
             $this->table(['version_id', 'message'], array_slice($failed, 0, 50));
 
             return self::FAILURE;

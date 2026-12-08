@@ -143,7 +143,7 @@ return new class extends Migration
         });
 
         Schema::dropIfExists('medical_record_exports');
-        
+
         Schema::dropIfExists('clinical_templates');
     }
 };

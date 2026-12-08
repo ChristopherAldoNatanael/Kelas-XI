@@ -116,7 +116,7 @@ class ReceiptService
     {
         $receipt = $this->payload($order);
 
-        $options = new Options();
+        $options = new Options;
         $options->set('isRemoteEnabled', true);
         $options->set('isHtml5ParserEnabled', true);
         $options->set('defaultFont', 'DejaVu Sans');
@@ -134,14 +134,14 @@ class ReceiptService
         // Hanya karakter aman: nomor pesanan dibuat server (A-Z, 0-9, '-').
         $safe = preg_replace('/[^A-Za-z0-9\-]/', '', (string) $order->order_number);
 
-        return 'PetHeal-Receipt-' . ($safe !== '' ? $safe : 'ORDER-' . $order->id) . '.pdf';
+        return 'PetHeal-Receipt-'.($safe !== '' ? $safe : 'ORDER-'.$order->id).'.pdf';
     }
 
     public function receiptNumber(ProductOrder $order): string
     {
         $date = $order->created_at ?? $order->updated_at ?? now();
 
-        return 'PH-' . $date->format('ymd') . '-' . str_pad((string) $order->id, 4, '0', STR_PAD_LEFT);
+        return 'PH-'.$date->format('ymd').'-'.str_pad((string) $order->id, 4, '0', STR_PAD_LEFT);
     }
 
     /**

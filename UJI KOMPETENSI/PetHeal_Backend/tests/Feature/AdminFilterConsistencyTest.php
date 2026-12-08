@@ -34,9 +34,13 @@ class AdminFilterConsistencyTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private Clinic $clinic;
+
     private User $admin;
+
     private Doctor $doctor;
+
     private Service $service;
 
     protected function setUp(): void
@@ -47,22 +51,22 @@ class AdminFilterConsistencyTest extends TestCase
         $this->suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'Filter ' . $this->suffix,
-            'slug' => 'filter-' . $this->suffix,
+            'name' => 'Filter '.$this->suffix,
+            'slug' => 'filter-'.$this->suffix,
             'address' => 'Jl. Filter',
             'is_active' => true,
         ]);
 
         $this->admin = User::create([
-            'name' => 'filteradmin' . $this->suffix,
-            'email' => 'filteradmin' . $this->suffix . '@filter.test',
-            'password' => Hash::make('password123'),
+            'name' => 'filteradmin'.$this->suffix,
+            'email' => 'filteradmin'.$this->suffix.'@filter.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->doctor = Doctor::create([
-            'name' => 'Dr Filter ' . $this->suffix,
+            'name' => 'Dr Filter '.$this->suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -72,7 +76,7 @@ class AdminFilterConsistencyTest extends TestCase
         ]);
 
         $this->service = Service::create([
-            'name' => 'Konsultasi Filter ' . $this->suffix,
+            'name' => 'Konsultasi Filter '.$this->suffix,
             'price' => 100000,
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -82,9 +86,9 @@ class AdminFilterConsistencyTest extends TestCase
     private function makePet(string $name): Pet
     {
         $owner = User::create([
-            'name' => 'Owner ' . $name,
-            'email' => strtolower($name) . '-' . $this->suffix . '@filter.test',
-            'password' => Hash::make('password123'),
+            'name' => 'Owner '.$name,
+            'email' => strtolower($name).'-'.$this->suffix.'@filter.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => $this->clinic->id,
         ]);
@@ -238,7 +242,7 @@ class AdminFilterConsistencyTest extends TestCase
 
         $today = Carbon::today()->format('Y-m-d');
         $filtered = $this->actingAs($this->admin)
-            ->get('/admin?start_date=' . $today . '&end_date=' . $today)
+            ->get('/admin?start_date='.$today.'&end_date='.$today)
             ->assertOk();
 
         $this->assertSame([$recent->id], $filtered->viewData('recentBookings')->pluck('id')->all());
@@ -265,7 +269,7 @@ class AdminFilterConsistencyTest extends TestCase
         ]);
 
         $today = Carbon::today()->format('Y-m-d');
-        $url = '/admin?start_date=' . $today . '&end_date=' . $today;
+        $url = '/admin?start_date='.$today.'&end_date='.$today;
 
         $first = $this->actingAs($this->admin)->get($url)->assertOk();
         $this->assertEquals(0, (float) $first->viewData('totalCollected'));
@@ -298,7 +302,7 @@ class AdminFilterConsistencyTest extends TestCase
                 'pet_id' => $booking->pet_id,
                 'doctor_id' => $this->doctor->id,
                 'clinic_id' => $this->clinic->id,
-                'diagnosis' => 'CSVROW' . $i,
+                'diagnosis' => 'CSVROW'.$i,
                 'treatment' => 'Observasi',
                 'cost' => 50000,
                 'treatment_cost' => 0,
@@ -359,7 +363,7 @@ class AdminFilterConsistencyTest extends TestCase
         $this->assertSame($completed->id, $byStatus->viewData('bookings')->first()->id);
 
         $byDate = $this->actingAs($this->admin)
-            ->get('/admin/bookings?date=' . Carbon::today()->format('Y-m-d'))
+            ->get('/admin/bookings?date='.Carbon::today()->format('Y-m-d'))
             ->assertOk();
         $this->assertSame(1, $byDate->viewData('bookings')->total());
         $this->assertSame($confirmed->id, $byDate->viewData('bookings')->first()->id);
@@ -367,7 +371,7 @@ class AdminFilterConsistencyTest extends TestCase
         // Pencarian harus menemukan hewan, pemilik, dan dokter.
         foreach (['Alpha', 'Owner AlphaPet', 'Dr Filter'] as $term) {
             $found = $this->actingAs($this->admin)
-                ->get('/admin/bookings?search=' . urlencode($term))
+                ->get('/admin/bookings?search='.urlencode($term))
                 ->assertOk();
 
             $this->assertGreaterThan(0, $found->viewData('bookings')->total(), "Kata kunci '{$term}' tidak menemukan apa pun.");

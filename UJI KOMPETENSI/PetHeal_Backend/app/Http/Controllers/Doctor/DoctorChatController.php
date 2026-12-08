@@ -16,9 +16,7 @@ use Illuminate\Http\Request;
  */
 class DoctorChatController extends Controller
 {
-    public function __construct(private readonly ChatService $chat)
-    {
-    }
+    public function __construct(private readonly ChatService $chat) {}
 
     public function index(Request $request)
     {
@@ -111,7 +109,6 @@ class DoctorChatController extends Controller
         return back()->with('success', 'Pesan terkirim.');
     }
 
-
     /**
      * Long-poll untuk portal dokter. Request selesai segera setelah ada pesan
      * baru atau setelah ~0,9 detik, sehingga tab lain dan pengiriman balasan
@@ -122,7 +119,7 @@ class DoctorChatController extends Controller
         $conversation = $this->conversationForDoctor($request, $id);
         $afterId = max(0, $request->integer('after_id', 0));
         $deadline = microtime(true) + 0.9;
-        $versionKey = 'chat:conversation:' . $conversation->id . ':version';
+        $versionKey = 'chat:conversation:'.$conversation->id.':version';
         $fetch = function () use ($conversation, $afterId) {
             return $conversation->messages()
                 ->where('id', '>', $afterId)

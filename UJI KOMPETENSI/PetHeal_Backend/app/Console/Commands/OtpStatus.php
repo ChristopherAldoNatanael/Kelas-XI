@@ -2,7 +2,9 @@
 
 namespace App\Console\Commands;
 
+use Carbon\CarbonInterface;
 use Illuminate\Console\Command;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -39,7 +41,7 @@ class OtpStatus extends Command
         $rows = $query->orderBy('purpose')->get();
 
         $this->line("Email   : {$email}");
-        $this->line('Ditemukan: ' . $rows->count() . ' baris kode');
+        $this->line('Ditemukan: '.$rows->count().' baris kode');
         $this->newLine();
 
         if ($rows->isEmpty()) {
@@ -55,7 +57,7 @@ class OtpStatus extends Command
         $this->table(
             ['Tujuan', 'Status', 'Sisa berlaku', 'Percobaan salah', 'Terbit'],
             $rows->map(function ($row) use ($now) {
-                $expiresAt = \Illuminate\Support\Carbon::parse($row->expires_at);
+                $expiresAt = Carbon::parse($row->expires_at);
 
                 if ($row->consumed_at !== null) {
                     $status = 'sudah dipakai';
@@ -70,22 +72,22 @@ class OtpStatus extends Command
                     : $now->diffForHumans($expiresAt, [
                         'parts' => 2,
                         'short' => true,
-                        'syntax' => \Carbon\CarbonInterface::DIFF_ABSOLUTE,
+                        'syntax' => CarbonInterface::DIFF_ABSOLUTE,
                     ]);
 
                 return [
                     $row->purpose,
                     $status,
                     $remaining,
-                    $row->attempts . '/5',
-                    \Illuminate\Support\Carbon::parse($row->created_at)->translatedFormat('d M Y H:i'),
+                    $row->attempts.'/5',
+                    Carbon::parse($row->created_at)->translatedFormat('d M Y H:i'),
                 ];
             })->all()
         );
 
         $this->newLine();
         $this->line('Kalau status AKTIF tetapi email tidak diterima: masalahnya di pengiriman email,');
-        $this->line('bukan di server. Uji jalur email dengan: php artisan petheal:mail-test ' . $email);
+        $this->line('bukan di server. Uji jalur email dengan: php artisan petheal:mail-test '.$email);
 
         return self::SUCCESS;
     }

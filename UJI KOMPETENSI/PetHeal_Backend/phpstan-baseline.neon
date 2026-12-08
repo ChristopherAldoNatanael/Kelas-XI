@@ -1,0 +1,4585 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: app/Console/Commands/EncryptedBackup.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Console/Commands/EscalateOverdueDiseaseReports.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$finalized_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Console/Commands/ListCredentialReview.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$version_no\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Console/Commands/ListCredentialReview.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\MedicalRecordCredentialSnapshot\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Console/Commands/ListCredentialReview.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Console/Commands/ListOverduePrivacyRequests.php
+
+		-
+			message: '#^Offset ''checked'' on array\{checked\: int, issues\: array\<int, array\<string, mixed\>\>, valid\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Console/Commands/MedicalRecordHealthCheck.php
+
+		-
+			message: '#^Offset ''issues'' on array\{checked\: int, issues\: array\<int, array\<string, mixed\>\>, valid\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Console/Commands/MedicalRecordHealthCheck.php
+
+		-
+			message: '#^Offset ''valid'' on array\{checked\: int, issues\: array\<int, array\<string, mixed\>\>, valid\: bool\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Console/Commands/MedicalRecordHealthCheck.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Clinic\:\:\$bookings_count\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Console/Commands/RemindPaymentSetup.php
+
+		-
+			message: '#^Relation ''bookings'' is not found in App\\Models\\Clinic model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Console/Commands/RemindPaymentSetup.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between array\{password\: string\}\|array\{password\?\: string, disabled_at\: Illuminate\\Support\\Carbon\} and array\{\} will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Console/Commands/SecureCredentials.php
+
+		-
+			message: '#^Ternary operator condition is always true\.$#'
+			identifier: ternary.alwaysTrue
+			count: 1
+			path: app/Console/Commands/SecureCredentials.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Console/Commands/SendReminders.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Console/Commands/SendReminders.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Console/Commands/SendReminders.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Console/Commands/SendReminders.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Console/Commands/SendReminders.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Console/Commands/SendReminders.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Console/Commands/SendReminders.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Console/Commands/SendReminders.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$discount_price\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Exports/PetShopProductsTemplateExport.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Exports/PetShopProductsTemplateExport.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$low_stock_threshold\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Exports/PetShopProductsTemplateExport.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Exports/PetShopProductsTemplateExport.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$price\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Exports/PetShopProductsTemplateExport.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sku\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Exports/PetShopProductsTemplateExport.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$stock_on_hand\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Exports/PetShopProductsTemplateExport.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Exports/PetShopProductsTemplateExport.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,App\\Models\\ClinicProduct\>\:\:flatMap\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Exports/PetShopProductsTemplateExport.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/AdminAuthController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$doctor\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Admin/AdminAuthController.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\ClinicJoinRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Admin/AdminAuthController.php
+
+		-
+			message: '#^Relation ''reviewedBy'' is not found in App\\Models\\ClinicJoinRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/AdminAuthController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 5
+			path: app/Http/Controllers/Admin/AdminAuthController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>primary_color" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Admin/AdminAuthController.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/AdminPasswordResetController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Admin/AdminPasswordResetController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$doctor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/BookingController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 8
+			path: app/Http/Controllers/Admin/BookingController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Admin/BookingController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Booking\>\:\:\$doctor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/BookingController.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\Doctor model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Admin/BookingController.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 8
+			path: app/Http/Controllers/Admin/BookingController.php
+
+		-
+			message: '#^Relation ''medicalRecord'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/BookingController.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 11
+			path: app/Http/Controllers/Admin/BookingController.php
+
+		-
+			message: '#^Relation ''pets'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/BookingController.php
+
+		-
+			message: '#^Relation ''service'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 4
+			path: app/Http/Controllers/Admin/BookingController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 6
+			path: app/Http/Controllers/Admin/BookingController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: app/Http/Controllers/Admin/BookingController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\Clinic\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Admin/ClinicClosureController.php
+
+		-
+			message: '#^Relation ''bookings'' is not found in App\\Models\\Clinic model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ClinicController.php
+
+		-
+			message: '#^Relation ''doctors'' is not found in App\\Models\\Clinic model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ClinicController.php
+
+		-
+			message: '#^Relation ''joinRequests'' is not found in App\\Models\\Clinic model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ClinicController.php
+
+		-
+			message: '#^Relation ''medicalRecords'' is not found in App\\Models\\Clinic model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ClinicController.php
+
+		-
+			message: '#^Relation ''notifications'' is not found in App\\Models\\Clinic model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ClinicController.php
+
+		-
+			message: '#^Relation ''scheduleExceptions'' is not found in App\\Models\\Clinic model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ClinicController.php
+
+		-
+			message: '#^Relation ''services'' is not found in App\\Models\\Clinic model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ClinicController.php
+
+		-
+			message: '#^Relation ''users'' is not found in App\\Models\\Clinic model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ClinicController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, int\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Admin/ClinicReviewController.php
+
+		-
+			message: '#^Relation ''booking'' is not found in App\\Models\\ClinicExperienceReview model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ClinicReviewController.php
+
+		-
+			message: '#^Relation ''replier'' is not found in App\\Models\\ClinicExperienceReview model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ClinicReviewController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\ClinicExperienceReview model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ClinicReviewController.php
+
+		-
+			message: '#^Relation ''admittingDoctor'' is not found in App\\Models\\InpatientStay model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ClinicalWorkspaceController.php
+
+		-
+			message: '#^Relation ''locationLogs'' is not found in App\\Models\\InpatientStay model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ClinicalWorkspaceController.php
+
+		-
+			message: '#^Relation ''record'' is not found in App\\Models\\InpatientStay model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ClinicalWorkspaceController.php
+
+		-
+			message: '#^Relation ''record'' is not found in App\\Models\\MedicalRecordExport model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ClinicalWorkspaceController.php
+
+		-
+			message: '#^Relation ''record'' is not found in App\\Models\\NotifiableDiseaseReport model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ClinicalWorkspaceController.php
+
+		-
+			message: '#^Relation ''record'' is not found in App\\Models\\Referral model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ClinicalWorkspaceController.php
+
+		-
+			message: '#^Relation ''verifiedBy'' is not found in App\\Models\\NotifiableDiseaseReport model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ClinicalWorkspaceController.php
+
+		-
+			message: '#^Offset ''incomeBreakdown'' on array\{todayRevenue\: float, monthlyRevenue\: float, monthlyRevenueGrowth\: float\|null, dailyRevenueGrowth\: float\|null, monthlyBookingData\: array, monthlyRevenueData\: array, dailyRevenueData\: array, unpaidBookings\: int, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Admin/DashboardController.php
+
+		-
+			message: '#^Offset ''incomeExtras'' on array\{todayRevenue\: float, monthlyRevenue\: float, monthlyRevenueGrowth\: float\|null, dailyRevenueGrowth\: float\|null, monthlyBookingData\: array, monthlyRevenueData\: array, dailyRevenueData\: array, unpaidBookings\: int, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Admin/DashboardController.php
+
+		-
+			message: '#^Offset ''incomePetShop'' on array\{todayRevenue\: float, monthlyRevenue\: float, monthlyRevenueGrowth\: float\|null, dailyRevenueGrowth\: float\|null, monthlyBookingData\: array, monthlyRevenueData\: array, dailyRevenueData\: array, unpaidBookings\: int, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Admin/DashboardController.php
+
+		-
+			message: '#^Offset ''incomeTotal'' on array\{todayRevenue\: float, monthlyRevenue\: float, monthlyRevenueGrowth\: float\|null, dailyRevenueGrowth\: float\|null, monthlyBookingData\: array, monthlyRevenueData\: array, dailyRevenueData\: array, unpaidBookings\: int, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Admin/DashboardController.php
+
+		-
+			message: '#^Offset ''refundedTotal'' on array\{todayRevenue\: float, monthlyRevenue\: float, monthlyRevenueGrowth\: float\|null, dailyRevenueGrowth\: float\|null, monthlyBookingData\: array, monthlyRevenueData\: array, dailyRevenueData\: array, unpaidBookings\: int, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Admin/DashboardController.php
+
+		-
+			message: '#^Relation ''bookings'' is not found in App\\Models\\Clinic model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/DashboardController.php
+
+		-
+			message: '#^Relation ''bookings'' is not found in App\\Models\\Doctor model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/DashboardController.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Admin/DashboardController.php
+
+		-
+			message: '#^Relation ''doctors'' is not found in App\\Models\\Clinic model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/DashboardController.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 5
+			path: app/Http/Controllers/Admin/DashboardController.php
+
+		-
+			message: '#^Relation ''services'' is not found in App\\Models\\Clinic model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/DashboardController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\AuditLog model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/DashboardController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 5
+			path: app/Http/Controllers/Admin/DashboardController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Pet model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Admin/DashboardController.php
+
+		-
+			message: '#^Relation ''users'' is not found in App\\Models\\Clinic model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/DashboardController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Admin/DashboardController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Doctor\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Doctor\>\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/DoctorController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Doctor\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Doctor\>\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/DoctorController.php
+
+		-
+			message: '#^Relation ''bookings'' is not found in App\\Models\\Doctor model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Admin/DoctorController.php
+
+		-
+			message: '#^Relation ''reviews'' is not found in App\\Models\\Doctor model\.$#'
+			identifier: larastan.relationExistence
+			count: 5
+			path: app/Http/Controllers/Admin/DoctorController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Doctor model\.$#'
+			identifier: larastan.relationExistence
+			count: 4
+			path: app/Http/Controllers/Admin/DoctorController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Admin/DoctorController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Admin/MedicalRecordController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$booking\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Admin/MedicalRecordController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$encounter\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Admin/MedicalRecordController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/MedicalRecordController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MedicalRecord\>\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Admin/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''attachments'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Admin/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''booking'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 7
+			path: app/Http/Controllers/Admin/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Admin/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Admin/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 6
+			path: app/Http/Controllers/Admin/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''encounter'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Admin/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''medicalRecord'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Admin/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 6
+			path: app/Http/Controllers/Admin/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''prescriptionItems'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Admin/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''revisions'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''treatmentConsents'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Admin/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''vitals'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Admin/MedicalRecordController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>paid_amount" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Admin/MedicalRecordController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Medicine\:\:\$batches\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/MedicineStockController.php
+
+		-
+			message: '#^Relation ''batches'' is not found in App\\Models\\Medicine model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/MedicineStockController.php
+
+		-
+			message: '#^Relation ''medicine'' is not found in App\\Models\\MedicineBatch model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Admin/MedicineStockController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/MonthlyReportController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$bookings\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/MonthlyReportController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$completed\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/MonthlyReportController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Admin/MonthlyReportController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$visits\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/MonthlyReportController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, int\|null given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Http/Controllers/Admin/MonthlyReportController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Booking\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 2
+			path: app/Http/Controllers/Admin/MonthlyReportController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,array\<string, mixed\>\>\:\:max\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Admin/MonthlyReportController.php
+
+		-
+			message: '#^Parameter \#1 \$value of function collect contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Admin/MonthlyReportController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/PaymentController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/PaymentController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$paid_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/PaymentController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$total_collected\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/PaymentController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$total_outstanding\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/PaymentController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$total_transactions\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/PaymentController.php
+
+		-
+			message: '#^Offset ''success'' on array\{success\: bool, message\: string\|null, refund\: App\\Models\\PaymentRefund\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Admin/PaymentController.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/PaymentController.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Admin/PaymentController.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Admin/PaymentController.php
+
+		-
+			message: '#^Relation ''service'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/PaymentController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Admin/PaymentController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>refund_code" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Admin/PaymentController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Admin/PaymentSettingsController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Admin/PaymentSettingsController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\AuditLog model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/PaymentSettingsController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ProductOrder\:\:\$code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/PetShopPickupController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/PetShopProductController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/PetShopProductController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$stock_on_hand\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Admin/PetShopProductController.php
+
+		-
+			message: '#^Parameter \#1 \$product of method App\\Http\\Controllers\\Admin\\PetShopProductController\:\:authorizeProduct\(\) expects App\\Models\\ClinicProduct, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Admin/PetShopProductController.php
+
+		-
+			message: '#^Parameter \#1 \$variant of method App\\Services\\ProductStockService\:\:adjust\(\) expects App\\Models\\ProductVariant, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Admin/PetShopProductController.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 3
+			path: app/Http/Controllers/Admin/PetShopProductController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\PrivacyRequest\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/PrivacyRequestController.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\PrivacyRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Admin/PrivacyRequestController.php
+
+		-
+			message: '#^Relation ''handledBy'' is not found in App\\Models\\PrivacyRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Admin/PrivacyRequestController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\PrivacyRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Admin/PrivacyRequestController.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/QueueController.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/QueueController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\AuditLog model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/QueueController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/QueueController.php
+
+		-
+			message: '#^Relation ''services'' is not found in App\\Models\\ServiceCategory model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ServiceCategoryController.php
+
+		-
+			message: '#^Relation ''serviceCategory'' is not found in App\\Models\\Service model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ServiceController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Doctor\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Doctor\>\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ServiceRequestController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ServiceRequest\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ServiceRequestController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, int\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Admin/ServiceRequestController.php
+
+		-
+			message: '#^Relation ''attachments'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ServiceRequestController.php
+
+		-
+			message: '#^Relation ''booking'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ServiceRequestController.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Admin/ServiceRequestController.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Admin/ServiceRequestController.php
+
+		-
+			message: '#^Relation ''medicalRecord'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ServiceRequestController.php
+
+		-
+			message: '#^Relation ''offerDoctor'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ServiceRequestController.php
+
+		-
+			message: '#^Relation ''offerService'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/ServiceRequestController.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Admin/ServiceRequestController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Admin/ServiceRequestController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between mixed and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Http/Controllers/Admin/ServiceRequestController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\StaffInvitation\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/StaffController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\Clinic\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Admin/StaffController.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\StaffInvitation model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/StaffController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Doctor model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/StaffController.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between Carbon\\Carbon and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Http/Controllers/Admin/StaffController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Admin/StaffController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/UserController.php
+
+		-
+			message: '#^Relation ''bookings'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/UserController.php
+
+		-
+			message: '#^Relation ''pets'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Admin/UserController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/WalkInController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$pets\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/WalkInController.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/WalkInController.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/WalkInController.php
+
+		-
+			message: '#^Relation ''pets'' is not found in App\\Models\\User model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Admin/WalkInController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Admin/WalkInController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/Http/Controllers/Api/AuthController.php
+
+		-
+			message: '#^Using nullsafe property access on non\-nullable type Laravel\\Sanctum\\PersonalAccessToken\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/AuthController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$medicalRecord\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/BookingController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/BookingController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$queue_label\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/BookingController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$queue_position\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/BookingController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$refunds\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/BookingController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Booking\>\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/BookingController.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 6
+			path: app/Http/Controllers/Api/BookingController.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 6
+			path: app/Http/Controllers/Api/BookingController.php
+
+		-
+			message: '#^Relation ''medicalRecord'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/BookingController.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 6
+			path: app/Http/Controllers/Api/BookingController.php
+
+		-
+			message: '#^Relation ''refunds'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 4
+			path: app/Http/Controllers/Api/BookingController.php
+
+		-
+			message: '#^Relation ''service'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 6
+			path: app/Http/Controllers/Api/BookingController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ChatConversation\:\:\$lastMessage\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ChatController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/Http/Controllers/Api/ChatController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Api/ChatController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ChatController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$specialization\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ChatController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$species\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ChatController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\Booking\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Booking\>\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/ChatController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\Doctor\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Doctor\>\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/ChatController.php
+
+		-
+			message: '#^Parameter \#1 \$boolean of function abort_unless expects bool, App\\Models\\Pet\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Pet\>\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/ChatController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\<string, mixed\>, Closure\(App\\Models\\ChatMessage\)\: array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Http/Controllers/Api/ChatController.php
+
+		-
+			message: '#^Relation ''lastMessage'' is not found in App\\Models\\ChatConversation model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/ChatController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Http/Controllers/Api/ChatController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ClinicExperienceReview\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ClinicReviewController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\ClinicExperienceReview model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/ClinicReviewController.php
+
+		-
+			message: '#^Relation ''bookings'' is not found in App\\Models\\Pet model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/DashboardController.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/DashboardController.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/DashboardController.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Api/DashboardController.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 7
+			path: app/Http/Controllers/Api/DashboardController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Doctor\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/DoctorController.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\Doctor model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Api/DoctorController.php
+
+		-
+			message: '#^Relation ''reviews'' is not found in App\\Models\\Doctor model\.$#'
+			identifier: larastan.relationExistence
+			count: 4
+			path: app/Http/Controllers/Api/DoctorController.php
+
+		-
+			message: '#^Relation ''scheduleExceptions'' is not found in App\\Models\\Doctor model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/DoctorController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\DoctorReview model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/DoctorController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>role" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: app/Http/Controllers/Api/DoctorController.php
+
+		-
+			message: '#^Argument of an invalid type Illuminate\\Routing\\RouteCollectionInterface supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: app/Http/Controllers/Api/HealthController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$attachments\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$booking\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$doctor\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$prescriptionItems\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$vitalMeasurements\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$vitals\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$client_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''attachments'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 5
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''booking'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 8
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 6
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 7
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''prescriptionItems'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 5
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''vitalMeasurements'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 5
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Relation ''vitals'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 5
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>bcs" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>crt_seconds" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>heart_rate" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>hydration" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>mucosa" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>pain_score" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>respiratory_rate" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>temperature_c" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>weight_kg" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/MedicalRecordController.php
+
+		-
+			message: '#^Offset ''duplicate'' on array\{updated\: bool, duplicate\: bool, booking\: App\\Models\\Booking\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/MidtransWebhookController.php
+
+		-
+			message: '#^Offset ''duplicate'' on array\{updated\: bool, duplicate\: bool, medical_record\: App\\Models\\MedicalRecord\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/MidtransWebhookController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>timestamp" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/NotificationController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\LabResult\:\:\$order\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/OwnerLabResultController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\LabResult\:\:\$record\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/OwnerLabResultController.php
+
+		-
+			message: '#^Relation ''order'' is not found in App\\Models\\LabResult model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/OwnerLabResultController.php
+
+		-
+			message: '#^Relation ''record'' is not found in App\\Models\\LabResult model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/OwnerLabResultController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$amendments\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/OwnerMedicalRecordPortalController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$booking\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/OwnerMedicalRecordPortalController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$currentVersion\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/OwnerMedicalRecordPortalController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/OwnerMedicalRecordPortalController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$prescriptionItems\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/OwnerMedicalRecordPortalController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$vitals\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/OwnerMedicalRecordPortalController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecordExport\:\:\$record\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/OwnerMedicalRecordPortalController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$version_no\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/OwnerMedicalRecordPortalController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\MedicalRecordAmendment\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Api/OwnerMedicalRecordPortalController.php
+
+		-
+			message: '#^Relation ''record'' is not found in App\\Models\\MedicalRecordExport model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/OwnerMedicalRecordPortalController.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/OwnerMedicalRecordPortalController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PaymentController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$client_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PaymentController.php
+
+		-
+			message: '#^Dead catch \- Exception is already caught above\.$#'
+			identifier: catch.alreadyCaught
+			count: 1
+			path: app/Http/Controllers/Api/PaymentController.php
+
+		-
+			message: '#^Offset ''duplicate'' on array\{updated\: bool, duplicate\: bool, booking\: App\\Models\\Booking\}\|array\{updated\: bool, duplicate\: bool, medical_record\: App\\Models\\MedicalRecord\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/PaymentController.php
+
+		-
+			message: '#^Relation ''booking'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/PaymentController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Api/PaymentController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetCaregiverController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$doctor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetCaregiverController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$prescriptionItems\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetCaregiverController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Pet\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetCaregiverController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\PetCaregiver\:\:\$inviter\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/PetCaregiverController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\PetCaregiver\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 11
+			path: app/Http/Controllers/Api/PetCaregiverController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\PetCaregiver\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 8
+			path: app/Http/Controllers/Api/PetCaregiverController.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/PetCaregiverController.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/PetCaregiverController.php
+
+		-
+			message: '#^Relation ''inviter'' is not found in App\\Models\\PetCaregiver model\.$#'
+			identifier: larastan.relationExistence
+			count: 12
+			path: app/Http/Controllers/Api/PetCaregiverController.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\PetCaregiver model\.$#'
+			identifier: larastan.relationExistence
+			count: 12
+			path: app/Http/Controllers/Api/PetCaregiverController.php
+
+		-
+			message: '#^Relation ''prescriptionItems'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/PetCaregiverController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Pet model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/PetCaregiverController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\PetCaregiver model\.$#'
+			identifier: larastan.relationExistence
+			count: 11
+			path: app/Http/Controllers/Api/PetCaregiverController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Pet\:\:\$medicalRecords\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Pet\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Pet\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Pet\>\:\:\$medicalRecords\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Pet\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Pet\>\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetController.php
+
+		-
+			message: '#^Relation ''bookings'' is not found in App\\Models\\Pet model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/PetController.php
+
+		-
+			message: '#^Relation ''medicalRecords'' is not found in App\\Models\\Pet model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/PetController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Pet model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/PetController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopClinicController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pickup_enabled\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopClinicController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Clinic\:\:\$products_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$address\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/PetShopController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$logo_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/PetShopController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$phone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$primary_color\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/PetShopController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:active\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Http/Controllers/Api/PetShopController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\Clinic\>\:\:purchasable\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:active\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:active\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, sku\: string, name\: string, price\: int\<0, max\>, discount_price\: int\<0, max\>\|null, effective_price\: int, available_stock\: int, is_available\: bool\}, Closure\(App\\Models\\ProductVariant\)\: array\{id\: int\<0, max\>, sku\: string, name\: string, price\: int\<0, max\>, discount_price\: int\<0, max\>\|null, effective_price\: int, available_stock\: int, is_available\: bool\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/PetShopController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: int, Closure\(App\\Models\\ProductVariant\)\: int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/PetShopController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:filter\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|null, Closure\(App\\Models\\ProductVariant\)\: bool given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Http/Controllers/Api/PetShopController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:sum\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model\)\: int\)\|string\|null, Closure\(App\\Models\\ProductVariant\)\: int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/PetShopController.php
+
+		-
+			message: '#^Parameter \#1 \$clinic of method App\\Http\\Controllers\\Api\\PetShopController\:\:onlinePaymentAvailable\(\) expects App\\Models\\Clinic, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/PetShopController.php
+
+		-
+			message: '#^Parameter \#1 \$key of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:contains\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|Illuminate\\Database\\Eloquent\\Model\|int\|string, Closure\(App\\Models\\ProductVariant\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/PetShopController.php
+
+		-
+			message: '#^Relation ''products'' is not found in App\\Models\\Clinic model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Api/PetShopController.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: app/Http/Controllers/Api/PetShopController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$address\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$amount_received\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$change_amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$clinic_product_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$discount_price\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$from_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$gross_amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$image_path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$logo_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$note\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$paid_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$payment_code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$payment_method\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$phone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$product_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$product_variant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$provider\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$provider_order_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$provider_transaction_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$quantity\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$refunds\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sku\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$slug\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$subtotal\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$to_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$unit_price\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$variant_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isOffline\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Offset ''success'' on array\{success\: bool, data\?\: array, message\?\: string, status\?\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 2
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Parameter \#1 \$payment of method App\\Services\\PaymentAccountResolver\:\:resolveLocked\(\) expects App\\Models\\Payment, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Parameter \#1 \$payment of method App\\Services\\PaymentService\:\:applyProviderNotification\(\) expects App\\Models\\Payment, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Parameter \#2 \$payment of method App\\Http\\Controllers\\Api\\PetShopOrderController\:\:paymentStatusPayload\(\) expects App\\Models\\Payment\|null, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Parameter \#2 \$payment of method App\\Http\\Controllers\\Api\\PetShopOrderController\:\:paymentStatusPayload\(\) expects App\\Models\\Payment\|null, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Api/PetShopOrderController.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Http/Controllers/Api/PrivacyRequestController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Service\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Api/PublicClinicController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Service\:\:\$serviceCategory\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Api/PublicClinicController.php
+
+		-
+			message: '#^Offset ''price'' on array\{service_id\: int, service_name\: string, price\: float, price_available\: bool, price_formatted\: string, clinic\: array\{id\: mixed, name\: mixed, slug\: mixed, logo_url\: mixed, address\: mixed, rating\: float\|null, is_open_now\: mixed\}\|null, distance_km\: mixed\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Http/Controllers/Api/PublicClinicController.php
+
+		-
+			message: '#^Offset ''price'' on array\{service_id\: int, service_name\: string, service_category\: array\{id\: mixed, name\: mixed, slug\: mixed, icon\: mixed\}\|null, price\: float, price_available\: bool, price_formatted\: string, price_status\: string, duration_minutes\: int\|null, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Http/Controllers/Api/PublicClinicController.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\Service model\.$#'
+			identifier: larastan.relationExistence
+			count: 6
+			path: app/Http/Controllers/Api/PublicClinicController.php
+
+		-
+			message: '#^Relation ''doctors'' is not found in App\\Models\\Clinic model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/PublicClinicController.php
+
+		-
+			message: '#^Relation ''serviceCategory'' is not found in App\\Models\\Clinic model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/PublicClinicController.php
+
+		-
+			message: '#^Relation ''serviceCategory'' is not found in App\\Models\\Service model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Api/PublicClinicController.php
+
+		-
+			message: '#^Relation ''services'' is not found in App\\Models\\Clinic model\.$#'
+			identifier: larastan.relationExistence
+			count: 4
+			path: app/Http/Controllers/Api/PublicClinicController.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between float and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 9
+			path: app/Http/Controllers/Api/PublicClinicController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ServiceRequest\:\:\$attachments\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ServiceRequestController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ServiceRequest\:\:\$booking\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ServiceRequestController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ServiceRequest\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ServiceRequestController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ServiceRequest\:\:\$doctor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ServiceRequestController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ServiceRequest\:\:\$offerDoctor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ServiceRequestController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ServiceRequest\:\:\$offerService\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/ServiceRequestController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ServiceRequest\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/ServiceRequestController.php
+
+		-
+			message: '#^Relation ''attachments'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/ServiceRequestController.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/ServiceRequestController.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/ServiceRequestController.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/ServiceRequestController.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/ServiceRequestController.php
+
+		-
+			message: '#^Relation ''offerDoctor'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/ServiceRequestController.php
+
+		-
+			message: '#^Relation ''offerService'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/ServiceRequestController.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/ServiceRequestController.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/ServiceRequestController.php
+
+		-
+			message: '#^Relation ''service'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/ServiceRequestController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Pet\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/VaccinationController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Pet model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Api/VaccinationController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$doctor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/ChatSseController.php
+
+		-
+			message: '#^Anonymous function has an unused use \$role\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Http/Controllers/ChatSseController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Doctor\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Doctor/DoctorAuthController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Doctor/DoctorAuthController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$doctor\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/Http/Controllers/Doctor/DoctorAuthController.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\Doctor model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorAuthController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>email" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorAuthController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorAuthController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Http/Controllers/Doctor/DoctorBookingController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Booking\>\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorBookingController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Booking\>\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorBookingController.php
+
+		-
+			message: '#^Relation ''medicalRecord'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Doctor/DoctorBookingController.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 6
+			path: app/Http/Controllers/Doctor/DoctorBookingController.php
+
+		-
+			message: '#^Relation ''service'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Doctor/DoctorBookingController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 4
+			path: app/Http/Controllers/Doctor/DoctorBookingController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ChatConversation\:\:\$read_state_for_doctor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorChatController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$doctor\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Doctor/DoctorChatController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorChatController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\<string, mixed\>, Closure\(App\\Models\\ChatMessage\)\: array\<string, mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorChatController.php
+
+		-
+			message: '#^Relation ''lastMessage'' is not found in App\\Models\\ChatConversation model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorChatController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorChatController.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Doctor/DoctorDashboardController.php
+
+		-
+			message: '#^Relation ''service'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Doctor/DoctorDashboardController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Doctor/DoctorDashboardController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Booking\>\:\:\$medicalRecord\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Booking\>\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$booking\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$encounter\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MedicalRecord\>\:\:\$booking\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\MedicalRecord\>\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Property App\\Http\\Controllers\\Doctor\\DoctorMedicalRecordController\:\:\$fcmService is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Relation ''attachments'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 4
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Relation ''booking'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 7
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 5
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Relation ''encounter'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Relation ''medicalRecord'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 6
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Relation ''prescriptionItems'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 4
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Relation ''revisions'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Relation ''treatmentConsents'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Relation ''vitals'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 4
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>paid_amount" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorMedicalRecordController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$doctor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorPortalController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Doctor\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/Http/Controllers/Doctor/DoctorProfileController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorProfileController.php
+
+		-
+			message: '#^Parameter \#3 \$userId of method App\\Services\\QueueService\:\:checkIn\(\) expects string\|null, int\<0, max\>\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorQueueController.php
+
+		-
+			message: '#^Relation ''medicalRecord'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorQueueController.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Doctor/DoctorQueueController.php
+
+		-
+			message: '#^Relation ''service'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorQueueController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Doctor/DoctorQueueController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Doctor\\DoctorScheduleController\:\:conflictCounts\(\) should return Illuminate\\Support\\Collection\<string, int\> but returns Illuminate\\Support\\Collection\<string, int\<0, max\>\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorScheduleController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ServiceRequest\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\ServiceRequest\>\:\:\$attachments\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorServiceRequestController.php
+
+		-
+			message: '#^Relation ''attachments'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Doctor/DoctorServiceRequestController.php
+
+		-
+			message: '#^Relation ''booking'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorServiceRequestController.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Doctor/DoctorServiceRequestController.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorServiceRequestController.php
+
+		-
+			message: '#^Relation ''medicalRecord'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorServiceRequestController.php
+
+		-
+			message: '#^Relation ''offerDoctor'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorServiceRequestController.php
+
+		-
+			message: '#^Relation ''offerService'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/Doctor/DoctorServiceRequestController.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Doctor/DoctorServiceRequestController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Http/Controllers/Doctor/DoctorServiceRequestController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\PatientActivationToken\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Http/Controllers/PatientActivationController.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\PatientActivationToken model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/PatientActivationController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\PatientActivationToken model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/PatientActivationController.php
+
+		-
+			message: '#^Relation ''doctors'' is not found in App\\Models\\Clinic model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/PublicClinicController.php
+
+		-
+			message: '#^Relation ''services'' is not found in App\\Models\\Clinic model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/PublicClinicController.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\ClinicExperienceReview model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Http/Controllers/PublicClinicController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Middleware/AdminAuth.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$doctor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Middleware/AdminAuth.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Middleware/ApiAuthenticate.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Middleware/DoctorAuth.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$doctor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Middleware/DoctorAuth.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Imports/PetShopProductsImport.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Imports/PetShopProductsImport.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\AuditLog model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Models/AuditLog.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$refunds\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Booking.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Models/ClinicJoinRequest.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>primary_color" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Models/ClinicJoinRequest.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isUsableFor\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/ClinicPaymentAccount.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:active\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Models/ClinicProduct.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:sum\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model\)\: int\)\|string\|null, Closure\(App\\Models\\ProductVariant\)\: int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Models/ClinicProduct.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$attachments\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/MedicalRecord.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$inpatientStay\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/MedicalRecord.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$labResults\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/MedicalRecord.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$notifiableDiseaseReports\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/MedicalRecord.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$prescriptionItems\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Models/MedicalRecord.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$referrals\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/MedicalRecord.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$treatmentConsents\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/MedicalRecord.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$vitalMeasurements\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/MedicalRecord.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$vitals\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/MedicalRecord.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$welfareAssessments\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/MedicalRecord.php
+
+		-
+			message: '#^Relation ''attachments'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Models/MedicalRecord.php
+
+		-
+			message: '#^Relation ''inpatientStay'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Models/MedicalRecord.php
+
+		-
+			message: '#^Relation ''labResults'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Models/MedicalRecord.php
+
+		-
+			message: '#^Relation ''notifiableDiseaseReports'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Models/MedicalRecord.php
+
+		-
+			message: '#^Relation ''prescriptionItems'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Models/MedicalRecord.php
+
+		-
+			message: '#^Relation ''referrals'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Models/MedicalRecord.php
+
+		-
+			message: '#^Relation ''treatmentConsents'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Models/MedicalRecord.php
+
+		-
+			message: '#^Relation ''vitalMeasurements'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Models/MedicalRecord.php
+
+		-
+			message: '#^Relation ''vitals'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Models/MedicalRecord.php
+
+		-
+			message: '#^Relation ''welfareAssessments'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Models/MedicalRecord.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Medicine\:\:\$batches\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Medicine.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:withAvailableStock\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Models/Medicine.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between Carbon\\Carbon and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: app/Models/NotifiableDiseaseReport.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between Carbon\\Carbon and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Models/NotifiableDiseaseReport.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between Carbon\\Carbon and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Models/PatientActivationToken.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between Carbon\\Carbon and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Models/PrivacyRequest.php
+
+		-
+			message: '#^Method App\\Models\\ProductOrder\:\:latestPayment\(\) should return App\\Models\\Payment\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Models/ProductOrder.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between Carbon\\Carbon and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: app/Models/StaffInvitation.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Carbon\\Carbon\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Models/VitalMeasurement.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Policies/MedicalRecordPolicy.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Pet\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Policies/PetPolicy.php
+
+		-
+			message: '#^Call to static method error\(\) on an unknown class App\\Providers\\Log\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Parameter \#1 \$conversation of method App\\Services\\AdminNotificationService\:\:chatMessageForDoctor\(\) expects App\\Models\\ChatConversation, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Providers/AppServiceProvider.php
+
+		-
+			message: '#^Left side of && is always true\.$#'
+			identifier: booleanAnd.leftAlwaysTrue
+			count: 1
+			path: app/Rules/StrongPassword.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$doctor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AdminNotificationService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ServiceRequest\:\:\$doctor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AdminNotificationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/AdminNotificationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/AdminNotificationService.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Services/AdminNotificationService.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/AdminNotificationService.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Services/AdminNotificationService.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/AdminNotificationService.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Services/AdminNotificationService.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/AdminNotificationService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 9
+			path: app/Services/AdminNotificationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/ChatService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ChatService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/ChatService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/ChatService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Clinic\:\:\$products\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ClinicDiscoveryService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ClinicDiscoveryService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:published\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/ClinicDiscoveryService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:availableStock\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Services/ClinicDiscoveryService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:active\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/ClinicDiscoveryService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\Relation\<\*, \*, \*\>\:\:active\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Services/ClinicDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\ClinicDiscoveryService\:\:clinicsSellingProduct\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, non\-empty\-array\<string, mixed\>\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/ClinicDiscoveryService.php
+
+		-
+			message: '#^Method App\\Services\\ClinicDiscoveryService\:\:nearby\(\) should return Illuminate\\Support\\Collection\<int, array\<string, mixed\>\> but returns Illuminate\\Support\\Collection\<int, non\-empty\-array\<string, mixed\>\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/ClinicDiscoveryService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{id\: int\<0, max\>, sku\: string, name\: string, price\: int\<0, max\>, discount_price\: int\<0, max\>\|null, effective_price\: int, available_stock\: int, is_available\: bool\}, Closure\(App\\Models\\ProductVariant\)\: array\{id\: int\<0, max\>, sku\: string, name\: string, price\: int\<0, max\>, discount_price\: int\<0, max\>\|null, effective_price\: int, available_stock\: int, is_available\: bool\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/ClinicDiscoveryService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:first\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|null, Closure\(App\\Models\\ProductVariant\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/ClinicDiscoveryService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:max\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model\)\: mixed\)\|string\|null, Closure\(App\\Models\\ProductVariant\)\: int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/ClinicDiscoveryService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:min\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model\)\: mixed\)\|string\|null, Closure\(App\\Models\\ProductVariant\)\: int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/ClinicDiscoveryService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:sum\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model\)\: int\)\|string\|null, Closure\(App\\Models\\ProductVariant\)\: int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/ClinicDiscoveryService.php
+
+		-
+			message: '#^Parameter \#1 \$clinic of method App\\Services\\ClinicDiscoveryService\:\:clinicPayload\(\) expects App\\Models\\Clinic, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/ClinicDiscoveryService.php
+
+		-
+			message: '#^Parameter \#3 \$clinic of method App\\Services\\ClinicDiscoveryService\:\:distanceKm\(\) expects App\\Models\\Clinic, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/ClinicDiscoveryService.php
+
+		-
+			message: '#^Relation ''products'' is not found in App\\Models\\Clinic model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Services/ClinicDiscoveryService.php
+
+		-
+			message: '#^Offset \(''danger''\|''info''\|''warning''\) on array\{danger\: 0, warning\: 1, info\: 2\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/ClinicReadinessService.php
+
+		-
+			message: '#^Parameter \#1 \$encounter of method App\\Services\\ClinicalNoteService\:\:payload\(\) expects App\\Models\\ClinicalEncounter, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/ClinicalNoteService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/ConsentService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\TreatmentConsent\:\:\$record\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ConsentService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>version" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/ConsentService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$batch_id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/DispensationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$batch_number\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/DispensationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$expiry_date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/DispensationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Services/DispensationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$medical_record_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/DispensationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$medicine_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/DispensationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$medicine_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/DispensationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$prescription_item_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/DispensationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$quantity\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/DispensationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$registration_status_snapshot\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/DispensationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$stock_movement_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/DispensationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$unit\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/DispensationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$unit_price\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/DispensationService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:each\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: mixed, Closure\(App\\Models\\PrescriptionItem\)\: void given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/DispensationService.php
+
+		-
+			message: '#^Parameter \#1 \$item of method App\\Services\\DispensationService\:\:remainingQuantity\(\) expects App\\Models\\PrescriptionItem, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/DispensationService.php
+
+		-
+			message: '#^Parameter \#1 \$key of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:every\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|Illuminate\\Database\\Eloquent\\Model\|string, Closure\(App\\Models\\PrescriptionItem\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/DispensationService.php
+
+		-
+			message: '#^Parameter \#1 \$prescription of method App\\Services\\DispensationService\:\:refreshPrescriptionStatus\(\) expects App\\Models\\Prescription, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/DispensationService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Doctor\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/DoctorScheduleService.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/DoctorScheduleService.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/DoctorScheduleService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between float and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Services/DoseCheckService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>species" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/DoseCheckService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/FCMService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ProductOrder\:\:\$code\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/FCMService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ServiceRequest\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/FCMService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/FCMService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 9
+			path: app/Services/FCMService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\LabResult\:\:\$orderItem\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/LabOrderService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/LabOrderService.php
+
+		-
+			message: '#^Parameter \#1 \$key of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:contains\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|Illuminate\\Database\\Eloquent\\Model\|int\|string, Closure\(App\\Models\\LabOrderItem\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/LabOrderService.php
+
+		-
+			message: '#^Parameter \#1 \$key of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:every\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|Illuminate\\Database\\Eloquent\\Model\|string, Closure\(App\\Models\\LabOrderItem\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/LabOrderService.php
+
+		-
+			message: '#^Parameter \#1 \$order of method App\\Services\\LabOrderService\:\:refreshOrderStatus\(\) expects App\\Models\\LabOrder, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/LabOrderService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between int and '''' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Services/LabReferenceService.php
+
+		-
+			message: '#^Offset 0 on non\-empty\-list\<string\> on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/LoginSecurityService.php
+
+		-
+			message: '#^Instanceof between Illuminate\\Http\\UploadedFile and Illuminate\\Http\\UploadedFile will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Services/MedicalRecordAttachmentService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecordExport\:\:\$record\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/MedicalRecordExportService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecordExport\:\:\$version\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicalRecordExportService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicalRecordLifecycleService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/MedicalRecordLifecycleService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$inpatientStay\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicalRecordRevisionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$labResults\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicalRecordRevisionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$notifiableDiseaseReports\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicalRecordRevisionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$prescriptionItems\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicalRecordRevisionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$referrals\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicalRecordRevisionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$treatmentConsents\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicalRecordRevisionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$vitalMeasurements\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicalRecordRevisionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$vitals\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicalRecordRevisionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$welfareAssessments\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicalRecordRevisionService.php
+
+		-
+			message: '#^Call to function method_exists\(\) with Carbon\\Carbon and ''__toString'' will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Services/MedicalRecordRevisionService.php
+
+		-
+			message: '#^Relation ''inpatientStay'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/MedicalRecordRevisionService.php
+
+		-
+			message: '#^Relation ''labResults'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/MedicalRecordRevisionService.php
+
+		-
+			message: '#^Relation ''notifiableDiseaseReports'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/MedicalRecordRevisionService.php
+
+		-
+			message: '#^Relation ''prescriptionItems'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/MedicalRecordRevisionService.php
+
+		-
+			message: '#^Relation ''referrals'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/MedicalRecordRevisionService.php
+
+		-
+			message: '#^Relation ''treatmentConsents'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/MedicalRecordRevisionService.php
+
+		-
+			message: '#^Relation ''vitalMeasurements'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/MedicalRecordRevisionService.php
+
+		-
+			message: '#^Relation ''vitals'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/MedicalRecordRevisionService.php
+
+		-
+			message: '#^Relation ''welfareAssessments'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/MedicalRecordRevisionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$attachments\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicalRecordVersionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$inpatientStay\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicalRecordVersionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$labResults\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicalRecordVersionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$notifiableDiseaseReports\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicalRecordVersionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$prescriptionItems\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicalRecordVersionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$referrals\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicalRecordVersionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$treatmentConsents\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicalRecordVersionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$vitalMeasurements\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicalRecordVersionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$vitals\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicalRecordVersionService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$welfareAssessments\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicalRecordVersionService.php
+
+		-
+			message: '#^Relation ''attachments'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/MedicalRecordVersionService.php
+
+		-
+			message: '#^Relation ''encounter'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/MedicalRecordVersionService.php
+
+		-
+			message: '#^Relation ''inpatientStay'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/MedicalRecordVersionService.php
+
+		-
+			message: '#^Relation ''labResults'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/MedicalRecordVersionService.php
+
+		-
+			message: '#^Relation ''notifiableDiseaseReports'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/MedicalRecordVersionService.php
+
+		-
+			message: '#^Relation ''prescriptionItems'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/MedicalRecordVersionService.php
+
+		-
+			message: '#^Relation ''referrals'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/MedicalRecordVersionService.php
+
+		-
+			message: '#^Relation ''treatmentConsents'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/MedicalRecordVersionService.php
+
+		-
+			message: '#^Relation ''vitalMeasurements'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/MedicalRecordVersionService.php
+
+		-
+			message: '#^Relation ''vitals'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/MedicalRecordVersionService.php
+
+		-
+			message: '#^Relation ''welfareAssessments'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/MedicalRecordVersionService.php
+
+		-
+			message: '#^Relation ''prescription'' is not found in App\\Models\\PrescriptionItem model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/MedicationAdministrationService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicineStockMovement\:\:\$total\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicineStockService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\PrescriptionItem\:\:\$medicine\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/MedicineStockService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>timestamp" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/MedicineStockService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>commission_percent" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/MerchantConfigurationService.php
+
+		-
+			message: '#^Call to function is_string\(\) with string will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Services/Monitoring/SentryApiClient.php
+
+		-
+			message: '#^Call to function is_string\(\) with Sentry\\EventId\|null will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Services/Monitoring/SentryMonitoringService.php
+
+		-
+			message: '#^Function Sentry\\flush invoked with 1 parameter, 0 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: app/Services/Monitoring/SentryMonitoringService.php
+
+		-
+			message: '#^Match arm comparison between ''w'' and ''w'' is always true\.$#'
+			identifier: match.alwaysTrue
+			count: 1
+			path: app/Services/Monitoring/SentryMonitoringService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>fromCache" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Monitoring/SentryMonitoringService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>status" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Monitoring/SentryMonitoringService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>success" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Monitoring/SentryMonitoringService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ParamedicAuthorizationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ParamedicAuthorizationService.php
+
+		-
+			message: '#^Anonymous function has an unused use \$doctor\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Services/ParamedicAuthorizationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$client_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PaymentAccountResolver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PaymentAccountResolver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$environment\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/PaymentAccountResolver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/PaymentAccountResolver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$merchant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PaymentAccountResolver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PaymentAccountResolver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$server_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PaymentAccountResolver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PaymentAccountResolver.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasCredentials\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/PaymentAccountResolver.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isUsableFor\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/PaymentAccountResolver.php
+
+		-
+			message: '#^Method App\\Services\\PaymentAccountResolver\:\:activeVersion\(\) should return App\\Models\\PaymentCredentialVersion\|null but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/PaymentAccountResolver.php
+
+		-
+			message: '#^Method App\\Services\\PaymentAccountResolver\:\:activeVersion\(\) should return App\\Models\\PaymentCredentialVersion\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/PaymentAccountResolver.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:first\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|null, Closure\(App\\Models\\PaymentCredentialVersion\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/PaymentAccountResolver.php
+
+		-
+			message: '#^Parameter \#1 \$key of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:contains\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|Illuminate\\Database\\Eloquent\\Model\|int\|string, Closure\(App\\Models\\PaymentCredentialVersion\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/PaymentAccountResolver.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$client_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PaymentConfigurationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PaymentConfigurationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/PaymentConfigurationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$environment\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PaymentConfigurationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PaymentConfigurationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$merchant_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PaymentConfigurationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/PaymentConfigurationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$production_approved_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PaymentConfigurationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$server_key\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PaymentConfigurationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PaymentConfigurationService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$version\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PaymentConfigurationService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:credentialVersions\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/PaymentConfigurationService.php
+
+		-
+			message: '#^Method App\\Services\\PaymentConfigurationService\:\:activate\(\) should return App\\Models\\ClinicPaymentAccount but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/PaymentConfigurationService.php
+
+		-
+			message: '#^Method App\\Services\\PaymentConfigurationService\:\:saveCredentials\(\) should return App\\Models\\PaymentCredentialVersion but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/PaymentConfigurationService.php
+
+		-
+			message: '#^Parameter \#3 \$account of method App\\Services\\PaymentConfigurationService\:\:audit\(\) expects App\\Models\\ClinicPaymentAccount, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/PaymentConfigurationService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 5
+			path: app/Services/PaymentConfigurationService.php
+
+		-
+			message: '#^Offset ''success'' on array\{success\: bool, data\?\: array, message\?\: string, status\?\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/PaymentReconciliationService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PaymentService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Booking\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PaymentService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$booking\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/PaymentService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PaymentService.php
+
+		-
+			message: '#^Anonymous function has an unused use \$actor\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Services/PaymentService.php
+
+		-
+			message: '#^Method App\\Services\\PaymentService\:\:buildPetShopPayment\(\) should return App\\Models\\Payment but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/PaymentService.php
+
+		-
+			message: '#^Method App\\Services\\PaymentService\:\:recordCashPayment\(\) should return App\\Models\\Payment but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/PaymentService.php
+
+		-
+			message: '#^Offset ''success'' on array\{success\: bool, refund_id\?\: string\|null, status\?\: string, message\?\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/PaymentService.php
+
+		-
+			message: '#^Relation ''booking'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/PaymentService.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/PaymentService.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/PaymentService.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/PaymentService.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between int\<0, max\> and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 2
+			path: app/Services/PaymentService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>commission_percent" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/PaymentService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/PaymentService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PickupPassService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PickupPassService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$latitude\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PickupPassService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$longitude\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PickupPassService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$product_name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/PickupPassService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$quantity\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/PickupPassService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PickupPassService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$variant_name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/PickupPassService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isUsable\(\)\.$#'
+			identifier: method.notFound
+			count: 3
+			path: app/Services/PickupPassService.php
+
+		-
+			message: '#^Method App\\Services\\PickupPassService\:\:issue\(\) should return App\\Models\\ProductPickupPass but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/PickupPassService.php
+
+		-
+			message: '#^Method App\\Services\\PickupPassService\:\:passForOwner\(\) should return App\\Models\\ProductPickupPass\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/PickupPassService.php
+
+		-
+			message: '#^Method App\\Services\\PickupPassService\:\:verify\(\) should return array\{pass\: App\\Models\\ProductPickupPass, order\: App\\Models\\ProductOrder\} but returns array\{pass\: App\\Models\\ProductPickupPass, order\: Illuminate\\Database\\Eloquent\\Model\}\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/PickupPassService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 2
+			path: app/Services/PickupPassService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$pet\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/PrescriptionService.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/PrescriptionService.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/PrivacyRequestService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\PrivacyRequest\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PrivacyResponseService.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/PrivacyResponseService.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/PrivacyResponseService.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/PrivacyResponseService.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/PrivacyResponseService.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/PrivacyResponseService.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/PrivacyResponseService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ProductOrderService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ProductOrderService.php
+
+		-
+			message: '#^Offset ''quantity'' on array\{variant_id\: int, quantity\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/ProductOrderService.php
+
+		-
+			message: '#^Offset ''variant_id'' on array\{variant_id\: int, quantity\: int\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/ProductOrderService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$clinic_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ProductStockService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$product_name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/ProductStockService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$product_variant_id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/ProductStockService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$quantity\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/ProductStockService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$variant_name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/ProductStockService.php
+
+		-
+			message: '#^Comparison operation "\<" between int\<0, max\> and 0 is always false\.$#'
+			identifier: smaller.alwaysFalse
+			count: 1
+			path: app/Services/ProductStockService.php
+
+		-
+			message: '#^Method App\\Services\\ProductStockService\:\:logMovement\(\) invoked with 7 parameters, 6 required\.$#'
+			identifier: arguments.count
+			count: 1
+			path: app/Services/ProductStockService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\MedicalRecord\:\:\$doctor\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ProfessionalCredentialService.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/ProfessionalCredentialService.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\MedicalRecord model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/ProfessionalCredentialService.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Services/QueueService.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Services/QueueService.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 3
+			path: app/Services/QueueService.php
+
+		-
+			message: '#^Relation ''user'' is not found in App\\Models\\Booking model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/QueueService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$address\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$discount_price\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$logo_url\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$phone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$primary_color\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$product_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$quantity\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sku\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$subtotal\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$unit_price\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$variant_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Method App\\Services\\ReceiptService\:\:settledPayment\(\) should return App\\Models\\Payment\|null but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:filter\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: bool\)\|null, Closure\(App\\Models\\Payment\)\: bool given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:sortByDesc\(\) expects array\<array\{string, string\}\|\(callable\(Illuminate\\Database\\Eloquent\\Model, Illuminate\\Database\\Eloquent\\Model\)\: mixed\)\|\(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: mixed\)\|string\>\|\(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: mixed\)\|string, Closure\(App\\Models\\Payment\)\: \(float\|int\|string\) given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>gross_amount" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>refunded_amount" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>timestamp" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/ReceiptService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Referral\:\:\$record\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ReferralService.php
+
+		-
+			message: '#^Anonymous function has an unused use \$actor\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Services/ReferralService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\ServiceRequest\:\:\$booking\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ServiceRequestService.php
+
+		-
+			message: '#^Anonymous function has an unused use \$user\.$#'
+			identifier: closure.unusedUse
+			count: 1
+			path: app/Services/ServiceRequestService.php
+
+		-
+			message: '#^Instanceof between Carbon\\Carbon and DateTimeInterface will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Services/ServiceRequestService.php
+
+		-
+			message: '#^Relation ''clinic'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 5
+			path: app/Services/ServiceRequestService.php
+
+		-
+			message: '#^Relation ''doctor'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/ServiceRequestService.php
+
+		-
+			message: '#^Relation ''pet'' is not found in App\\Models\\ServiceRequest model\.$#'
+			identifier: larastan.relationExistence
+			count: 5
+			path: app/Services/ServiceRequestService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>price" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/ServiceRequestService.php
+
+		-
+			message: '#^Call to an undefined method Symfony\\Component\\Mime\\RawMessage\:\:getOriginalMessage\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Support/Mail/BrevoApiTransport.php
+
+		-
+			message: '#^Method App\\Support\\Mail\\BrevoApiTransport\:\:send\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: app/Support/Mail/BrevoApiTransport.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\<string, mixed\> will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Support/Monitoring/SentrySanitizer.php
+
+		-
+			message: '#^Method App\\Support\\Monitoring\\SentrySanitizer\:\:scrubBreadcrumb\(\) never returns null so it can be removed from the return type\.$#'
+			identifier: return.unusedType
+			count: 1
+			path: app/Support/Monitoring/SentrySanitizer.php
+
+		-
+			message: '#^Method App\\Support\\PetAccess\:\:permissionFor\(\) should return string\|null but returns array\<int, string\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Support/PetAccess.php
+
+		-
+			message: '#^Comparison operation "\<\=" between 1\|2 and 2 is always true\.$#'
+			identifier: smallerOrEqual.alwaysTrue
+			count: 1
+			path: app/Support/VerificationMailer.php
+
+		-
+			message: '#^Unreachable statement \- code above always terminates\.$#'
+			identifier: deadCode.unreachable
+			count: 1
+			path: app/Support/VerificationMailer.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\User\:\:\$clinic\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/helpers.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>id" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/helpers.php

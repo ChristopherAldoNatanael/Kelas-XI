@@ -16,9 +16,7 @@ use Illuminate\Http\Request;
  */
 class NotificationCenterController extends Controller
 {
-    public function __construct(private readonly AdminNotificationService $notifications)
-    {
-    }
+    public function __construct(private readonly AdminNotificationService $notifications) {}
 
     public function feed(Request $request)
     {
@@ -64,6 +62,6 @@ class NotificationCenterController extends Controller
             return response()->json(['success' => true, 'marked' => $count]);
         }
 
-        return back()->with('success', $count . ' notifikasi ditandai sudah dibaca.');
+        return back()->with('success', $count.' notifikasi ditandai sudah dibaca.');
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Booking;
 use App\Models\Clinic;
 use App\Models\ClinicPaymentAccount;
 use App\Models\Payment;
@@ -23,9 +24,13 @@ use Illuminate\Support\Facades\Log;
 class PaymentAccountResolver
 {
     public const REASON_CLINIC_INVALID = 'clinic_credentials_invalid';
+
     public const REASON_CLINIC_PENDING = 'clinic_credentials_pending';
+
     public const REASON_ACCOUNT_DISABLED = 'clinic_account_disabled';
+
     public const REASON_ACCOUNT_SUSPENDED = 'clinic_account_suspended';
+
     public const REASON_ENVIRONMENT_MISMATCH = 'environment_mismatch';
 
     public function environment(): string
@@ -50,7 +55,7 @@ class PaymentAccountResolver
             }
         }
 
-        if (!$clinicId) {
+        if (! $clinicId) {
             return $this->resolveCentral($environment, 'tanpa klinik');
         }
 
@@ -58,7 +63,7 @@ class PaymentAccountResolver
             ->where('clinic_id', $clinicId)
             ->first();
 
-        if ($account === null || !$account->hasEverBeenConfigured()) {
+        if ($account === null || ! $account->hasEverBeenConfigured()) {
             return $this->resolveCentral($environment);
         }
 
@@ -99,7 +104,7 @@ class PaymentAccountResolver
             );
         }
 
-        if (!$version->hasCredentials() || $version->status === PaymentCredentialVersion::STATUS_INVALID) {
+        if (! $version->hasCredentials() || $version->status === PaymentCredentialVersion::STATUS_INVALID) {
             throw new PaymentRoutingException(
                 'locked_route_invalid',
                 __('payments.routing_locked_invalid'),
@@ -128,7 +133,7 @@ class PaymentAccountResolver
      */
     public function lockedRouteForBooking(int $bookingId): ?Payment
     {
-        return Payment::where('payable_type', \App\Models\Booking::class)
+        return Payment::where('payable_type', Booking::class)
             ->where('payable_id', $bookingId)
             ->whereNotNull('routing_source')
             ->where('status', '!=', Payment::STATUS_FAILED)
@@ -203,7 +208,7 @@ class PaymentAccountResolver
 
     /**
      * @param  bool  $enforceFallbackGate  Route terkunci milik transaksi lama
-     *         harus tetap bisa dipakai walau kebijakan fallback berubah.
+     *                                     harus tetap bisa dipakai walau kebijakan fallback berubah.
      */
     private function resolveCentral(
         string $environment,
@@ -223,7 +228,7 @@ class PaymentAccountResolver
             throw PaymentRoutingException::centralNotConfigured();
         }
 
-        if ($enforceFallbackGate && !$this->centralFallbackAllowed($environment)) {
+        if ($enforceFallbackGate && ! $this->centralFallbackAllowed($environment)) {
             throw PaymentRoutingException::fallbackNotAllowed();
         }
 
@@ -257,7 +262,7 @@ class PaymentAccountResolver
 
     private function centralFallbackAllowed(string $environment): bool
     {
-        if (!config('services.midtrans.central_fallback.enabled', false)) {
+        if (! config('services.midtrans.central_fallback.enabled', false)) {
             return false;
         }
 
@@ -285,7 +290,7 @@ class PaymentAccountResolver
         PaymentCredentialVersion $version,
         string $environment
     ): ResolvedPaymentAccount {
-        if (!$account->clinic) {
+        if (! $account->clinic) {
             $account->load('clinic');
         }
 
@@ -321,7 +326,7 @@ class PaymentAccountResolver
             $account->status === ClinicPaymentAccount::STATUS_PENDING_VERIFICATION => [
                 self::REASON_CLINIC_PENDING, 'payments.routing_pending',
             ],
-            !$account->credentialVersions->contains(
+            ! $account->credentialVersions->contains(
                 fn (PaymentCredentialVersion $version) => $version->hasCredentials()
                     && $version->status === PaymentCredentialVersion::STATUS_VALID
             ) => [self::REASON_CLINIC_PENDING, 'payments.routing_pending'],

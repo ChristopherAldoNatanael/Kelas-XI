@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\MedicalRecord;
 use App\Models\MedicalRecordRevision;
+use App\Models\VitalMeasurement;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -18,9 +19,7 @@ use Illuminate\Support\Facades\DB;
  */
 class MedicalRecordRevisionService
 {
-    public function __construct(private readonly AuditChainService $chain)
-    {
-    }
+    public function __construct(private readonly AuditChainService $chain) {}
 
     /** Field yang dianggap isi dokumen dan wajib punya riwayat. */
     private const TRACKED_FIELDS = [
@@ -93,7 +92,7 @@ class MedicalRecordRevisionService
             : null;
 
         $data['vital_series'] = $record->vitalMeasurements
-            ->where('status', \App\Models\VitalMeasurement::STATUS_RECORDED)
+            ->where('status', VitalMeasurement::STATUS_RECORDED)
             ->map(fn ($measurement) => $measurement->toSeriesArray())
             ->values()
             ->all();

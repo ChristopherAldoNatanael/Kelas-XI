@@ -50,12 +50,12 @@ class BrevoEvents extends Command
             ->get('https://api.brevo.com/v3/smtp/statistics/events', $query);
 
         if ($response->failed()) {
-            $this->error('Brevo menolak permintaan (HTTP ' . $response->status() . ').');
+            $this->error('Brevo menolak permintaan (HTTP '.$response->status().').');
 
             $message = (string) ($response->json('message') ?? $response->body());
 
             if ($message !== '') {
-                $this->line('Pesan Brevo: ' . mb_substr($message, 0, 300));
+                $this->line('Pesan Brevo: '.mb_substr($message, 0, 300));
             }
 
             if ($response->status() === 401) {

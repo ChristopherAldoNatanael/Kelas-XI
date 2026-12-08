@@ -49,16 +49,16 @@ class MonthlyReportController extends Controller
         [$month, $start, $end] = $this->resolvePeriod($request);
         $data = $this->build($clinicId, $start, $end);
 
-        AuditLog::log('report.monthly.export', 'Mengekspor laporan bulanan ' . $month . ' ke CSV.', null);
+        AuditLog::log('report.monthly.export', 'Mengekspor laporan bulanan '.$month.' ke CSV.', null);
 
-        $filename = 'laporan-bulanan-' . $month . '.csv';
+        $filename = 'laporan-bulanan-'.$month.'.csv';
 
         return response()->streamDownload(function () use ($data, $start, $end, $month) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
 
             fputcsv($out, ['Laporan bulanan klinik', $month]);
-            fputcsv($out, ['Periode', $start->format('Y-m-d') . ' s/d ' . $end->format('Y-m-d')]);
+            fputcsv($out, ['Periode', $start->format('Y-m-d').' s/d '.$end->format('Y-m-d')]);
             fputcsv($out, []);
 
             fputcsv($out, ['Ringkasan kunjungan']);
@@ -103,7 +103,7 @@ class MonthlyReportController extends Controller
         ]);
 
         $month = $request->input('month') ?: now()->format('Y-m');
-        $start = Carbon::createFromFormat('Y-m-d', $month . '-01')->startOfDay();
+        $start = Carbon::createFromFormat('Y-m-d', $month.'-01')->startOfDay();
         $end = $start->copy()->endOfMonth()->endOfDay();
 
         return [$month, $start, $end];

@@ -26,7 +26,7 @@ trait ResolvesPetShopScope
     {
         $clinicId = currentClinicId();
 
-        if (!$clinicId) {
+        if (! $clinicId) {
             abort(redirect()
                 ->route('admin.pet-shop.dashboard')
                 ->with('error', __('petshop.select_clinic_first')));

@@ -2,6 +2,7 @@
 
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
@@ -19,7 +20,7 @@ Schedule::command('reminders:send')
 // jadi jadwal ini memangkas `otp_codes`. OtpService juga memangkas saat
 // menerbitkan kode baru — jadwal harian ini hanya jaring pengaman.
 Schedule::call(function () {
-    \Illuminate\Support\Facades\DB::table('otp_codes')
+    DB::table('otp_codes')
         ->where('expires_at', '<', now()->subDay())
         ->delete();
 })->daily()->name('prune-otp-codes');

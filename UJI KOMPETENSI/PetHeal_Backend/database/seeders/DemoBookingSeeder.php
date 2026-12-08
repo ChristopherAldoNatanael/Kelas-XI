@@ -44,7 +44,7 @@ class DemoBookingSeeder extends Seeder
         $user = User::where('email', self::DEMO_EMAIL)->first();
 
         if (! $user) {
-            $this->command?->error('Akun demo tidak ditemukan: ' . self::DEMO_EMAIL);
+            $this->command?->error('Akun demo tidak ditemukan: '.self::DEMO_EMAIL);
 
             return;
         }
@@ -59,11 +59,11 @@ class DemoBookingSeeder extends Seeder
                 'gender' => 'male',
             ]);
 
-            $this->command?->info('Hewan demo dibuat: #' . $pet->id . ' ' . $pet->name);
+            $this->command?->info('Hewan demo dibuat: #'.$pet->id.' '.$pet->name);
         }
 
         $removed = Booking::where('user_id', $user->id)
-            ->where('notes', 'like', self::MARKER . '%')
+            ->where('notes', 'like', self::MARKER.'%')
             ->delete();
 
         if ($removed > 0) {
@@ -110,21 +110,21 @@ class DemoBookingSeeder extends Seeder
                     'status' => 'confirmed', 'method' => 'QRIS',
                     'type' => 'full', 'paid' => (float) $s1->price,
                     'payment_status' => 'paid',
-                    'notes' => self::MARKER . " {$short} hari ini 1 — check-in sekarang (lunas)",
+                    'notes' => self::MARKER." {$short} hari ini 1 — check-in sekarang (lunas)",
                 ],
                 [
                     'date' => $today, 'time' => '10:00', 'service' => $s2,
                     'status' => 'confirmed', 'method' => 'GoPay',
                     'type' => 'full', 'paid' => (float) $s2->price,
                     'payment_status' => 'paid',
-                    'notes' => self::MARKER . " {$short} hari ini 2 — check-in sekarang (lunas)",
+                    'notes' => self::MARKER." {$short} hari ini 2 — check-in sekarang (lunas)",
                 ],
                 [
                     'date' => $today, 'time' => '11:00', 'service' => $s3,
                     'status' => 'confirmed', 'method' => 'QRIS',
                     'type' => 'dp', 'paid' => round((float) $s3->price / 2),
                     'payment_status' => 'dp_paid',
-                    'notes' => self::MARKER . " {$short} hari ini 3 — DP sudah dibayar, sisa bisa dilunasi",
+                    'notes' => self::MARKER." {$short} hari ini 3 — DP sudah dibayar, sisa bisa dilunasi",
                 ],
                 // ── BESOK ──
                 [
@@ -132,14 +132,14 @@ class DemoBookingSeeder extends Seeder
                     'status' => 'confirmed', 'method' => 'BCA Virtual Account',
                     'type' => 'full', 'paid' => (float) $s4->price,
                     'payment_status' => 'paid',
-                    'notes' => self::MARKER . " {$short} besok 1 — sudah dikonfirmasi",
+                    'notes' => self::MARKER." {$short} besok 1 — sudah dikonfirmasi",
                 ],
                 [
                     'date' => $tomorrow, 'time' => '13:00', 'service' => $s1,
                     'status' => 'pending', 'method' => null,
                     'type' => 'full', 'paid' => 0.0,
                     'payment_status' => 'unpaid',
-                    'notes' => self::MARKER . " {$short} besok 2 — menunggu konfirmasi klinik",
+                    'notes' => self::MARKER." {$short} besok 2 — menunggu konfirmasi klinik",
                 ],
             ];
 
@@ -211,7 +211,7 @@ class DemoBookingSeeder extends Seeder
                     'booking_date' => $visitDate,
                     'booking_time' => $index === 0 ? '10:00' : '14:00',
                     'status' => 'completed',
-                    'notes' => self::MARKER . " {$short} riwayat kunjungan " . ($index + 1),
+                    'notes' => self::MARKER." {$short} riwayat kunjungan ".($index + 1),
                     'service_type' => 'consultation',
                     'payment_method' => 'QRIS',
                     'payment_type' => 'full',
@@ -241,7 +241,7 @@ class DemoBookingSeeder extends Seeder
                     'diagnosis' => $visit['diagnosis'],
                     'treatment' => $visit['treatment'],
                     'medicine' => $visit['medicine'],
-                    'notes' => self::MARKER . ' riwayat demo untuk panel riwayat rekam medis',
+                    'notes' => self::MARKER.' riwayat demo untuk panel riwayat rekam medis',
                     'next_visit_date' => $visit['next_visit'],
                 ]);
 
@@ -270,7 +270,7 @@ class DemoBookingSeeder extends Seeder
             }
         }
 
-        $this->command?->info('Data demo check-in & antrian siap untuk ' . self::DEMO_EMAIL);
+        $this->command?->info('Data demo check-in & antrian siap untuk '.self::DEMO_EMAIL);
         $this->command?->table(
             ['ID', 'Klinik', 'Tanggal', 'Jam', 'Status', 'Pembayaran', 'Layanan'],
             Booking::with(['service', 'clinic'])
@@ -283,7 +283,7 @@ class DemoBookingSeeder extends Seeder
                     substr((string) $b->booking_date, 0, 10),
                     $b->booking_time,
                     $b->status,
-                    $b->payment_status . ' (sisa Rp' . number_format((float) $b->remaining_amount, 0, ',', '.') . ')',
+                    $b->payment_status.' (sisa Rp'.number_format((float) $b->remaining_amount, 0, ',', '.').')',
                     $b->service?->name,
                 ])->all()
         );

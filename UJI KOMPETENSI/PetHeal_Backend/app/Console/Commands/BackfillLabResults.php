@@ -71,7 +71,7 @@ class BackfillLabResults extends Command
         $this->info("Hasil lab diperbarui: {$updated}");
 
         if ($failed !== []) {
-            $this->error('Gagal: ' . count($failed));
+            $this->error('Gagal: '.count($failed));
             $this->table(['result_id', 'message'], array_slice($failed, 0, 50));
 
             return self::FAILURE;

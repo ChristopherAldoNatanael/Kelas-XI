@@ -14,11 +14,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ClinicMerchantConfig extends Model
 {
     public const STATUS_NOT_STARTED = 'not_started';
+
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_UNDER_REVIEW = 'under_review';
+
     public const STATUS_APPROVED = 'approved';
+
     public const STATUS_ACTIVE = 'active';
+
     public const STATUS_REJECTED = 'rejected';
+
     public const STATUS_SUSPENDED = 'suspended';
 
     public const ONBOARDING_STATUSES = [
@@ -84,7 +90,7 @@ class ClinicMerchantConfig extends Model
 
         return match (true) {
             blank($this->merchant_id) => 'merchant_id_missing',
-            !$this->is_online_payment_enabled => 'online_payment_disabled',
+            ! $this->is_online_payment_enabled => 'online_payment_disabled',
             $this->onboarding_status !== self::STATUS_ACTIVE => 'merchant_not_active',
             $this->verified_at === null => 'merchant_not_verified',
             default => 'environment_mismatch',

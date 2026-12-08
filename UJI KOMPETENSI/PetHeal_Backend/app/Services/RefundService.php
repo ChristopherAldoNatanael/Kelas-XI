@@ -41,7 +41,7 @@ class RefundService
             throw new RuntimeException('Nominal refund harus lebih dari nol.');
         }
 
-        if (!array_key_exists($method, BookingRefund::METHODS)) {
+        if (! array_key_exists($method, BookingRefund::METHODS)) {
             throw new RuntimeException('Cara pengembalian tidak dikenal.');
         }
 
@@ -69,13 +69,13 @@ class RefundService
             if ($refundable <= 0) {
                 throw new RuntimeException(
                     'Tidak ada dana yang bisa dikembalikan: yang dibayar '
-                    . $this->money($paid) . ', sudah dikembalikan ' . $this->money($alreadyRefunded) . '.'
+                    .$this->money($paid).', sudah dikembalikan '.$this->money($alreadyRefunded).'.'
                 );
             }
 
             if ($amount > $refundable) {
                 throw new RuntimeException(
-                    'Nominal melebihi dana yang bisa dikembalikan (' . $this->money($refundable) . ').'
+                    'Nominal melebihi dana yang bisa dikembalikan ('.$this->money($refundable).').'
                 );
             }
 
@@ -119,6 +119,6 @@ class RefundService
 
     private function money(float $value): string
     {
-        return 'Rp ' . number_format($value, 0, ',', '.');
+        return 'Rp '.number_format($value, 0, ',', '.');
     }
 }

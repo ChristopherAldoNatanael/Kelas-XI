@@ -256,7 +256,7 @@ class NotifiableDiseaseService
             return $existing;
         }
 
-        return $existing === null ? $new : $existing . "\n" . $new;
+        return $existing === null ? $new : $existing."\n".$new;
     }
 
     private function assertNotCancelled(NotifiableDiseaseReport $report): void

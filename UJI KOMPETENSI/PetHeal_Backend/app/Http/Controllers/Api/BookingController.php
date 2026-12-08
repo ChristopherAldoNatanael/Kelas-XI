@@ -757,8 +757,8 @@ class BookingController extends Controller
             $this->fcmService->sendToUser(
                 (int) $booking->user_id,
                 'Permintaan bayar di tempat tercatat',
-                'Sisa tagihan Rp' . number_format($remaining, 0, ',', '.')
-                    . ' akan dibayar tunai ke kasir klinik. Status lunas setelah kasir mengonfirmasi.',
+                'Sisa tagihan Rp'.number_format($remaining, 0, ',', '.')
+                    .' akan dibayar tunai ke kasir klinik. Status lunas setelah kasir mengonfirmasi.',
                 [
                     'type' => 'payment',
                     'category' => 'payment',

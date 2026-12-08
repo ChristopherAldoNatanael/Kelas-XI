@@ -20,7 +20,7 @@ class SyncTunnelUrlTest extends TestCase
     {
         parent::setUp();
 
-        $this->envPath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'petheal-env-' . uniqid() . '.env';
+        $this->envPath = sys_get_temp_dir().DIRECTORY_SEPARATOR.'petheal-env-'.uniqid().'.env';
 
         file_put_contents($this->envPath, implode(PHP_EOL, [
             'APP_NAME=PetHeal',

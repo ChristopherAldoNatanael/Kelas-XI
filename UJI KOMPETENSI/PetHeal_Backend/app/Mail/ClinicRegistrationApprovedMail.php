@@ -20,8 +20,7 @@ class ClinicRegistrationApprovedMail extends Mailable
         public string $clinicName,
         public string $ownerName,
         public string $loginUrl,
-    ) {
-    }
+    ) {}
 
     public function build()
     {

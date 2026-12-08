@@ -46,7 +46,7 @@ class AuditLog extends Model
      */
     public static function latestFor(?Model $model, array $actions = [])
     {
-        if (!$model || !$model->exists) {
+        if (! $model || ! $model->exists) {
             return null;
         }
 

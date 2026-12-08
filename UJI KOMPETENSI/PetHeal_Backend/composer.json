@@ -9,8 +9,9 @@
     "license": "MIT",
     "require": {
         "php": "^8.2",
-        "barryvdh/laravel-dompdf": "*",
+        "barryvdh/laravel-dompdf": "^3.1",
         "chillerlan/php-qrcode": "^5.0",
+        "dedoc/scramble": "^0.13.55",
         "firebase/php-jwt": "^7.0",
         "intervention/image": "^3.11",
         "laravel/framework": "^12.0",
@@ -22,6 +23,7 @@
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
+        "larastan/larastan": "^3.0",
         "laravel/pint": "^1.13",
         "laravel/sail": "^1.26",
         "mockery/mockery": "^1.6",

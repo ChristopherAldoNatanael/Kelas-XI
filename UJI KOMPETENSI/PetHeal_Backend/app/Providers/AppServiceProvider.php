@@ -23,6 +23,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
@@ -46,6 +47,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Dokumentasi API (/docs/api + /docs/api.json). Lingkungan `local` selalu
+        // boleh (lihat RestrictedDocsAccess). Di server sungguhan hanya super
+        // admin, atau semua orang bila API_DOCS_PUBLIC=true (dipakai saat demo/
+        // sidang). Spec mentahnya juga diekspor ke public/openapi.json.
+        Gate::define('viewApiDocs', function ($user = null) {
+            if (filter_var(env('API_DOCS_PUBLIC', false), FILTER_VALIDATE_BOOL)) {
+                return true;
+            }
+
+            return $user !== null && ($user->role ?? null) === 'super_admin';
+        });
+
         // Sentry: saringan terakhir sebelum event dikirim. Didaftarkan di sini
         // (bukan sebagai closure di config/sentry.php) supaya `config:cache`
         // tetap bisa menyerialkan konfigurasi. Processor hanya berjalan bila

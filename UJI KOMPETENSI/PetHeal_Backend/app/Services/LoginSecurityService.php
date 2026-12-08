@@ -28,12 +28,12 @@ class LoginSecurityService
 
     private function failKey(string $email): string
     {
-        return 'login:fail:' . hash('sha256', mb_strtolower(trim($email)));
+        return 'login:fail:'.hash('sha256', mb_strtolower(trim($email)));
     }
 
     private function lockKey(string $email): string
     {
-        return 'login:lock:' . hash('sha256', mb_strtolower(trim($email)));
+        return 'login:lock:'.hash('sha256', mb_strtolower(trim($email)));
     }
 
     public function failures(string $email): int
@@ -54,7 +54,7 @@ class LoginSecurityService
     public function lockedUntilMinutes(string $email): int
     {
         $expiresAt = Cache::get($this->lockKey($email));
-        if (!is_int($expiresAt)) {
+        if (! is_int($expiresAt)) {
             return 0;
         }
 
@@ -103,6 +103,6 @@ class LoginSecurityService
 
         $visible = mb_substr($local, 0, 2);
 
-        return $visible . str_repeat('*', max(2, mb_strlen($local) - 2)) . ($domain !== '' ? '@' . $domain : '');
+        return $visible.str_repeat('*', max(2, mb_strlen($local) - 2)).($domain !== '' ? '@'.$domain : '');
     }
 }

@@ -27,8 +27,11 @@ class PetShopPaymentSyncTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private Clinic $clinic;
+
     private User $owner;
+
     private ProductVariant $variant;
 
     protected function setUp(): void
@@ -45,24 +48,24 @@ class PetShopPaymentSyncTest extends TestCase
         $this->suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'Sync Shop ' . $this->suffix,
-            'slug' => 'sync-shop-' . $this->suffix,
+            'name' => 'Sync Shop '.$this->suffix,
+            'slug' => 'sync-shop-'.$this->suffix,
             'address' => 'Jl. Sync Shop',
             'phone' => '0813333333',
             'is_active' => true,
         ]);
 
         $this->owner = User::create([
-            'name' => 'Sync Owner ' . $this->suffix,
-            'email' => 'syncowner' . $this->suffix . '@shop.test',
-            'password' => Hash::make('password123'),
+            'name' => 'Sync Owner '.$this->suffix,
+            'email' => 'syncowner'.$this->suffix.'@shop.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $category = ProductCategory::create([
-            'name' => 'Sync Kategori ' . $this->suffix,
-            'slug' => 'sync-kategori-' . $this->suffix,
+            'name' => 'Sync Kategori '.$this->suffix,
+            'slug' => 'sync-kategori-'.$this->suffix,
             'is_active' => true,
             'sort_order' => 1,
         ]);
@@ -70,14 +73,14 @@ class PetShopPaymentSyncTest extends TestCase
         $product = ClinicProduct::create([
             'clinic_id' => $this->clinic->id,
             'product_category_id' => $category->id,
-            'name' => 'Produk Sync ' . $this->suffix,
-            'slug' => 'produk-sync-' . $this->suffix,
+            'name' => 'Produk Sync '.$this->suffix,
+            'slug' => 'produk-sync-'.$this->suffix,
             'description' => 'Produk uji sinkronisasi',
             'is_active' => true,
         ]);
 
         $this->variant = $product->variants()->create([
-            'sku' => 'SKU-SYNC-' . strtoupper(Str::random(6)),
+            'sku' => 'SKU-SYNC-'.strtoupper(Str::random(6)),
             'name' => 'Default',
             'price' => 50000,
             'stock_on_hand' => 10,
@@ -92,7 +95,7 @@ class PetShopPaymentSyncTest extends TestCase
         $token = $user->createToken('petshop-sync-test')->plainTextToken;
 
         return $this->withHeaders([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
         ]);
     }
@@ -117,7 +120,7 @@ class PetShopPaymentSyncTest extends TestCase
             'user_id' => $order->user_id,
             'payable_type' => ProductOrder::class,
             'payable_id' => $order->id,
-            'provider_order_id' => 'SHOP-' . $order->order_number,
+            'provider_order_id' => 'SHOP-'.$order->order_number,
             'routing_source' => ResolvedPaymentAccount::SOURCE_CENTRAL_FALLBACK,
             'environment' => 'sandbox',
             'gross_amount' => (int) $order->total_amount,
@@ -137,7 +140,7 @@ class PetShopPaymentSyncTest extends TestCase
             'api.sandbox.midtrans.com/*' => Http::response([
                 'order_id' => $payment->provider_order_id,
                 'transaction_status' => 'settlement',
-                'transaction_id' => 'trx-sync-' . $this->suffix,
+                'transaction_id' => 'trx-sync-'.$this->suffix,
                 'payment_type' => 'qris',
                 'gross_amount' => (string) $order->total_amount,
                 'fraud_status' => 'accept',
@@ -145,7 +148,7 @@ class PetShopPaymentSyncTest extends TestCase
         ]);
 
         $this->apiAs($this->owner)
-            ->postJson('/api/pet-shop/orders/' . $order->id . '/payment/sync')
+            ->postJson('/api/pet-shop/orders/'.$order->id.'/payment/sync')
             ->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonPath('data.payment_status', ProductOrder::PAYMENT_PAID)
@@ -174,7 +177,7 @@ class PetShopPaymentSyncTest extends TestCase
         ]);
 
         $this->apiAs($this->owner)
-            ->postJson('/api/pet-shop/orders/' . $order->id . '/payment/sync')
+            ->postJson('/api/pet-shop/orders/'.$order->id.'/payment/sync')
             ->assertOk()
             ->assertJsonPath('data.payment_status', ProductOrder::PAYMENT_PENDING);
 
@@ -187,9 +190,9 @@ class PetShopPaymentSyncTest extends TestCase
         $this->createPendingPayment($order);
 
         $other = User::create([
-            'name' => 'Other ' . $this->suffix,
-            'email' => 'other' . $this->suffix . '@shop.test',
-            'password' => Hash::make('password123'),
+            'name' => 'Other '.$this->suffix,
+            'email' => 'other'.$this->suffix.'@shop.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => $this->clinic->id,
         ]);
@@ -199,7 +202,7 @@ class PetShopPaymentSyncTest extends TestCase
         ]);
 
         $this->apiAs($other)
-            ->postJson('/api/pet-shop/orders/' . $order->id . '/payment/sync')
+            ->postJson('/api/pet-shop/orders/'.$order->id.'/payment/sync')
             ->assertStatus(404);
     }
 
@@ -213,7 +216,7 @@ class PetShopPaymentSyncTest extends TestCase
         ]);
 
         $this->apiAs($this->owner)
-            ->postJson('/api/pet-shop/orders/' . $order->id . '/payment/sync')
+            ->postJson('/api/pet-shop/orders/'.$order->id.'/payment/sync')
             ->assertStatus(502)
             ->assertJsonPath('success', false);
 

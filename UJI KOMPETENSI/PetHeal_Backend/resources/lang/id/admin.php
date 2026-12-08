@@ -673,9 +673,9 @@ return [
     'medicine_quantity_min' => 'Jumlah minimal 0,01.',
     'medicine_reason' => 'Keterangan',
     'medicine_reason_placeholder_in' => 'Pembelian dari supplier',
-    'medicine_stock_actions_title' => "Catat pergerakan stok",
-    'medicine_stock_actions_hint' => "Pilih satu langkah sesuai kejadian: barang datang, hasil hitung fisik, atau pemusnahan.",
-    'medicine_mutations_link_hint' => "Perlu beberapa obat sekaligus?",
+    'medicine_stock_actions_title' => 'Catat pergerakan stok',
+    'medicine_stock_actions_hint' => 'Pilih satu langkah sesuai kejadian: barang datang, hasil hitung fisik, atau pemusnahan.',
+    'medicine_mutations_link_hint' => 'Perlu beberapa obat sekaligus?',
     'medicine_adjust' => 'Koreksi stok (stok opname)',
     'medicine_adjust_hint' => 'Isi jumlah hasil hitung fisik. Selisih dicatat sebagai koreksi dengan alasan wajib.',
     'medicine_stock_target' => 'Stok hasil hitung',
@@ -925,8 +925,8 @@ return [
     'choose_clinic' => 'Pilih klinik',
     'validation_failed' => 'Periksa kembali isian berikut:',
     'saved_by' => 'Terakhir diubah',
-    'search_booking_placeholder' => "Cari pemilik, hewan, atau nomor booking",
-    'search_doctor_placeholder' => "Cari nama, spesialisasi, atau email dokter",
+    'search_booking_placeholder' => 'Cari pemilik, hewan, atau nomor booking',
+    'search_doctor_placeholder' => 'Cari nama, spesialisasi, atau email dokter',
     'search_placeholder' => 'Cari…',
     'confirm_type_to_continue' => 'Ketik :word untuk melanjutkan',
     'confirm_title' => 'Konfirmasi tindakan',
@@ -1056,7 +1056,6 @@ return [
     'email_change_pending' => 'Menunggu verifikasi :email. Kode berlaku :minutes menit.',
     'email_change_cancel' => 'Batalkan perubahan',
     'email_change_cancelled' => 'Perubahan email dibatalkan.',
-
 
     'email_verified_badge' => 'Terverifikasi',
 

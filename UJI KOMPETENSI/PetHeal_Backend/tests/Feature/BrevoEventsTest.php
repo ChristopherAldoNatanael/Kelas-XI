@@ -61,7 +61,7 @@ class BrevoEventsTest extends TestCase
             ->assertSuccessful();
 
         // Saringan email dilakukan lokal, jadi permintaan tidak memakai parameter email.
-        Http::assertSent(fn ($request) => !str_contains($request->url(), 'email='));
+        Http::assertSent(fn ($request) => ! str_contains($request->url(), 'email='));
     }
 
     public function test_it_explains_an_invalid_api_key(): void

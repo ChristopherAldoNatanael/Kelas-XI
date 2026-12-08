@@ -33,7 +33,7 @@ class EncryptedBackup extends Command
         $config = config("database.connections.{$connection}");
 
         if (($config['driver'] ?? '') !== 'mysql') {
-            $this->error('Perintah ini hanya mendukung koneksi MySQL (driver saat ini: ' . ($config['driver'] ?? 'unknown') . ').');
+            $this->error('Perintah ini hanya mendukung koneksi MySQL (driver saat ini: '.($config['driver'] ?? 'unknown').').');
 
             return self::FAILURE;
         }
@@ -54,10 +54,10 @@ class EncryptedBackup extends Command
             '-u', (string) ($config['username'] ?? 'root'),
         ];
 
-        if (!empty($config['password'])) {
+        if (! empty($config['password'])) {
             // Password dikirim lewat env proses, bukan argumen, agar tidak
             // terlihat di daftar proses sistem.
-            $args[] = '--password=' . $config['password'];
+            $args[] = '--password='.$config['password'];
         }
 
         $args[] = (string) ($config['database'] ?? '');
@@ -68,14 +68,14 @@ class EncryptedBackup extends Command
         try {
             $dump->run();
         } catch (\Throwable $e) {
-            $this->error('Gagal menjalankan mysqldump: ' . $e->getMessage());
+            $this->error('Gagal menjalankan mysqldump: '.$e->getMessage());
             $this->line('Pastikan klien MySQL ada di PATH (mis. XAMPP: C:\\xampp\\mysql\\bin).');
 
             return self::FAILURE;
         }
 
-        if (!$dump->isSuccessful()) {
-            $this->error('mysqldump gagal: ' . trim($dump->getErrorOutput()));
+        if (! $dump->isSuccessful()) {
+            $this->error('mysqldump gagal: '.trim($dump->getErrorOutput()));
 
             return self::FAILURE;
         }
@@ -86,7 +86,7 @@ class EncryptedBackup extends Command
         $checksum = hash('sha256', $sql);
 
         if ($this->option('no-encrypt')) {
-            $path = $dir . DIRECTORY_SEPARATOR . $base;
+            $path = $dir.DIRECTORY_SEPARATOR.$base;
             File::put($path, $compressed);
         } else {
             $key = $this->key();
@@ -99,16 +99,16 @@ class EncryptedBackup extends Command
                 return self::FAILURE;
             }
 
-            $path = $dir . DIRECTORY_SEPARATOR . $base . '.enc';
-            File::put($path, $iv . $cipher);
+            $path = $dir.DIRECTORY_SEPARATOR.$base.'.enc';
+            File::put($path, $iv.$cipher);
         }
 
-        File::put($path . '.sha256', $checksum . '  ' . basename($path) . PHP_EOL);
+        File::put($path.'.sha256', $checksum.'  '.basename($path).PHP_EOL);
         @chmod($path, 0600);
 
-        $this->info('Backup dibuat: ' . $path);
-        $this->line('SHA-256 isi database: ' . $checksum);
-        $this->line('Ukuran: ' . number_format(filesize($path) / 1024, 1) . ' KB');
+        $this->info('Backup dibuat: '.$path);
+        $this->line('SHA-256 isi database: '.$checksum);
+        $this->line('Ukuran: '.number_format(filesize($path) / 1024, 1).' KB');
 
         $this->prune($dir, max(1, (int) $this->option('keep')));
 
@@ -119,7 +119,7 @@ class EncryptedBackup extends Command
     {
         $material = (string) (env('BACKUP_KEY') ?: config('app.key'));
 
-        return hash('sha256', 'petheal-backup|' . $material, true);
+        return hash('sha256', 'petheal-backup|'.$material, true);
     }
 
     private function prune(string $dir, int $keep): void
@@ -135,6 +135,6 @@ class EncryptedBackup extends Command
             $group->each(fn ($file) => File::delete($file->getPathname()));
         });
 
-        $this->line('Menyimpan ' . min($keep, $groups->count()) . ' backup terbaru.');
+        $this->line('Menyimpan '.min($keep, $groups->count()).' backup terbaru.');
     }
 }

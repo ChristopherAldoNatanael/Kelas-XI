@@ -8,7 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ParamedicAuthorization extends Model
 {
     public const MODE_NONE = 'none';
+
     public const MODE_AVAILABLE = 'available';
+
     public const MODE_REAL_TIME = 'real_time';
 
     protected $fillable = [

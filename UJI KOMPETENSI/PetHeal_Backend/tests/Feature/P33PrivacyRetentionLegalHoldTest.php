@@ -27,12 +27,19 @@ class P33PrivacyRetentionLegalHoldTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $owner;
+
     private User $adminOne;
+
     private User $adminTwo;
+
     private User $doctorUser;
+
     private Doctor $doctor;
+
     private Pet $pet;
+
     private MedicalRecord $record;
 
     protected function setUp(): void
@@ -42,46 +49,46 @@ class P33PrivacyRetentionLegalHoldTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'P33 ' . $suffix,
-            'slug' => 'p33-' . $suffix,
+            'name' => 'P33 '.$suffix,
+            'slug' => 'p33-'.$suffix,
             'address' => 'Jl. P33',
             'is_active' => true,
         ]);
 
         $this->owner = User::create([
             'name' => 'Owner P33',
-            'email' => 'owner' . $suffix . '@p33.test',
-            'password' => Hash::make('password123'),
+            'email' => 'owner'.$suffix.'@p33.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
 
         $this->adminOne = User::create([
             'name' => 'Admin Satu P33',
-            'email' => 'admin1' . $suffix . '@p33.test',
-            'password' => Hash::make('password123'),
+            'email' => 'admin1'.$suffix.'@p33.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->adminTwo = User::create([
             'name' => 'Admin Dua P33',
-            'email' => 'admin2' . $suffix . '@p33.test',
-            'password' => Hash::make('password123'),
+            'email' => 'admin2'.$suffix.'@p33.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->doctorUser = User::create([
             'name' => 'Dokter P33',
-            'email' => 'doctor' . $suffix . '@p33.test',
-            'password' => Hash::make('password123'),
+            'email' => 'doctor'.$suffix.'@p33.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->doctor = Doctor::create([
             'user_id' => $this->doctorUser->id,
-            'name' => 'Dr P33 ' . $suffix,
+            'name' => 'Dr P33 '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -212,8 +219,8 @@ class P33PrivacyRetentionLegalHoldTest extends TestCase
 
         $this->assertNull($service->erasureBlockReason(User::create([
             'name' => 'Tanpa Rekam',
-            'email' => 'empty' . Str::random(8) . '@p33.test',
-            'password' => Hash::make('password123'),
+            'email' => 'empty'.Str::random(8).'@p33.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ])));
     }

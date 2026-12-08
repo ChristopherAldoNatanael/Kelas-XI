@@ -22,7 +22,7 @@ class MidtransAccountGateway
         if ($response->successful()) {
             $data = $response->json();
 
-            if (!isset($data['token'], $data['redirect_url'])) {
+            if (! isset($data['token'], $data['redirect_url'])) {
                 Log::error('Midtrans Snap returned invalid payload', [
                     'environment' => $account->environment,
                     'merchant_id' => $account->merchantId,
@@ -71,7 +71,7 @@ class MidtransAccountGateway
     public function getTransactionStatus(ResolvedPaymentAccount $account, string $orderId): array
     {
         $response = Http::timeout(30)->withHeaders($this->headers($account))
-            ->get($account->apiUrl . '/' . rawurlencode($orderId) . '/status');
+            ->get($account->apiUrl.'/'.rawurlencode($orderId).'/status');
 
         if ($response->successful()) {
             return ['success' => true, 'data' => (array) $response->json()];
@@ -90,7 +90,7 @@ class MidtransAccountGateway
     public function refund(ResolvedPaymentAccount $account, string $orderId, int $amount, string $reason): array
     {
         $response = Http::timeout(30)->withHeaders($this->headers($account))
-            ->post($account->apiUrl . '/' . rawurlencode($orderId) . '/refund', [
+            ->post($account->apiUrl.'/'.rawurlencode($orderId).'/refund', [
                 'refund_amount' => $amount,
                 'reason' => $reason,
             ]);
@@ -123,16 +123,16 @@ class MidtransAccountGateway
     {
         $signature = $payload['signature_key'] ?? null;
 
-        if (!is_string($signature) || $signature === '') {
+        if (! is_string($signature) || $signature === '') {
             return false;
         }
 
         $expected = hash(
             'sha512',
             (string) ($payload['order_id'] ?? '')
-            . (string) ($payload['status_code'] ?? '')
-            . (string) ($payload['gross_amount'] ?? '')
-            . $account->serverKey
+            .(string) ($payload['status_code'] ?? '')
+            .(string) ($payload['gross_amount'] ?? '')
+            .$account->serverKey
         );
 
         return hash_equals($expected, $signature);
@@ -151,12 +151,12 @@ class MidtransAccountGateway
     {
         try {
             $response = Http::timeout(15)->withHeaders($this->headers($account))
-                ->get($account->apiUrl . '/' . rawurlencode($probeOrderId) . '/status');
+                ->get($account->apiUrl.'/'.rawurlencode($probeOrderId).'/status');
         } catch (\Throwable $e) {
             return [
                 'valid' => false,
                 'status' => 0,
-                'message' => 'Tidak dapat menghubungi Midtrans: ' . $e->getMessage(),
+                'message' => 'Tidak dapat menghubungi Midtrans: '.$e->getMessage(),
             ];
         }
 
@@ -173,7 +173,7 @@ class MidtransAccountGateway
                 401 => 'Server Key ditolak Midtrans (401).',
                 403 => 'Kredensial tidak memiliki izin (403).',
                 0 => 'Midtrans tidak dapat dihubungi.',
-                default => 'Midtrans menolak kredensial (HTTP ' . $status . ').',
+                default => 'Midtrans menolak kredensial (HTTP '.$status.').',
             },
         ];
     }
@@ -181,7 +181,7 @@ class MidtransAccountGateway
     private function headers(ResolvedPaymentAccount $account): array
     {
         return [
-            'Authorization' => 'Basic ' . base64_encode($account->serverKey . ':'),
+            'Authorization' => 'Basic '.base64_encode($account->serverKey.':'),
             'Content-Type' => 'application/json',
             'Accept' => 'application/json',
         ];

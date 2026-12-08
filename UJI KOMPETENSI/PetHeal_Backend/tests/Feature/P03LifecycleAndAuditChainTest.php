@@ -33,12 +33,19 @@ class P03LifecycleAndAuditChainTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $admin;
+
     private User $doctorUser;
+
     private Pet $pet;
+
     private Doctor $doctor;
+
     private Booking $booking;
+
     private MedicalRecordLifecycleService $lifecycle;
+
     private MedicalRecordAmendmentService $amendments;
 
     protected function setUp(): void
@@ -48,30 +55,30 @@ class P03LifecycleAndAuditChainTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'P03 ' . $suffix,
-            'slug' => 'p03-' . $suffix,
+            'name' => 'P03 '.$suffix,
+            'slug' => 'p03-'.$suffix,
             'address' => 'Jl. P03',
             'is_active' => true,
         ]);
 
         $this->admin = User::create([
             'name' => 'Admin P03',
-            'email' => 'admin' . $suffix . '@p03.test',
-            'password' => Hash::make('password123'),
+            'email' => 'admin'.$suffix.'@p03.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->doctorUser = User::create([
             'name' => 'Dokter P03',
-            'email' => 'doctor' . $suffix . '@p03.test',
-            'password' => Hash::make('password123'),
+            'email' => 'doctor'.$suffix.'@p03.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->doctor = Doctor::create([
-            'name' => 'Dr P03 ' . $suffix,
+            'name' => 'Dr P03 '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -82,8 +89,8 @@ class P03LifecycleAndAuditChainTest extends TestCase
 
         $owner = User::create([
             'name' => 'Owner P03',
-            'email' => 'owner' . $suffix . '@p03.test',
-            'password' => Hash::make('password123'),
+            'email' => 'owner'.$suffix.'@p03.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
 
@@ -95,7 +102,7 @@ class P03LifecycleAndAuditChainTest extends TestCase
         ]);
 
         $service = Service::create([
-            'name' => 'Layanan P03 ' . $suffix,
+            'name' => 'Layanan P03 '.$suffix,
             'price' => 100000,
             'is_active' => true,
             'clinic_id' => $this->clinic->id,

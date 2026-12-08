@@ -27,12 +27,19 @@ class Phase2ApiContractTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $userA;
+
     private User $userB;
+
     private Doctor $doctorA;
+
     private Service $serviceA;
+
     private Pet $petA;
 
     protected function setUp(): void
@@ -43,22 +50,22 @@ class Phase2ApiContractTest extends TestCase
         $this->suffix = strtolower(Str::random(6));
 
         $this->clinicA = Clinic::create([
-            'name' => 'Contract A ' . $this->suffix,
-            'slug' => 'contract-a-' . $this->suffix,
+            'name' => 'Contract A '.$this->suffix,
+            'slug' => 'contract-a-'.$this->suffix,
             'address' => 'Jl. Contract A',
             'is_active' => true,
         ]);
         $this->clinicB = Clinic::create([
-            'name' => 'Contract B ' . $this->suffix,
-            'slug' => 'contract-b-' . $this->suffix,
+            'name' => 'Contract B '.$this->suffix,
+            'slug' => 'contract-b-'.$this->suffix,
             'address' => 'Jl. Contract B',
             'is_active' => true,
         ]);
 
         $mkUser = function (string $tag, ?int $clinicId, string $role = 'user') {
             return User::create([
-                'name' => $tag, 'email' => $tag . $this->suffix . '@contract.test',
-                'password' => Hash::make('password123'),
+                'name' => $tag, 'email' => $tag.$this->suffix.'@contract.test',
+                'password' => Hash::make('UjiKuat2026'),
                 'role' => $role, 'clinic_id' => $clinicId,
             ]);
         };
@@ -72,7 +79,7 @@ class Phase2ApiContractTest extends TestCase
             'start_time' => '08:00:00', 'end_time' => '17:00:00',
         ]);
         $this->serviceA = Service::create([
-            'name' => 'Layanan Contract ' . $this->suffix, 'price' => 75000,
+            'name' => 'Layanan Contract '.$this->suffix, 'price' => 75000,
             'is_active' => true, 'clinic_id' => $this->clinicA->id,
         ]);
         $this->petA = Pet::create([
@@ -87,7 +94,7 @@ class Phase2ApiContractTest extends TestCase
         $token = $user->createToken('phase2-test')->plainTextToken;
 
         return $this->withHeaders(array_merge([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
         ], $headers));
     }
@@ -97,7 +104,7 @@ class Phase2ApiContractTest extends TestCase
     public function test_login_envelope_and_required_fields(): void
     {
         $res = $this->postJson('/api/auth/login', [
-            'email' => $this->userA->email, 'password' => 'password123',
+            'email' => $this->userA->email, 'password' => 'UjiKuat2026',
         ])->assertOk();
 
         $res->assertJsonStructure([
@@ -238,7 +245,7 @@ class Phase2ApiContractTest extends TestCase
     public function test_reviews_pagination_present_and_additive(): void
     {
         $res = $this->apiAs($this->userA)
-            ->getJson('/api/doctors/' . $this->doctorA->id . '/reviews')->assertOk();
+            ->getJson('/api/doctors/'.$this->doctorA->id.'/reviews')->assertOk();
         $res->assertJsonStructure([
             'success',
             'data' => ['reviews', 'average_rating', 'total_reviews'],
@@ -249,14 +256,14 @@ class Phase2ApiContractTest extends TestCase
     public function test_nested_histories_keep_documented_shape(): void
     {
         $w = $this->apiAs($this->userA)
-            ->getJson('/api/pets/' . $this->petA->id . '/weight-history')->assertOk();
+            ->getJson('/api/pets/'.$this->petA->id.'/weight-history')->assertOk();
         $w->assertJsonStructure([
             'success',
             'data' => ['pet_id', 'records', 'pagination'],
         ]);
 
         $v = $this->apiAs($this->userA)
-            ->getJson('/api/pets/' . $this->petA->id . '/vaccinations')->assertOk();
+            ->getJson('/api/pets/'.$this->petA->id.'/vaccinations')->assertOk();
         $v->assertJsonStructure([
             'success',
             'data' => ['pet_id', 'vaccinations', 'pagination'],
@@ -276,7 +283,7 @@ class Phase2ApiContractTest extends TestCase
         ]);
 
         $res = $this->apiAs($this->userA)
-            ->getJson('/api/bookings/' . $booking->id . '/medical-record')->assertOk();
+            ->getJson('/api/bookings/'.$booking->id.'/medical-record')->assertOk();
         $this->assertTrue($res->json('success'));
         $this->assertNull($res->json('data'));
     }
@@ -315,7 +322,7 @@ class Phase2ApiContractTest extends TestCase
         $this->getJson('/api/services')->assertStatus(422)
             ->assertJsonStructure(['success', 'message']);
 
-        $res = $this->getJson('/api/services?clinic_slug=' . $this->clinicA->slug)->assertOk();
+        $res = $this->getJson('/api/services?clinic_slug='.$this->clinicA->slug)->assertOk();
         $res->assertJsonStructure(['success', 'data']);
         foreach ($res->json('data') as $svc) {
             $this->assertArrayHasKey('id', $svc);

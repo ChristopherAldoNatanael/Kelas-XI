@@ -58,7 +58,7 @@ class BackfillTreatmentConsents extends Command
         $this->info("Consent diperbarui: {$updated}");
 
         if ($failed !== []) {
-            $this->error('Gagal: ' . count($failed));
+            $this->error('Gagal: '.count($failed));
             $this->table(['consent_id', 'message'], array_slice($failed, 0, 50));
 
             return self::FAILURE;

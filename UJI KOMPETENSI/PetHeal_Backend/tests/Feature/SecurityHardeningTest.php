@@ -54,14 +54,14 @@ class SecurityHardeningTest extends TestCase
         $this->owner = User::create([
             'name' => 'Owner '.$suffix,
             'email' => 'owner-'.$suffix.'@hardening.test',
-            'password' => Hash::make('password123'),
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
 
         $doctorUser = User::create([
             'name' => 'Doctor '.$suffix,
             'email' => 'doctor-'.$suffix.'@hardening.test',
-            'password' => Hash::make('password123'),
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);
@@ -91,7 +91,7 @@ class SecurityHardeningTest extends TestCase
 
         $this->postJson('/api/auth/login', [
             'email' => $this->owner->email,
-            'password' => 'password123',
+            'password' => 'UjiKuat2026',
         ])->assertStatus(403);
 
         $token = $this->owner->createToken('test')->plainTextToken;

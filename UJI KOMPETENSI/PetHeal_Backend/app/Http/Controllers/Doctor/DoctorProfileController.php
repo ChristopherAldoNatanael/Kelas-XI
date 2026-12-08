@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Doctor;
 
 use App\Models\AuditLog;
+use App\Rules\StrongPassword;
 use App\Services\ImageService;
 use App\Services\OtpService;
 use App\Services\PasswordOtpFlow;
@@ -55,8 +56,8 @@ class DoctorProfileController extends DoctorPortalController
         $photoPath = null;
 
         if ($request->hasFile('photo')) {
-            $fileName = time() . '_' . uniqid() . '.jpg';
-            $photoPath = ImageService::process($request->file('photo'), 'doctors/' . $fileName, 800, 80);
+            $fileName = time().'_'.uniqid().'.jpg';
+            $photoPath = ImageService::process($request->file('photo'), 'doctors/'.$fileName, 800, 80);
         }
 
         DB::transaction(function () use ($data, $photoPath, $doctor, $user, $request) {
@@ -104,7 +105,7 @@ class DoctorProfileController extends DoctorPortalController
             $hash = $pending['hash'];
         } else {
             $data = $request->validate([
-                'password' => ['required', 'string', 'confirmed', new \App\Rules\StrongPassword()],
+                'password' => ['required', 'string', 'confirmed', new StrongPassword],
             ], [
                 'password.required' => __('doctor.new_password_required'),
                 'password.min' => __('doctor.new_password_min'),
@@ -120,7 +121,7 @@ class DoctorProfileController extends DoctorPortalController
             'clinic_id' => $doctor->clinic_id,
         ], $doctor->clinic?->name ?? 'PetHeal', $doctor->name);
 
-        if (!$result['sent']) {
+        if (! $result['sent']) {
             return back()->with('error', __('doctor.password_otp_failed'));
         }
 
@@ -157,7 +158,7 @@ class DoctorProfileController extends DoctorPortalController
         $user = $this->doctor()->user;
         $pending = $this->validPendingPassword($request, $user);
 
-        if (!$pending) {
+        if (! $pending) {
             $this->forgetPasswordState($request);
 
             return back()->withErrors(['code' => __('doctor.verification_expired')]);
@@ -170,12 +171,12 @@ class DoctorProfileController extends DoctorPortalController
             __('doctor.verification_code')
         );
 
-        if (!$result['ok']) {
+        if (! $result['ok']) {
             return back()->withErrors(['code' => $result['message']]);
         }
 
         $user->update(['password' => $pending['hash']]);
-        $user->forceFill(['password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION])->save();
+        $user->forceFill(['password_policy_version' => StrongPassword::POLICY_VERSION])->save();
 
         $this->forgetPasswordState($request);
         $request->session()->regenerate();
@@ -204,7 +205,7 @@ class DoctorProfileController extends DoctorPortalController
      */
     private function pendingPasswordOtp(Request $request, OtpService $otp, $user): ?array
     {
-        if (!$this->validPendingPassword($request, $user)) {
+        if (! $this->validPendingPassword($request, $user)) {
             $this->forgetPasswordState($request);
 
             return null;
@@ -215,7 +216,7 @@ class DoctorProfileController extends DoctorPortalController
             OtpService::PURPOSE_DOCTOR_PASSWORD
         );
 
-        if (!$expiresAt) {
+        if (! $expiresAt) {
             $this->forgetPasswordState($request);
 
             return null;
@@ -239,9 +240,9 @@ class DoctorProfileController extends DoctorPortalController
     {
         $pending = $request->session()->get(self::PASSWORD_PENDING);
 
-        if (!is_array($pending)
+        if (! is_array($pending)
             || (int) ($pending['user_id'] ?? 0) !== (int) $user->id
-            || !isset($pending['hash'], $pending['expires_at'])
+            || ! isset($pending['hash'], $pending['expires_at'])
             || now()->timestamp > (int) $pending['expires_at']) {
             return null;
         }

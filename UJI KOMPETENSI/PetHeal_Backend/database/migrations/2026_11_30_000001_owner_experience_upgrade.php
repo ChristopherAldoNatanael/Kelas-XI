@@ -29,15 +29,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            if (!Schema::hasColumn('users', 'disabled_at')) {
+            if (! Schema::hasColumn('users', 'disabled_at')) {
                 $table->timestamp('disabled_at')->nullable()->after('email_verified_at');
             }
-            if (!Schema::hasColumn('users', 'last_login_at')) {
+            if (! Schema::hasColumn('users', 'last_login_at')) {
                 $table->timestamp('last_login_at')->nullable()->after('disabled_at');
             }
         });
 
-        if (!Schema::hasTable('staff_invitations')) {
+        if (! Schema::hasTable('staff_invitations')) {
             Schema::create('staff_invitations', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('clinic_id')->constrained()->cascadeOnDelete();
@@ -57,15 +57,15 @@ return new class extends Migration
         }
 
         Schema::table('clinics', function (Blueprint $table) {
-            if (!Schema::hasColumn('clinics', 'is_published')) {
+            if (! Schema::hasColumn('clinics', 'is_published')) {
                 $table->boolean('is_published')->default(true)->after('is_active');
             }
-            if (!Schema::hasColumn('clinics', 'published_at')) {
+            if (! Schema::hasColumn('clinics', 'published_at')) {
                 $table->timestamp('published_at')->nullable()->after('is_published');
             }
         });
 
-        if (!Schema::hasTable('clinic_closures')) {
+        if (! Schema::hasTable('clinic_closures')) {
             Schema::create('clinic_closures', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('clinic_id')->constrained()->cascadeOnDelete();
@@ -80,13 +80,13 @@ return new class extends Migration
         }
 
         Schema::table('clinic_experience_reviews', function (Blueprint $table) {
-            if (!Schema::hasColumn('clinic_experience_reviews', 'reply')) {
+            if (! Schema::hasColumn('clinic_experience_reviews', 'reply')) {
                 $table->text('reply')->nullable()->after('review');
             }
-            if (!Schema::hasColumn('clinic_experience_reviews', 'replied_at')) {
+            if (! Schema::hasColumn('clinic_experience_reviews', 'replied_at')) {
                 $table->timestamp('replied_at')->nullable()->after('reply');
             }
-            if (!Schema::hasColumn('clinic_experience_reviews', 'replied_by')) {
+            if (! Schema::hasColumn('clinic_experience_reviews', 'replied_by')) {
                 $table->foreignId('replied_by')->nullable()->after('replied_at')
                     ->constrained('users')->nullOnDelete();
             }
@@ -150,7 +150,7 @@ return new class extends Migration
 
     private function addIndexIfMissing(string $table, array $columns, string $name): void
     {
-        if (!Schema::hasTable($table)) {
+        if (! Schema::hasTable($table)) {
             return;
         }
 

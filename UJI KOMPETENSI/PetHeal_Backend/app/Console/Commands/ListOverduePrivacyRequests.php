@@ -8,6 +8,7 @@ use Illuminate\Console\Command;
 class ListOverduePrivacyRequests extends Command
 {
     protected $signature = 'privacy:list-overdue';
+
     protected $description = 'Tampilkan permintaan PDP yang melewati SLA (read-only)';
 
     public function handle(): int

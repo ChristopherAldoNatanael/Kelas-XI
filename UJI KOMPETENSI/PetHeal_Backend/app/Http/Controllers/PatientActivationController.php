@@ -5,9 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\AuditLog;
 use App\Models\PatientActivationToken;
 use App\Models\User;
+use App\Rules\StrongPassword;
+use App\Services\HumanVerificationGate;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 /**
  * Aktivasi akun pasien yang dibuat dari kunjungan walk-in.
@@ -25,11 +28,11 @@ class PatientActivationController extends Controller
     {
         $activation = $this->findUsable($token);
 
-        if (!$activation) {
+        if (! $activation) {
             return view('auth.patient-activate-error');
         }
 
-        return view('auth.patient-activate', app(\App\Services\HumanVerificationGate::class)
+        return view('auth.patient-activate', app(HumanVerificationGate::class)
             ->viewData('patient_activate') + [
                 'token' => $token,
                 'activation' => $activation,
@@ -41,14 +44,14 @@ class PatientActivationController extends Controller
     {
         $activation = $this->findUsable($token);
 
-        if (!$activation) {
+        if (! $activation) {
             return view('auth.patient-activate-error');
         }
 
-        $verification = app(\App\Services\HumanVerificationGate::class);
+        $verification = app(HumanVerificationGate::class);
         $check = $verification->verify($request, 'patient_activate');
 
-        if (!$check['ok']) {
+        if (! $check['ok']) {
             return back()
                 ->withErrors(['captcha_answer' => $check['payload']['message'] ?? 'Verifikasi keamanan gagal.'])
                 ->with($verification->viewData('patient_activate'));
@@ -61,18 +64,18 @@ class PatientActivationController extends Controller
                 'required', 'email', 'max:190',
                 // Email baru tidak boleh dipakai akun lain. Abaikan akun ini
                 // sendiri agar pasien boleh mempertahankan email yang sama.
-                \Illuminate\Validation\Rule::unique('users', 'email')->ignore($user->id),
+                Rule::unique('users', 'email')->ignore($user->id),
             ],
             'password' => [
                 'required',
                 'string',
                 'max:72',
                 'confirmed',
-                new \App\Rules\StrongPassword($user->name, $request->input('email')),
+                new StrongPassword($user->name, $request->input('email')),
             ],
         ], [
             'email.unique' => 'Email ini sudah dipakai akun lain. Masuk dengan email tersebut, atau hubungi klinik.',
-            'password.min' => 'Kata sandi minimal ' . \App\Rules\StrongPassword::MIN_LENGTH . ' karakter.',
+            'password.min' => 'Kata sandi minimal '.StrongPassword::MIN_LENGTH.' karakter.',
         ]);
 
         DB::transaction(function () use ($user, $activation, $validated) {
@@ -84,7 +87,7 @@ class PatientActivationController extends Controller
             $user->forceFill([
                 'email' => strtolower(trim($validated['email'])),
                 'password' => Hash::make($validated['password']),
-                'password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION,
+                'password_policy_version' => StrongPassword::POLICY_VERSION,
                 'email_verified_at' => now(),
             ])->save();
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\MedicalRecord;
 use App\Models\Pet;
 use App\Models\PetCaregiver;
 use App\Models\User;
@@ -22,11 +23,10 @@ use Illuminate\Validation\Rule;
 class PetCaregiverController extends Controller
 {
     private const MAX_CAREGIVERS = 5;
+
     private const INVITE_DAYS = 14;
 
-    public function __construct(private readonly FCMService $fcm)
-    {
-    }
+    public function __construct(private readonly FCMService $fcm) {}
 
     /** Daftar pengasuh untuk satu hewan — hanya pemilik. */
     public function indexForPet(Request $request, int $petId)
@@ -70,7 +70,7 @@ class PetCaregiverController extends Controller
 
         $user = User::whereRaw('LOWER(email) = ?', [mb_strtolower(trim($validated['email']))])->first();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'success' => false,
                 'message' => 'Email tersebut belum terdaftar di PetHeal. Pengasuh perlu membuat akun terlebih dahulu.',
@@ -97,7 +97,7 @@ class PetCaregiverController extends Controller
             ->whereIn('status', [PetCaregiver::STATUS_ACTIVE, PetCaregiver::STATUS_INVITED])
             ->count();
 
-        if (!$link && $activeCount >= self::MAX_CAREGIVERS) {
+        if (! $link && $activeCount >= self::MAX_CAREGIVERS) {
             return response()->json([
                 'success' => false,
                 'message' => 'Maksimal 5 pengasuh per hewan.',
@@ -340,7 +340,7 @@ class PetCaregiverController extends Controller
     {
         $pet = Pet::where('user_id', $request->user()->id)->find($petId);
 
-        if (!$pet) {
+        if (! $pet) {
             abort(404);
         }
 
@@ -355,7 +355,7 @@ class PetCaregiverController extends Controller
             ->where('status', PetCaregiver::STATUS_INVITED)
             ->first();
 
-        if (!$link) {
+        if (! $link) {
             abort(404);
         }
 
@@ -372,15 +372,15 @@ class PetCaregiverController extends Controller
      */
     public function careSummary(Request $request, int $petId)
     {
-        if (!PetAccess::canReadCare($request->user(), $petId)) {
+        if (! PetAccess::canReadCare($request->user(), $petId)) {
             abort(404);
         }
 
         $pet = Pet::with('user:id,name')->findOrFail($petId);
 
-        $record = \App\Models\MedicalRecord::with(['clinic:id,name,phone', 'prescriptionItems', 'doctor:id,name'])
+        $record = MedicalRecord::with(['clinic:id,name,phone', 'prescriptionItems', 'doctor:id,name'])
             ->where('pet_id', $petId)
-            ->where('status', \App\Models\MedicalRecord::STATUS_FINAL)
+            ->where('status', MedicalRecord::STATUS_FINAL)
             ->orderByDesc('finalized_at')
             ->orderByDesc('id')
             ->first();

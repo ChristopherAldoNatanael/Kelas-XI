@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\Clinic;
 use Illuminate\Console\Command;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -88,12 +89,12 @@ class SeedDemoClinicLocation extends Command
             $hasCoordinates = $clinic->latitude !== null && $clinic->longitude !== null;
 
             if ($hasCoordinates && ! $force) {
-                $rows[] = [$clinic->id, $clinic->name, 'sudah ada', $clinic->latitude . ', ' . $clinic->longitude];
+                $rows[] = [$clinic->id, $clinic->name, 'sudah ada', $clinic->latitude.', '.$clinic->longitude];
 
                 continue;
             }
 
-            $city = $this->detectCity($clinic->address . ' ' . $clinic->city . ' ' . $clinic->district);
+            $city = $this->detectCity($clinic->address.' '.$clinic->city.' '.$clinic->district);
             if ($city === null) {
                 $skipped[] = $clinic;
                 $rows[] = [$clinic->id, $clinic->name, 'dilewati', 'kota tidak dikenali dari alamat'];
@@ -105,7 +106,7 @@ class SeedDemoClinicLocation extends Command
             $lng = $this->jitter($city['lng']);
 
             $updates[] = [$clinic, $lat, $lng, $city['label']];
-            $rows[] = [$clinic->id, $clinic->name, $city['label'], number_format($lat, 6, '.', '') . ', ' . number_format($lng, 6, '.', '')];
+            $rows[] = [$clinic->id, $clinic->name, $city['label'], number_format($lat, 6, '.', '').', '.number_format($lng, 6, '.', '')];
         }
 
         $this->table(['ID', 'Klinik', 'Kota', 'Koordinat'], $rows);
@@ -113,7 +114,7 @@ class SeedDemoClinicLocation extends Command
         if ($skipped !== []) {
             $this->warn('Dilewati (tambahkan nama kota ke kolom address, lalu jalankan ulang):');
             foreach ($skipped as $clinic) {
-                $this->line('  - #' . $clinic->id . ' ' . $clinic->name . ' — alamat: ' . ($clinic->address ?: '(kosong)'));
+                $this->line('  - #'.$clinic->id.' '.$clinic->name.' — alamat: '.($clinic->address ?: '(kosong)'));
             }
         }
 
@@ -124,7 +125,7 @@ class SeedDemoClinicLocation extends Command
         }
 
         if ($dryRun) {
-            $this->info('Dry-run: ' . count($updates) . ' klinik akan diisi. Tidak ada data yang ditulis.');
+            $this->info('Dry-run: '.count($updates).' klinik akan diisi. Tidak ada data yang ditulis.');
 
             return self::SUCCESS;
         }
@@ -135,15 +136,15 @@ class SeedDemoClinicLocation extends Command
                 'longitude' => round($lng, 7),
             ])->save();
 
-            $this->line("Ditulis: #{$clinic->id} {$clinic->name} → {$cityLabel} (" . round($lat, 6) . ', ' . round($lng, 6) . ')');
+            $this->line("Ditulis: #{$clinic->id} {$clinic->name} → {$cityLabel} (".round($lat, 6).', '.round($lng, 6).')');
         }
 
-        $this->info('Selesai: ' . count($updates) . ' klinik diberi koordinat contoh.');
+        $this->info('Selesai: '.count($updates).' klinik diberi koordinat contoh.');
 
         return self::SUCCESS;
     }
 
-    /** @return \Illuminate\Support\Collection<int, Clinic> */
+    /** @return Collection<int, Clinic> */
     private function clinicsToProcess()
     {
         $filter = trim((string) $this->option('clinic'));
@@ -168,11 +169,11 @@ class SeedDemoClinicLocation extends Command
      */
     private function detectCity(string $address): ?array
     {
-        $haystack = ' ' . Str::lower(Str::squish($address)) . ' ';
+        $haystack = ' '.Str::lower(Str::squish($address)).' ';
 
         foreach (self::CITY_CENTERS as $city) {
             foreach ($city['keys'] as $key) {
-                if (str_contains($haystack, ' ' . $key . ' ') || str_contains($haystack, ' ' . $key . ',') || str_contains($haystack, ',' . $key . ' ')) {
+                if (str_contains($haystack, ' '.$key.' ') || str_contains($haystack, ' '.$key.',') || str_contains($haystack, ','.$key.' ')) {
                     return $city;
                 }
             }

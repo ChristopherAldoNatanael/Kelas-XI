@@ -13,7 +13,8 @@
 - LARANGAN KERAS: jangan akses `https://127.0.0.1:8000` (menyebabkan `Invalid request (Unsupported SSL request)`). Jangan pakai `start-https.bat` / `ssl/ssl-router.php` — `php -S` tidak support TLS, file itu menyesatkan, ABAIKAN.
 - `.env` aktif (dicek langsung, bukan asumsi): `APP_URL=http://127.0.0.1:8000`, `ASSET_URL` sama, `APP_TIMEZONE=Asia/Jakarta`. Bila `APP_URL` diisi URL ngrok, `AppServiceProvider` force `https`; URL aset tetap mengikuti host request lewat `UseRequestAssetOrigin`.
 - Tunnel: saat `APP_DEBUG=true`, halaman **web** berpotensi menampilkan stack trace. `AppServiceProvider` otomatis mematikan debug untuk host ngrok/cloudflare (API memang sudah tersanitasi).
-- Admin demo: `admin@petheal.com` / `admin123`. URL: lokal `http://127.0.0.1:8000/admin/login`, ngrok `https://envious-reselect-darn.ngrok-free.dev/admin/login`.
+- Admin demo: **jangan pakai `admin@petheal.com`** — akun itu masih ada di DB lokal, tetapi `php artisan petheal:security-check` menandainya **FATAL**. Jangan menghapusnya tanpa izin pemilik proyek; buat akun staf baru lewat panel **Staf & Akses** atau `petheal:secure-credentials`. URL panel: lokal `http://127.0.0.1:8000/admin/login`.
+- Peta dokumentasi: mulai dari `../docs/INDEX.md`. Aturan CI, Pint, Larastan, coverage, dan OpenAPI: `../docs/CI_CD.md`.
 
 ## 3. Gaya Kode
 - Ikuti gaya Laravel 12 existing: controller di `app/Http/Controllers/Api/*` dan `Admin/*`, FormRequest bila validasi panjang, Resource secukupnya.
@@ -38,6 +39,17 @@ php artisan route:list --path=admin
 curl.exe -s --max-time 15 "https://envious-reselect-darn.ngrok-free.dev/api/health"
 curl.exe -s --max-time 10 http://127.0.0.1:8000/admin/login -o NUL -w "%{http_code}\n"
 ```
+
+Gerbang mutu (sama seperti CI, lihat `../docs/CI_CD.md`):
+```powershell
+vendor\bin\pint --test                         # gaya kode (perbaiki: tanpa --test)
+vendor\bin\phpstan analyse --memory-limit=2G    # Larastan level 5 + baseline
+vendor\bin\phpunit --do-not-fail-on-warning     # 780 test (DB pet_heal_test, .env.testing)
+php artisan scramble:export --path=public/openapi.json  # setelah ubah route/controller
+php artisan petheal:security-check
+```
+
+E2E web (Playwright): lihat `e2e/README.md`.
 - Jangan `commit/push/PR` kecuali diminta eksplisit. Jangan ubah git config, jangan force-push.
 - Jangan buat file baru kecuali perlu; utamakan edit file existing. Jangan buat `*.md` dokumentasi baru di luar `docs/` kecuali diminta.
 

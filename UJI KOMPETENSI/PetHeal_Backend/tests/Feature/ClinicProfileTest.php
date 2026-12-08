@@ -24,9 +24,13 @@ class ClinicProfileTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $adminA;
+
     private User $superAdmin;
 
     protected function setUp(): void
@@ -36,8 +40,8 @@ class ClinicProfileTest extends TestCase
         $this->suffix = strtolower(Str::random(6));
 
         $this->clinicA = Clinic::create([
-            'name' => 'CP A ' . $this->suffix,
-            'slug' => 'cp-a-' . $this->suffix,
+            'name' => 'CP A '.$this->suffix,
+            'slug' => 'cp-a-'.$this->suffix,
             'address' => 'Jl. CP A',
             'phone' => '021-111',
             'email' => 'a@cp.test',
@@ -46,20 +50,20 @@ class ClinicProfileTest extends TestCase
             'is_active' => true,
         ]);
         $this->clinicB = Clinic::create([
-            'name' => 'CP B ' . $this->suffix,
-            'slug' => 'cp-b-' . $this->suffix,
+            'name' => 'CP B '.$this->suffix,
+            'slug' => 'cp-b-'.$this->suffix,
             'address' => 'Jl. CP B',
             'is_active' => true,
         ]);
 
         $this->adminA = User::create([
-            'name' => 'cpadmina', 'email' => 'cpadmina' . $this->suffix . '@cp.test',
-            'password' => Hash::make('password123'),
+            'name' => 'cpadmina', 'email' => 'cpadmina'.$this->suffix.'@cp.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin', 'clinic_id' => $this->clinicA->id,
         ]);
         $this->superAdmin = User::create([
-            'name' => 'cpsuper', 'email' => 'cpsuper' . $this->suffix . '@cp.test',
-            'password' => Hash::make('password123'),
+            'name' => 'cpsuper', 'email' => 'cpsuper'.$this->suffix.'@cp.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'super_admin', 'clinic_id' => null,
         ]);
     }
@@ -119,7 +123,7 @@ class ClinicProfileTest extends TestCase
             ->assertRedirect(route('admin.settings', ['tab' => 'klinik']));
 
         $fresh = $this->clinicA->fresh();
-        $this->assertSame('cp-a-' . $this->suffix, $fresh->slug);
+        $this->assertSame('cp-a-'.$this->suffix, $fresh->slug);
         $this->assertTrue((bool) $fresh->is_active);
         $this->assertSame('CP A Renamed', $fresh->name);
     }
@@ -134,7 +138,7 @@ class ClinicProfileTest extends TestCase
             ])
             ->assertRedirect(route('admin.settings', ['tab' => 'klinik']));
 
-        $this->assertSame('CP B ' . $this->suffix, $this->clinicB->fresh()->name);
+        $this->assertSame('CP B '.$this->suffix, $this->clinicB->fresh()->name);
     }
 
     public function test_clinic_admin_can_upload_logo(): void
@@ -150,7 +154,7 @@ class ClinicProfileTest extends TestCase
 
         $logoPath = $this->clinicA->fresh()->logo_path;
         $this->assertNotNull($logoPath);
-        $fullPath = storage_path('app/public/' . $logoPath);
+        $fullPath = storage_path('app/public/'.$logoPath);
         $this->assertFileExists($fullPath);
         @unlink($fullPath);
     }

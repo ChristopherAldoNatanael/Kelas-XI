@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Pet;
-use App\Support\PetAccess;
 use App\Models\Vaccination;
+use App\Support\PetAccess;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +17,7 @@ class VaccinationController extends Controller
      */
     public function index(Request $request, int $petId): JsonResponse
     {
-        if (!PetAccess::canReadCare($request->user(), $petId)) {
+        if (! PetAccess::canReadCare($request->user(), $petId)) {
             abort(404);
         }
 
@@ -26,12 +26,12 @@ class VaccinationController extends Controller
         $vaccinations = $pet->vaccinations()
             ->latest('date_administered')
             ->paginate(20);
-        
+
         $upcoming = $pet->vaccinations()
             ->upcomingDue()
             ->orderBy('next_due_date', 'asc')
             ->get();
-        
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -45,10 +45,9 @@ class VaccinationController extends Controller
                     'per_page' => $vaccinations->perPage(),
                     'total' => $vaccinations->total(),
                 ],
-            ]
+            ],
         ]);
     }
-
 
     /**
      * Sertifikat vaksinasi siap unduh.
@@ -59,7 +58,7 @@ class VaccinationController extends Controller
      */
     public function certificate(Request $request, int $petId)
     {
-        if (!PetAccess::canReadCare($request->user(), $petId)) {
+        if (! PetAccess::canReadCare($request->user(), $petId)) {
             abort(404);
         }
 
@@ -75,7 +74,7 @@ class VaccinationController extends Controller
             ], 422);
         }
 
-        $certificateNumber = 'VAC-' . now()->format('Ymd') . '-' . str_pad((string) $pet->id, 4, '0', STR_PAD_LEFT);
+        $certificateNumber = 'VAC-'.now()->format('Ymd').'-'.str_pad((string) $pet->id, 4, '0', STR_PAD_LEFT);
 
         $pdf = Pdf::loadView('medical-records.vaccination-certificate', [
             'pet' => $pet,
@@ -85,7 +84,7 @@ class VaccinationController extends Controller
             'issuedAt' => now(),
         ])->setPaper('a4', 'portrait');
 
-        $filename = 'Sertifikat-Vaksin-' . preg_replace('/[^A-Za-z0-9]+/', '-', $pet->name) . '-' . now()->format('Ymd') . '.pdf';
+        $filename = 'Sertifikat-Vaksin-'.preg_replace('/[^A-Za-z0-9]+/', '-', $pet->name).'-'.now()->format('Ymd').'.pdf';
 
         return $pdf->download($filename);
     }
@@ -104,11 +103,11 @@ class VaccinationController extends Controller
             'veterinarian' => 'nullable|string|max:200',
             'notes' => 'nullable|string|max:500',
         ]);
-        
+
         $pet = $request->user()->pets()->findOrFail($petId);
-        
+
         $vaccination = $pet->vaccinations()->create($validated);
-        
+
         return response()->json([
             'success' => true,
             'message' => 'Vaccination recorded successfully',
@@ -153,7 +152,7 @@ class VaccinationController extends Controller
         }
 
         $vaccination->update($validated);
-        
+
         return response()->json([
             'success' => true,
             'message' => 'Vaccination updated successfully',
@@ -169,7 +168,7 @@ class VaccinationController extends Controller
         $pet = $request->user()->pets()->findOrFail($petId);
         $vaccination = $pet->vaccinations()->findOrFail($vaccinationId);
         $vaccination->delete();
-        
+
         return response()->json([
             'success' => true,
             'message' => 'Vaccination record deleted',

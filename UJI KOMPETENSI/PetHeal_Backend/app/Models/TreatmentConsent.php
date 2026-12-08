@@ -7,9 +7,13 @@ use Illuminate\Database\Eloquent\Model;
 class TreatmentConsent extends Model
 {
     public const TYPE_TINDAKAN = 'tindakan';
+
     public const TYPE_ANESTESI = 'anestesi';
+
     public const TYPE_EUTHANASIA = 'euthanasia';
+
     public const TYPE_RAWAT_INAP = 'rawat_inap';
+
     public const TYPE_DARURAT = 'darurat';
 
     public const TYPES = [

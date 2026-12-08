@@ -73,7 +73,7 @@ class VerifyAuditChain extends Command
         }
 
         $this->info("Baris diperiksa: {$checked}");
-        $this->info('Masalah: ' . count($issues));
+        $this->info('Masalah: '.count($issues));
 
         if ($issues !== []) {
             $this->table(

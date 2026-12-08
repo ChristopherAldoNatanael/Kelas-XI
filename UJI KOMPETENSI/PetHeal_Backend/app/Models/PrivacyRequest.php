@@ -7,10 +7,15 @@ use Illuminate\Database\Eloquent\Model;
 class PrivacyRequest extends Model
 {
     public const TYPE_ACCESS = 'access';
+
     public const TYPE_CORRECTION = 'correction';
+
     public const TYPE_ERASURE = 'erasure';
+
     public const TYPE_RESTRICTION = 'restriction';
+
     public const TYPE_PORTABILITY = 'portability';
+
     public const TYPE_OBJECTION = 'objection';
 
     public const TYPES = [
@@ -23,9 +28,13 @@ class PrivacyRequest extends Model
     ];
 
     public const STATUS_RECEIVED = 'received';
+
     public const STATUS_VERIFIED = 'verified';
+
     public const STATUS_IN_PROGRESS = 'in_progress';
+
     public const STATUS_COMPLETED = 'completed';
+
     public const STATUS_REJECTED = 'rejected';
 
     public const STATUSES = [

@@ -26,8 +26,11 @@ class PayAtClinicBookingTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $owner;
+
     private User $admin;
+
     private Booking $booking;
 
     protected function setUp(): void
@@ -37,30 +40,30 @@ class PayAtClinicBookingTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'Klinik Tunai ' . $suffix,
-            'slug' => 'klinik-tunai-' . $suffix,
+            'name' => 'Klinik Tunai '.$suffix,
+            'slug' => 'klinik-tunai-'.$suffix,
             'address' => 'Jl. Tunai',
             'is_active' => true,
         ]);
 
         $this->owner = User::create([
             'name' => 'Pemilik Tunai',
-            'email' => 'owner-tunai-' . $suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'owner-tunai-'.$suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->admin = User::create([
             'name' => 'Admin Tunai',
-            'email' => 'admin-tunai-' . $suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'admin-tunai-'.$suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $doctor = Doctor::create([
-            'name' => 'Dr Tunai ' . $suffix,
+            'name' => 'Dr Tunai '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -70,7 +73,7 @@ class PayAtClinicBookingTest extends TestCase
         ]);
 
         $service = Service::create([
-            'name' => 'Layanan Tunai ' . $suffix,
+            'name' => 'Layanan Tunai '.$suffix,
             'price' => 100000,
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -78,7 +81,7 @@ class PayAtClinicBookingTest extends TestCase
 
         $pet = Pet::create([
             'user_id' => $this->owner->id,
-            'name' => 'Pet Tunai ' . $suffix,
+            'name' => 'Pet Tunai '.$suffix,
             'species' => 'Cat',
             'gender' => 'male',
         ]);
@@ -112,7 +115,7 @@ class PayAtClinicBookingTest extends TestCase
             'user_id' => $this->owner->id,
             'payable_type' => Booking::class,
             'payable_id' => $this->booking->id,
-            'provider_order_id' => 'BOOKING-' . $this->booking->id . '-OLD',
+            'provider_order_id' => 'BOOKING-'.$this->booking->id.'-OLD',
             'environment' => 'sandbox',
             'gross_amount' => 70000,
             'currency' => 'IDR',
@@ -124,9 +127,9 @@ class PayAtClinicBookingTest extends TestCase
         $token = $this->owner->createToken('pay-at-clinic')->plainTextToken;
 
         $this->withHeaders([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
-        ])->postJson('/api/bookings/' . $this->booking->id . '/pay-at-clinic')
+        ])->postJson('/api/bookings/'.$this->booking->id.'/pay-at-clinic')
             ->assertOk()
             ->assertJsonPath('success', true);
 
@@ -148,13 +151,13 @@ class PayAtClinicBookingTest extends TestCase
         $token = $this->owner->createToken('pay-at-clinic-confirm')->plainTextToken;
 
         $this->withHeaders([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
-        ])->postJson('/api/bookings/' . $this->booking->id . '/pay-at-clinic')
+        ])->postJson('/api/bookings/'.$this->booking->id.'/pay-at-clinic')
             ->assertOk();
 
         $this->actingAs($this->admin)
-            ->post('/admin/payments/' . $this->booking->id . '/confirm', [
+            ->post('/admin/payments/'.$this->booking->id.'/confirm', [
                 'amount' => 70000,
                 'notes' => 'Lunas tunai di kasir',
             ])
@@ -170,8 +173,8 @@ class PayAtClinicBookingTest extends TestCase
     {
         $other = User::create([
             'name' => 'Pemilik Lain',
-            'email' => 'lain-' . Str::random(6) . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'lain-'.Str::random(6).'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => $this->clinic->id,
         ]);
@@ -179,9 +182,9 @@ class PayAtClinicBookingTest extends TestCase
         $token = $other->createToken('pay-at-clinic-other')->plainTextToken;
 
         $this->withHeaders([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
-        ])->postJson('/api/bookings/' . $this->booking->id . '/pay-at-clinic')
+        ])->postJson('/api/bookings/'.$this->booking->id.'/pay-at-clinic')
             ->assertNotFound();
     }
 
@@ -196,9 +199,9 @@ class PayAtClinicBookingTest extends TestCase
         $token = $this->owner->createToken('pay-at-clinic-dp-unpaid')->plainTextToken;
 
         $this->withHeaders([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
-        ])->postJson('/api/bookings/' . $this->booking->id . '/pay-at-clinic')
+        ])->postJson('/api/bookings/'.$this->booking->id.'/pay-at-clinic')
             ->assertStatus(422)
             ->assertJsonPath('success', false)
             ->assertJsonPath(

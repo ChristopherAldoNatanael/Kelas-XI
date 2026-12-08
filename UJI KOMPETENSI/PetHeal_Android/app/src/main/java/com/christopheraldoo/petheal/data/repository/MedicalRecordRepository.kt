@@ -16,7 +16,8 @@ data class MedicalRecordPage(
 
 @Singleton
 class MedicalRecordRepository @Inject constructor(
-    private val apiService: ApiService
+    private val apiService: ApiService,
+    private val offlineCache: com.christopheraldoo.petheal.data.local.OfflineCache
 ) {
     companion object {
         private const val TAG = "MedicalRecordRepository"
@@ -126,13 +127,17 @@ class MedicalRecordRepository @Inject constructor(
             }
 
             if (collected.isEmpty() && failureMessage != null) {
-                Result.Error(failureMessage ?: "Failed to get medical records")
+                cachedRecords() ?: Result.Error(failureMessage ?: "Failed to get medical records")
             } else {
                 if (page > MAX_PAGES && lastPage > MAX_PAGES) {
                     Log.w(TAG, "getMedicalRecords: berhenti di batas $MAX_PAGES halaman (last_page=$lastPage)")
                 }
                 val records = collected.values.toList()
                 recordsCache = records
+                offlineCache.save(
+                    com.christopheraldoo.petheal.data.local.OfflineCache.KEY_MEDICAL_RECORDS,
+                    records
+                )
                 records.forEach { record ->
                     record.id?.let { recordDetailCache[it] = record }
                 }
@@ -140,8 +145,18 @@ class MedicalRecordRepository @Inject constructor(
             }
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getMedicalRecords exception", e)
-            Result.Error(userFriendlyExceptionMessage(e))
+            cachedRecords() ?: Result.Error(userFriendlyExceptionMessage(e))
         }
+    }
+
+    /** Riwayat medis terakhir yang berhasil dimuat (mode offline). */
+    private fun cachedRecords(): Result<List<MedicalRecord>>? {
+        val cached = offlineCache.load<List<MedicalRecord>>(
+            com.christopheraldoo.petheal.data.local.OfflineCache.KEY_MEDICAL_RECORDS,
+            object : com.google.gson.reflect.TypeToken<List<MedicalRecord>>() {}.type
+        ) ?: return null
+
+        return Result.Success(cached.value, fromCache = true, cachedAt = cached.savedAt)
     }
 
     suspend fun getMedicalRecord(id: Int, forceRefresh: Boolean = false): Result<MedicalRecord> {
@@ -326,17 +341,31 @@ class MedicalRecordRepository @Inject constructor(
             if (response.isSuccessful && response.body()?.success == true) {
                 val records = response.body()?.data ?: emptyList()
                 recordsByPetCache[petId] = records
+                offlineCache.save(perPetKey(petId), records)
                 records.forEach { record ->
                     record.id?.let { recordDetailCache[it] = record }
                 }
                 Result.Success(records)
             } else {
                 Log.e(TAG, "getMedicalRecordsByPet($petId) failed: ${response.body()?.message} (HTTP ${response.code()})")
-                Result.Error(response.body()?.message ?: "Failed to get medical records")
+                cachedRecordsForPet(petId) ?: Result.Error(response.body()?.message ?: "Failed to get medical records")
             }
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getMedicalRecordsByPet($petId) exception", e)
-            Result.Error(userFriendlyExceptionMessage(e))
+            cachedRecordsForPet(petId) ?: Result.Error(userFriendlyExceptionMessage(e))
         }
     }
+
+    /** Snapshot rekam medis SATU hewan (dipakai saat jaringan gagal). */
+    private fun cachedRecordsForPet(petId: Int): Result<List<MedicalRecord>>? {
+        val cached = offlineCache.load<List<MedicalRecord>>(
+            perPetKey(petId),
+            object : com.google.gson.reflect.TypeToken<List<MedicalRecord>>() {}.type
+        ) ?: return null
+
+        return Result.Success(cached.value, fromCache = true, cachedAt = cached.savedAt)
+    }
+
+    private fun perPetKey(petId: Int) =
+        com.christopheraldoo.petheal.data.local.OfflineCache.KEY_MEDICAL_RECORDS + "_pet_" + petId
 }

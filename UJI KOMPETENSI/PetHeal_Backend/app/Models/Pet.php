@@ -29,10 +29,10 @@ class Pet extends Model
     ];
 
     protected $casts = [
-        'age'           => 'integer',
-        'weight'        => 'float',
+        'age' => 'integer',
+        'weight' => 'float',
         'date_of_birth' => 'date:Y-m-d',
-        'neutered_at'   => 'date:Y-m-d',
+        'neutered_at' => 'date:Y-m-d',
     ];
 
     protected $appends = ['photo_url'];
@@ -84,7 +84,7 @@ class Pet extends Model
      */
     public function weightRecords()
     {
-        return $this->hasMany(\App\Models\WeightRecord::class);
+        return $this->hasMany(WeightRecord::class);
     }
 
     /**
@@ -92,6 +92,6 @@ class Pet extends Model
      */
     public function vaccinations()
     {
-        return $this->hasMany(\App\Models\Vaccination::class);
+        return $this->hasMany(Vaccination::class);
     }
 }

@@ -9,9 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 class LegalHoldService
 {
-    public function __construct(private AuditTrailService $audit)
-    {
-    }
+    public function __construct(private AuditTrailService $audit) {}
 
     public function set(MedicalRecord $record, string $reason, User $actor): MedicalRecord
     {

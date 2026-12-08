@@ -22,7 +22,9 @@ class P45PrivacyResponseFileTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $admin;
+
     private User $owner;
 
     protected function setUp(): void
@@ -34,24 +36,24 @@ class P45PrivacyResponseFileTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'P45 ' . $suffix,
-            'slug' => 'p45-' . $suffix,
+            'name' => 'P45 '.$suffix,
+            'slug' => 'p45-'.$suffix,
             'address' => 'Jl. P45',
             'is_active' => true,
         ]);
 
         $this->admin = User::create([
             'name' => 'Admin P45',
-            'email' => 'admin' . $suffix . '@p45.test',
-            'password' => Hash::make('password123'),
+            'email' => 'admin'.$suffix.'@p45.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->owner = User::create([
             'name' => 'Owner P45',
-            'email' => 'owner' . $suffix . '@p45.test',
-            'password' => Hash::make('password123'),
+            'email' => 'owner'.$suffix.'@p45.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
     }
@@ -74,7 +76,7 @@ class P45PrivacyResponseFileTest extends TestCase
         auth()->forgetGuards();
 
         return [
-            'Authorization' => 'Bearer ' . $user->createToken('p45')->plainTextToken,
+            'Authorization' => 'Bearer '.$user->createToken('p45')->plainTextToken,
             'Accept' => 'application/json',
         ];
     }
@@ -116,7 +118,7 @@ class P45PrivacyResponseFileTest extends TestCase
             ->assertJsonPath('data.0.response_file_name', 'salinan-p45.pdf');
 
         $download = $this->withHeaders($headers)
-            ->get('/api/privacy-requests/' . $privacyRequest->id . '/response');
+            ->get('/api/privacy-requests/'.$privacyRequest->id.'/response');
 
         $download->assertOk();
         $this->assertSame($pdf, $download->getContent());
@@ -162,7 +164,7 @@ class P45PrivacyResponseFileTest extends TestCase
         $headers = $this->apiAs($this->owner);
 
         $this->withHeaders($headers)
-            ->getJson('/api/privacy-requests/' . $privacyRequest->id . '/response')
+            ->getJson('/api/privacy-requests/'.$privacyRequest->id.'/response')
             ->assertNotFound()
             ->assertJsonPath('success', false);
     }
@@ -177,7 +179,7 @@ class P45PrivacyResponseFileTest extends TestCase
 
         $this->actingAs($this->admin)
             ->post(route('admin.privacy-requests.response.attach', $privacyRequest->id), [
-                'response_file' => UploadedFile::fake()->createWithContent('locked.pdf', "%PDF-1.4 locked"),
+                'response_file' => UploadedFile::fake()->createWithContent('locked.pdf', '%PDF-1.4 locked'),
             ])
             ->assertRedirect()
             ->assertSessionHas('error');

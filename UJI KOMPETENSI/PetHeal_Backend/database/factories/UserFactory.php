@@ -2,12 +2,14 @@
 
 namespace Database\Factories;
 
+use App\Models\User;
+use App\Rules\StrongPassword;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\User>
+ * @extends Factory<User>
  */
 class UserFactory extends Factory
 {
@@ -30,7 +32,7 @@ class UserFactory extends Factory
             'remember_token' => Str::random(10),
             // Fixture dianggap sudah memenuhi kebijakan sandi terbaru supaya
             // middleware A8 hanya menguji akun lama, bukan semua akun uji.
-            'password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION,
+            'password_policy_version' => StrongPassword::POLICY_VERSION,
         ];
     }
 

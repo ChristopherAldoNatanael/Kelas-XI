@@ -30,11 +30,17 @@ class ServiceRequestFlowTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private Clinic $otherClinic;
+
     private User $patient;
+
     private User $otherPatient;
+
     private Doctor $doctor;
+
     private Pet $pet;
+
     private Service $service;
 
     protected function setUp(): void
@@ -43,25 +49,25 @@ class ServiceRequestFlowTest extends TestCase
         $suffix = Str::lower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'Layanan ' . $suffix, 'slug' => 'layanan-' . $suffix,
+            'name' => 'Layanan '.$suffix, 'slug' => 'layanan-'.$suffix,
             'address' => 'Jl. Layanan', 'is_active' => true,
         ]);
         $this->otherClinic = Clinic::create([
-            'name' => 'Lain ' . $suffix, 'slug' => 'lain-' . $suffix,
+            'name' => 'Lain '.$suffix, 'slug' => 'lain-'.$suffix,
             'address' => 'Jl. Lain', 'is_active' => true,
         ]);
 
         $this->patient = User::create([
-            'name' => 'Pemilik', 'email' => 'owner' . $suffix . '@layanan.test',
-            'password' => Hash::make('password123'), 'role' => 'user',
+            'name' => 'Pemilik', 'email' => 'owner'.$suffix.'@layanan.test',
+            'password' => Hash::make('UjiKuat2026'), 'role' => 'user',
         ]);
         $this->otherPatient = User::create([
-            'name' => 'Pemilik Lain', 'email' => 'other' . $suffix . '@layanan.test',
-            'password' => Hash::make('password123'), 'role' => 'user',
+            'name' => 'Pemilik Lain', 'email' => 'other'.$suffix.'@layanan.test',
+            'password' => Hash::make('UjiKuat2026'), 'role' => 'user',
         ]);
 
         $this->doctor = Doctor::create([
-            'name' => 'Dr Layanan ' . $suffix, 'specialization' => 'Umum', 'is_active' => true,
+            'name' => 'Dr Layanan '.$suffix, 'specialization' => 'Umum', 'is_active' => true,
             'clinic_id' => $this->clinic->id, 'start_time' => '08:00:00', 'end_time' => '17:00:00',
             'available_days' => ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
         ]);
@@ -83,7 +89,7 @@ class ServiceRequestFlowTest extends TestCase
 
     private function headers(User $user): array
     {
-        return ['Authorization' => 'Bearer ' . $user->createToken('sr-test')->plainTextToken];
+        return ['Authorization' => 'Bearer '.$user->createToken('sr-test')->plainTextToken];
     }
 
     private function submittedRequest(array $overrides = []): ServiceRequest
@@ -313,7 +319,7 @@ class ServiceRequestFlowTest extends TestCase
         $request = $this->submittedRequest();
 
         $this->withHeaders($this->headers($this->otherPatient))
-            ->getJson('/api/service-requests/' . $request->id)
+            ->getJson('/api/service-requests/'.$request->id)
             ->assertStatus(404);
     }
 
@@ -322,7 +328,7 @@ class ServiceRequestFlowTest extends TestCase
         $request = $this->offeredRequest();
 
         $response = $this->withHeaders($this->headers($this->patient))
-            ->postJson('/api/service-requests/' . $request->id . '/accept', []);
+            ->postJson('/api/service-requests/'.$request->id.'/accept', []);
 
         $response->assertStatus(200)
             ->assertJsonPath('success', true)
@@ -339,7 +345,7 @@ class ServiceRequestFlowTest extends TestCase
         $request = $this->offeredRequest();
 
         $this->withHeaders($this->headers($this->otherPatient))
-            ->postJson('/api/service-requests/' . $request->id . '/reject', ['note' => 'x'])
+            ->postJson('/api/service-requests/'.$request->id.'/reject', ['note' => 'x'])
             ->assertStatus(404);
 
         $this->assertSame(ServiceRequest::STATUS_OFFERED, $request->fresh()->status);
@@ -351,8 +357,8 @@ class ServiceRequestFlowTest extends TestCase
     {
         return User::create([
             'name' => 'Admin Layanan',
-            'email' => 'admin-' . Str::random(8) . '@layanan.test',
-            'password' => Hash::make('password123'),
+            'email' => 'admin-'.Str::random(8).'@layanan.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinic->id,
         ]);
@@ -367,15 +373,15 @@ class ServiceRequestFlowTest extends TestCase
             ->assertOk()
             ->assertSee($request->code);
 
-        $this->actingAs($admin)->get('/admin/service-requests/' . $request->id)
+        $this->actingAs($admin)->get('/admin/service-requests/'.$request->id)
             ->assertOk()
             ->assertSee('Penawaran');
 
         // Super admin tanpa konteks klinik memilih klinik lebih dulu.
         $super = User::create([
             'name' => 'Super Layanan',
-            'email' => 'super-' . Str::random(8) . '@layanan.test',
-            'password' => Hash::make('password123'),
+            'email' => 'super-'.Str::random(8).'@layanan.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'super_admin',
             'clinic_id' => null,
         ]);
@@ -389,7 +395,7 @@ class ServiceRequestFlowTest extends TestCase
         $request = $this->submittedRequest();
 
         $this->actingAs($this->clinicAdmin())
-            ->post('/admin/service-requests/' . $request->id, [
+            ->post('/admin/service-requests/'.$request->id, [
                 'action' => 'offer',
                 'offer_service_name' => 'USG + Rontgen',
                 'offer_price' => 400000,
@@ -399,7 +405,7 @@ class ServiceRequestFlowTest extends TestCase
                 'offer_schedule_time' => '10:30',
                 'offer_valid_until' => now()->addDays(2)->toDateTimeString(),
             ])
-            ->assertRedirect('/admin/service-requests/' . $request->id);
+            ->assertRedirect('/admin/service-requests/'.$request->id);
 
         $offered = $request->fresh();
         $this->assertSame(ServiceRequest::STATUS_OFFERED, $offered->status);
@@ -413,23 +419,23 @@ class ServiceRequestFlowTest extends TestCase
         $request = $this->submittedRequest();
         $otherAdmin = User::create([
             'name' => 'Admin Lain',
-            'email' => 'admin-' . Str::random(8) . '@layanan.test',
-            'password' => Hash::make('password123'),
+            'email' => 'admin-'.Str::random(8).'@layanan.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->otherClinic->id,
         ]);
 
         $this->actingAs($otherAdmin)
-            ->get('/admin/service-requests/' . $request->id)
+            ->get('/admin/service-requests/'.$request->id)
             ->assertNotFound();
     }
 
     public function test_doctor_recommendation_moves_to_waiting_offer(): void
     {
         $doctorUser = User::create([
-            'name' => 'dr evaluasi ' . Str::random(4),
-            'email' => 'dreval-' . Str::random(8) . '@layanan.test',
-            'password' => Hash::make('password123'),
+            'name' => 'dr evaluasi '.Str::random(4),
+            'email' => 'dreval-'.Str::random(8).'@layanan.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);
@@ -443,12 +449,12 @@ class ServiceRequestFlowTest extends TestCase
             ->assertOk()
             ->assertSee($request->code);
 
-        $this->actingAs($doctorUser)->get('/doctor/service-requests/' . $request->id)
+        $this->actingAs($doctorUser)->get('/doctor/service-requests/'.$request->id)
             ->assertOk()
             ->assertSee('Rekomendasi Medis');
 
         $this->actingAs($doctorUser)
-            ->post('/doctor/service-requests/' . $request->id . '/recommend', [
+            ->post('/doctor/service-requests/'.$request->id.'/recommend', [
                 'doctor_recommendation' => 'Perlu USG abdomen untuk menilai obstruksi.',
                 'doctor_notes' => 'Puasa 8 jam sebelum pemeriksaan.',
             ])
@@ -467,11 +473,11 @@ class ServiceRequestFlowTest extends TestCase
         $request = $this->submittedRequest();
 
         $this->actingAs($this->clinicAdmin())
-            ->post('/admin/service-requests/' . $request->id, [
+            ->post('/admin/service-requests/'.$request->id, [
                 'action' => 'assign_doctor',
                 'doctor_id' => $this->doctor->id,
             ])
-            ->assertRedirect('/admin/service-requests/' . $request->id);
+            ->assertRedirect('/admin/service-requests/'.$request->id);
 
         $updated = $request->fresh();
         $this->assertSame(ServiceRequest::STATUS_WAITING_DOCTOR, $updated->status);
@@ -485,11 +491,11 @@ class ServiceRequestFlowTest extends TestCase
         $this->service()->advance($request, ServiceRequest::STATUS_UNDER_REVIEW);
 
         $this->actingAs($this->clinicAdmin())
-            ->post('/admin/service-requests/' . $request->id, [
+            ->post('/admin/service-requests/'.$request->id, [
                 'action' => 'request_info',
                 'admin_notes' => 'Mohon kirim foto kondisi hewan.',
             ])
-            ->assertRedirect('/admin/service-requests/' . $request->id);
+            ->assertRedirect('/admin/service-requests/'.$request->id);
 
         $updated = $request->fresh();
         $this->assertSame(ServiceRequest::STATUS_UNDER_REVIEW, $updated->status);
@@ -502,7 +508,7 @@ class ServiceRequestFlowTest extends TestCase
         $date = today()->addDay()->toDateString();
 
         $response = $this->actingAs($this->clinicAdmin())
-            ->post('/admin/service-requests/' . $request->id, [
+            ->post('/admin/service-requests/'.$request->id, [
                 'action' => 'offer',
                 'offer_service_name' => 'USG Abdomen',
                 'offer_doctor_id' => $this->doctor->id,
@@ -520,7 +526,7 @@ class ServiceRequestFlowTest extends TestCase
         $request = $this->submittedRequest();
 
         $this->actingAs($this->clinicAdmin())
-            ->get('/admin/service-requests/' . $request->id)
+            ->get('/admin/service-requests/'.$request->id)
             ->assertOk()
             ->assertSee('offerScheduleData', false)
             ->assertSee('Hari praktik', false)

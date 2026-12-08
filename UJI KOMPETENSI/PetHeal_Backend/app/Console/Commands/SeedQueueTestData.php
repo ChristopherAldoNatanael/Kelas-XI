@@ -165,13 +165,13 @@ class SeedQueueTestData extends Command
         $this->table(
             ['Item', 'Nilai'],
             [
-                ['Klinik', $clinic->name . ' (#' . $clinic->id . ')'],
-                ['Dokter', $doctor->name . ' (#' . $doctor->id . ')'],
-                ['Login pemilik', $this->option('owner-email') . ' / ' . $this->option('owner-password')],
-                ['Login admin', $this->option('admin-email') . ' / ' . $this->option('admin-password')],
-                ['Booking A', '#' . $bookings['A']->id . ' — belum check-in (uji check-in Android)'],
-                ['Booking B', '#' . $bookings['B']->id . ' — ' . QueueService::label($bookings['B']->queue_number) . ' menunggu (uji panggil)'],
-                ['Booking C', '#' . $bookings['C']->id . ' — ' . QueueService::label($bookings['C']->queue_number) . ' menunggu (cadangan)'],
+                ['Klinik', $clinic->name.' (#'.$clinic->id.')'],
+                ['Dokter', $doctor->name.' (#'.$doctor->id.')'],
+                ['Login pemilik', $this->option('owner-email').' / '.$this->option('owner-password')],
+                ['Login admin', $this->option('admin-email').' / '.$this->option('admin-password')],
+                ['Booking A', '#'.$bookings['A']->id.' — belum check-in (uji check-in Android)'],
+                ['Booking B', '#'.$bookings['B']->id.' — '.QueueService::label($bookings['B']->queue_number).' menunggu (uji panggil)'],
+                ['Booking C', '#'.$bookings['C']->id.' — '.QueueService::label($bookings['C']->queue_number).' menunggu (cadangan)'],
                 ['Papan admin', '/admin/queue'],
             ]
         );

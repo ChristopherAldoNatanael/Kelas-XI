@@ -46,9 +46,9 @@ class CachePolicy
 
         if ($policy !== null) {
             [$maxAge, $swr] = $policy;
-            $value = 'public, max-age=' . $maxAge;
+            $value = 'public, max-age='.$maxAge;
             if ($swr !== null) {
-                $value .= ', stale-while-revalidate=' . $swr;
+                $value .= ', stale-while-revalidate='.$swr;
             }
             $response->headers->set('Cache-Control', $value);
 
@@ -64,7 +64,7 @@ class CachePolicy
 
     private function publicPolicy(Request $request): ?array
     {
-        $path = '/' . ltrim($request->path(), '/');
+        $path = '/'.ltrim($request->path(), '/');
         $path = $path === '/' ? '/' : rtrim($path, '/');
 
         foreach (self::PUBLIC_CACHE as $prefix => $policy) {
@@ -73,7 +73,7 @@ class CachePolicy
                 $cleanPrefix = '/';
             }
 
-            if ($path === $cleanPrefix || str_starts_with($path, $cleanPrefix . '/')) {
+            if ($path === $cleanPrefix || str_starts_with($path, $cleanPrefix.'/')) {
                 return $policy;
             }
         }
@@ -83,10 +83,10 @@ class CachePolicy
 
     private function isPrivate(Request $request): bool
     {
-        $path = '/' . ltrim($request->path(), '/');
+        $path = '/'.ltrim($request->path(), '/');
 
         foreach (['/admin', '/doctor', '/api', '/akun'] as $prefix) {
-            if ($path === $prefix || str_starts_with($path, $prefix . '/')) {
+            if ($path === $prefix || str_starts_with($path, $prefix.'/')) {
                 return true;
             }
         }

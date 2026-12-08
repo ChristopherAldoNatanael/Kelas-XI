@@ -39,17 +39,17 @@ class Clinic extends Model
     ];
 
     protected $casts = [
-        'is_active'       => 'boolean',
-        'is_published'    => 'boolean',
-        'published_at'    => 'datetime',
-        'pickup_enabled'  => 'boolean',
-        'latitude'        => 'decimal:7',
-        'longitude'       => 'decimal:7',
-        'rating'          => 'decimal:2',
-        'reviews_count'   => 'integer',
-        'operating_days'  => 'array',
+        'is_active' => 'boolean',
+        'is_published' => 'boolean',
+        'published_at' => 'datetime',
+        'pickup_enabled' => 'boolean',
+        'latitude' => 'decimal:7',
+        'longitude' => 'decimal:7',
+        'rating' => 'decimal:2',
+        'reviews_count' => 'integer',
+        'operating_days' => 'array',
         'slot_interval_minutes' => 'integer',
-        'license_expiry'  => 'date:Y-m-d',
+        'license_expiry' => 'date:Y-m-d',
     ];
 
     protected $appends = ['logo_url', 'featured_image_url'];
@@ -59,7 +59,7 @@ class Clinic extends Model
      */
     public function getLogoUrlAttribute(): ?string
     {
-        if (!$this->logo_path) {
+        if (! $this->logo_path) {
             return null;
         }
 
@@ -71,7 +71,7 @@ class Clinic extends Model
         $path = preg_replace('#^storage/#', '', $path);
         $path = preg_replace('#^public/#', '', $path);
 
-        return asset('storage/' . $path);
+        return asset('storage/'.$path);
     }
 
     /**
@@ -79,7 +79,7 @@ class Clinic extends Model
      */
     public function getFeaturedImageUrlAttribute(): ?string
     {
-        if (!$this->featured_image_path) {
+        if (! $this->featured_image_path) {
             return null;
         }
 
@@ -91,7 +91,7 @@ class Clinic extends Model
         $path = preg_replace('#^storage/#', '', $path);
         $path = preg_replace('#^public/#', '', $path);
 
-        return asset('storage/' . $path);
+        return asset('storage/'.$path);
     }
 
     /**
@@ -108,7 +108,7 @@ class Clinic extends Model
      */
     public function isOpenNow(): ?bool
     {
-        if (!$this->opening_time || !$this->closing_time) {
+        if (! $this->opening_time || ! $this->closing_time) {
             return null;
         }
 
@@ -116,7 +116,7 @@ class Clinic extends Model
         $dayOfWeek = strtolower($now->format('l')); // 'monday', 'tuesday', etc.
 
         $days = $this->operating_days;
-        if (!empty($days) && !in_array('all', $days) && !in_array($dayOfWeek, $days)) {
+        if (! empty($days) && ! in_array('all', $days) && ! in_array($dayOfWeek, $days)) {
             return false;
         }
 

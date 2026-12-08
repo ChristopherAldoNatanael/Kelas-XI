@@ -8,7 +8,6 @@ use App\Models\Payment;
 use App\Models\ProductCategory;
 use App\Models\ProductOrder;
 use App\Models\ProductPickupHandover;
-use App\Models\ProductPickupPass;
 use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\PaymentService;
@@ -29,15 +28,25 @@ class PetShopPickupTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private Clinic $clinicWithoutCoords;
+
     private User $owner;
+
     private User $otherUser;
+
     private User $adminA;
+
     private ProductCategory $category;
+
     private ClinicProduct $productA;
+
     private ProductVariant $variantA;
+
     private ClinicProduct $productB;
 
     protected function setUp(): void
@@ -54,8 +63,8 @@ class PetShopPickupTest extends TestCase
         $this->suffix = strtolower(Str::random(6));
 
         $this->clinicA = Clinic::create([
-            'name' => 'Pickup A ' . $this->suffix,
-            'slug' => 'pickup-a-' . $this->suffix,
+            'name' => 'Pickup A '.$this->suffix,
+            'slug' => 'pickup-a-'.$this->suffix,
             'address' => 'Jl. A',
             'city' => 'Surabaya',
             'district' => 'Tegalsari',
@@ -67,8 +76,8 @@ class PetShopPickupTest extends TestCase
         ]);
 
         $this->clinicB = Clinic::create([
-            'name' => 'Pickup B ' . $this->suffix,
-            'slug' => 'pickup-b-' . $this->suffix,
+            'name' => 'Pickup B '.$this->suffix,
+            'slug' => 'pickup-b-'.$this->suffix,
             'address' => 'Jl. B',
             'city' => 'Sidoarjo',
             'district' => 'Waru',
@@ -80,8 +89,8 @@ class PetShopPickupTest extends TestCase
         ]);
 
         $this->clinicWithoutCoords = Clinic::create([
-            'name' => 'Pickup Tanpa Koordinat ' . $this->suffix,
-            'slug' => 'pickup-c-' . $this->suffix,
+            'name' => 'Pickup Tanpa Koordinat '.$this->suffix,
+            'slug' => 'pickup-c-'.$this->suffix,
             'address' => 'Jl. C',
             'city' => 'Gresik',
             'district' => 'Kebomas',
@@ -93,36 +102,36 @@ class PetShopPickupTest extends TestCase
         ]);
 
         $this->owner = User::create([
-            'name' => 'Pemilik ' . $this->suffix,
-            'email' => 'owner' . $this->suffix . '@pickup.test',
-            'password' => Hash::make('password123'),
+            'name' => 'Pemilik '.$this->suffix,
+            'email' => 'owner'.$this->suffix.'@pickup.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => $this->clinicA->id,
         ]);
 
         $this->otherUser = User::create([
-            'name' => 'Pengguna Lain ' . $this->suffix,
-            'email' => 'other' . $this->suffix . '@pickup.test',
-            'password' => Hash::make('password123'),
+            'name' => 'Pengguna Lain '.$this->suffix,
+            'email' => 'other'.$this->suffix.'@pickup.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => $this->clinicA->id,
         ]);
 
         $this->adminA = User::create([
-            'name' => 'Admin A ' . $this->suffix,
-            'email' => 'admina' . $this->suffix . '@pickup.test',
-            'password' => Hash::make('password123'),
+            'name' => 'Admin A '.$this->suffix,
+            'email' => 'admina'.$this->suffix.'@pickup.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinicA->id,
         ]);
 
         $this->category = ProductCategory::create([
-            'name' => 'Makanan ' . $this->suffix,
-            'slug' => 'makanan-' . $this->suffix,
+            'name' => 'Makanan '.$this->suffix,
+            'slug' => 'makanan-'.$this->suffix,
             'is_active' => true,
         ]);
 
-        $sharedName = 'Produk Pickup ' . $this->suffix;
+        $sharedName = 'Produk Pickup '.$this->suffix;
 
         $this->productA = $this->makeProduct($this->clinicA, $sharedName, 50000, 10);
         $this->variantA = $this->productA->variants()->firstOrFail();
@@ -135,13 +144,13 @@ class PetShopPickupTest extends TestCase
             'clinic_id' => $clinic->id,
             'product_category_id' => $this->category->id,
             'name' => $name,
-            'slug' => Str::slug($name) . '-' . Str::random(4),
+            'slug' => Str::slug($name).'-'.Str::random(4),
             'description' => 'Produk uji pickup',
             'is_active' => true,
         ]);
 
         $product->variants()->create([
-            'sku' => 'SKU-' . strtoupper(Str::random(8)),
+            'sku' => 'SKU-'.strtoupper(Str::random(8)),
             'name' => 'Default',
             'price' => $price,
             'stock_on_hand' => $stock,
@@ -157,7 +166,7 @@ class PetShopPickupTest extends TestCase
         auth()->forgetGuards();
 
         return $this->withHeaders([
-            'Authorization' => 'Bearer ' . $user->createToken('pickup-test')->plainTextToken,
+            'Authorization' => 'Bearer '.$user->createToken('pickup-test')->plainTextToken,
             'Accept' => 'application/json',
         ]);
     }
@@ -240,7 +249,7 @@ class PetShopPickupTest extends TestCase
     public function test_product_detail_lists_pickup_clinics_with_their_own_price_and_stock(): void
     {
         $response = $this->apiAs($this->owner)
-            ->getJson('/api/pet-shop/products/' . $this->productA->id . '?latitude=-7.25&longitude=112.75')
+            ->getJson('/api/pet-shop/products/'.$this->productA->id.'?latitude=-7.25&longitude=112.75')
             ->assertOk();
 
         $clinics = collect($response->json('data.pickup_clinics'));
@@ -261,7 +270,7 @@ class PetShopPickupTest extends TestCase
         $order = $this->orderAtClinicA(2);
 
         $response = $this->apiAs($this->owner)
-            ->getJson('/api/pet-shop/orders/' . $order->id . '/receipt')
+            ->getJson('/api/pet-shop/orders/'.$order->id.'/receipt')
             ->assertOk();
 
         $this->assertFalse($response->json('data.is_settled'));
@@ -271,7 +280,7 @@ class PetShopPickupTest extends TestCase
 
         // PDF lunas tidak boleh terbit untuk pembayaran yang belum diterima.
         $this->apiAs($this->owner)
-            ->getJson('/api/pet-shop/orders/' . $order->id . '/receipt/pdf')
+            ->getJson('/api/pet-shop/orders/'.$order->id.'/receipt/pdf')
             ->assertStatus(422)
             ->assertJsonPath('code', 'payment_not_settled');
 
@@ -279,11 +288,11 @@ class PetShopPickupTest extends TestCase
         $this->productA->forceFill(['name' => 'Nama Baru Setelah Transaksi'])->save();
 
         $again = $this->apiAs($this->owner)
-            ->getJson('/api/pet-shop/orders/' . $order->id . '/receipt')
+            ->getJson('/api/pet-shop/orders/'.$order->id.'/receipt')
             ->assertOk();
 
         $this->assertSame(
-            'Produk Pickup ' . $this->suffix,
+            'Produk Pickup '.$this->suffix,
             $again->json('data.items.0.product_name')
         );
     }
@@ -303,12 +312,12 @@ class PetShopPickupTest extends TestCase
         $this->assertSame(ProductOrder::PAYMENT_PAID, $order->fresh()->payment_status);
 
         $response = $this->apiAs($this->owner)
-            ->get('/api/pet-shop/orders/' . $order->id . '/receipt/pdf');
+            ->get('/api/pet-shop/orders/'.$order->id.'/receipt/pdf');
 
         $response->assertOk();
         $this->assertStringStartsWith('application/pdf', (string) $response->headers->get('Content-Type'));
         $this->assertStringContainsString(
-            'PetHeal-Receipt-' . $order->order_number . '.pdf',
+            'PetHeal-Receipt-'.$order->order_number.'.pdf',
             (string) $response->headers->get('Content-Disposition')
         );
     }
@@ -319,11 +328,11 @@ class PetShopPickupTest extends TestCase
         $this->advanceToReady($order);
 
         $this->apiAs($this->otherUser)
-            ->getJson('/api/pet-shop/orders/' . $order->id . '/receipt')
+            ->getJson('/api/pet-shop/orders/'.$order->id.'/receipt')
             ->assertStatus(404);
 
         $this->apiAs($this->otherUser)
-            ->getJson('/api/pet-shop/orders/' . $order->id . '/pickup-pass')
+            ->getJson('/api/pet-shop/orders/'.$order->id.'/pickup-pass')
             ->assertStatus(404);
     }
 
@@ -334,7 +343,7 @@ class PetShopPickupTest extends TestCase
         $order = $this->orderAtClinicA(1);
 
         $this->apiAs($this->owner)
-            ->getJson('/api/pet-shop/orders/' . $order->id . '/pickup-pass')
+            ->getJson('/api/pet-shop/orders/'.$order->id.'/pickup-pass')
             ->assertStatus(422)
             ->assertJsonPath('code', 'pickup_not_ready');
 
@@ -349,14 +358,14 @@ class PetShopPickupTest extends TestCase
         $this->assertNotSame($order->order_number, $pass->token);
 
         $response = $this->apiAs($this->owner)
-            ->getJson('/api/pet-shop/orders/' . $order->id . '/pickup-pass')
+            ->getJson('/api/pet-shop/orders/'.$order->id.'/pickup-pass')
             ->assertOk();
 
         $this->assertSame($pass->token, $response->json('data.qr_payload'));
         $this->assertMatchesRegularExpression('/^[A-Z0-9]{4}-[A-Z0-9]{4}$/', $response->json('data.manual_code'));
 
         // Gambar QR benar-benar PNG.
-        $qr = $this->apiAs($this->owner)->get('/api/pet-shop/orders/' . $order->id . '/pickup-pass/qr');
+        $qr = $this->apiAs($this->owner)->get('/api/pet-shop/orders/'.$order->id.'/pickup-pass/qr');
         $qr->assertOk();
         $this->assertSame('image/png', $qr->headers->get('Content-Type'));
         $this->assertStringStartsWith("\x89PNG", $qr->getContent());
@@ -480,7 +489,7 @@ class PetShopPickupTest extends TestCase
         $total = (int) $order->total_amount;
 
         $this->actingAs($this->adminA)
-            ->post('/admin/pet-shop/orders/' . $order->id . '/payment', [
+            ->post('/admin/pet-shop/orders/'.$order->id.'/payment', [
                 'amount_received' => $total + 15000,
                 'payment_method' => 'cash',
                 'payment_reference' => 'STRUK-77',
@@ -506,13 +515,13 @@ class PetShopPickupTest extends TestCase
         $order = $this->orderAtClinicA(1);
 
         $this->actingAs($this->adminA)
-            ->post('/admin/pet-shop/orders/' . $order->id . '/payment', [
+            ->post('/admin/pet-shop/orders/'.$order->id.'/payment', [
                 'amount_received' => (int) $order->total_amount,
                 'payment_method' => 'cash',
             ])->assertRedirect();
 
         $this->actingAs($this->adminA)
-            ->post('/admin/pet-shop/orders/' . $order->id . '/payment', [
+            ->post('/admin/pet-shop/orders/'.$order->id.'/payment', [
                 'amount_received' => (int) $order->total_amount,
                 'payment_method' => 'cash',
             ])->assertSessionHas('error');
@@ -530,7 +539,7 @@ class PetShopPickupTest extends TestCase
             ->get('/admin/pet-shop/pickups')
             ->assertOk()
             ->assertSee($order->order_number)
-            ->assertSee(substr($order->pickupPass->manual_code, 0, 4) . '-' . substr($order->pickupPass->manual_code, 4));
+            ->assertSee(substr($order->pickupPass->manual_code, 0, 4).'-'.substr($order->pickupPass->manual_code, 4));
 
         $this->actingAs($this->adminA)
             ->get('/admin/pet-shop/pickups/history')
@@ -544,7 +553,7 @@ class PetShopPickupTest extends TestCase
     public function test_pickup_page_prioritises_camera_scan_with_manual_code_as_fallback(): void
     {
         $order = $this->advanceToReady($this->orderAtClinicA(1));
-        $manualCode = substr($order->pickupPass->manual_code, 0, 4) . '-' . substr($order->pickupPass->manual_code, 4);
+        $manualCode = substr($order->pickupPass->manual_code, 0, 4).'-'.substr($order->pickupPass->manual_code, 4);
 
         $response = $this->actingAs($this->adminA)->get('/admin/pet-shop/pickups');
 
@@ -578,7 +587,7 @@ class PetShopPickupTest extends TestCase
 
         // Verifikasi lewat kode manual tetap mengisi panel hasil.
         $this->actingAs($this->adminA)
-            ->get('/admin/pet-shop/pickups?code=' . $manualCode . '&via=manual')
+            ->get('/admin/pet-shop/pickups?code='.$manualCode.'&via=manual')
             ->assertOk()
             ->assertSee($order->order_number)
             ->assertSee(__('petshop.pickup_verified_via_manual'));
@@ -591,10 +600,10 @@ class PetShopPickupTest extends TestCase
     public function test_verification_method_is_recorded_from_the_scan_channel(): void
     {
         $order = $this->advanceToReady($this->orderAtClinicA(1));
-        $manualCode = substr($order->pickupPass->manual_code, 0, 4) . '-' . substr($order->pickupPass->manual_code, 4);
+        $manualCode = substr($order->pickupPass->manual_code, 0, 4).'-'.substr($order->pickupPass->manual_code, 4);
 
         $this->actingAs($this->adminA)
-            ->get('/admin/pet-shop/pickups?code=' . $manualCode . '&via=qr')
+            ->get('/admin/pet-shop/pickups?code='.$manualCode.'&via=qr')
             ->assertOk()
             ->assertSee(__('petshop.pickup_verified_via_qr'))
             ->assertSee('name="method" value="qr"', false);

@@ -16,11 +16,15 @@ use Illuminate\Database\Eloquent\Model;
 class PetCaregiver extends Model
 {
     public const STATUS_INVITED = 'invited';
+
     public const STATUS_ACTIVE = 'active';
+
     public const STATUS_REVOKED = 'revoked';
+
     public const STATUS_DECLINED = 'declined';
 
     public const PERMISSION_SCHEDULE = 'schedule_only';
+
     public const PERMISSION_CARE = 'schedule_and_care';
 
     public const PERMISSIONS = [

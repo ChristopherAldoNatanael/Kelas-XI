@@ -18,8 +18,7 @@ class ClinicRegistrationRejectedMail extends Mailable
         public string $clinicName,
         public string $ownerName,
         public ?string $reason = null,
-    ) {
-    }
+    ) {}
 
     public function build()
     {

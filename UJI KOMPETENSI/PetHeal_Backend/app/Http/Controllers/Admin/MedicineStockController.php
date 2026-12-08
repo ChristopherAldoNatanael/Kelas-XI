@@ -10,6 +10,7 @@ use App\Models\MedicineStockTransaction;
 use App\Services\MedicineMutationService;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use RuntimeException;
@@ -25,15 +26,13 @@ class MedicineStockController extends Controller
 {
     public const DESTRUCTION_METHODS = ['incineration', 'chemical', 'burial', 'other'];
 
-    public function __construct(private readonly MedicineMutationService $mutations)
-    {
-    }
+    public function __construct(private readonly MedicineMutationService $mutations) {}
 
     private function clinicId(): int
     {
         $clinicId = currentClinicId();
 
-        if (!$clinicId) {
+        if (! $clinicId) {
             // super_admin boleh lintas klinik, tetapi inventaris selalu milik
             // satu klinik. Arahkan ke pemilih klinik di dashboard, bukan 403.
             throw new HttpResponseException(
@@ -92,8 +91,8 @@ class MedicineStockController extends Controller
         $term = trim((string) ($request->query('search') ?? $request->query('q') ?? ''));
         if ($term !== '') {
             $query->where(function ($q) use ($term) {
-                $q->where('batch_number', 'like', '%' . $term . '%')
-                    ->orWhereHas('medicine', fn ($m) => $m->where('name', 'like', '%' . $term . '%'));
+                $q->where('batch_number', 'like', '%'.$term.'%')
+                    ->orWhereHas('medicine', fn ($m) => $m->where('name', 'like', '%'.$term.'%'));
             });
         }
 
@@ -139,11 +138,11 @@ class MedicineStockController extends Controller
         }
 
         if ($request->filled('from')) {
-            $query->where('created_at', '>=', \Illuminate\Support\Carbon::parse($request->query('from'))->startOfDay());
+            $query->where('created_at', '>=', Carbon::parse($request->query('from'))->startOfDay());
         }
 
         if ($request->filled('to')) {
-            $query->where('created_at', '<=', \Illuminate\Support\Carbon::parse($request->query('to'))->endOfDay());
+            $query->where('created_at', '<=', Carbon::parse($request->query('to'))->endOfDay());
         }
 
         $stockTerm = trim((string) ($request->query('search') ?? $request->query('q') ?? ''));
@@ -181,7 +180,7 @@ class MedicineStockController extends Controller
                 ->with(['medicine', 'batch'])
                 ->first();
 
-            if (!$source || !$source->needsFollowUp()) {
+            if (! $source || ! $source->needsFollowUp()) {
                 return redirect()->route('admin.medicines.mutations.index')
                     ->with('error', __('inventory.source_invalid'));
             }
@@ -219,17 +218,17 @@ class MedicineStockController extends Controller
             'reason' => ['required', 'string', 'max:255'],
             'destination' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'supplier_name' => ['required_if:type,' . MedicineStockTransaction::TYPE_RETURN_SUPPLIER, 'nullable', 'string', 'max:150'],
-            'return_date' => ['required_if:type,' . MedicineStockTransaction::TYPE_RETURN_SUPPLIER, 'nullable', 'date'],
-            'destruction_date' => ['required_if:type,' . MedicineStockTransaction::TYPE_DISPOSAL, 'nullable', 'date'],
-            'destruction_method' => ['required_if:type,' . MedicineStockTransaction::TYPE_DISPOSAL, 'nullable', Rule::in(self::DESTRUCTION_METHODS)],
-            'witness_name' => ['required_if:type,' . MedicineStockTransaction::TYPE_DISPOSAL, 'nullable', 'string', 'max:150'],
-            'quarantine_location' => ['required_if:type,' . MedicineStockTransaction::TYPE_QUARANTINE, 'nullable', 'string', 'max:100'],
-            'direction' => ['required_if:type,' . MedicineStockTransaction::TYPE_ADJUSTMENT, 'nullable', Rule::in(['in', 'out'])],
+            'supplier_name' => ['required_if:type,'.MedicineStockTransaction::TYPE_RETURN_SUPPLIER, 'nullable', 'string', 'max:150'],
+            'return_date' => ['required_if:type,'.MedicineStockTransaction::TYPE_RETURN_SUPPLIER, 'nullable', 'date'],
+            'destruction_date' => ['required_if:type,'.MedicineStockTransaction::TYPE_DISPOSAL, 'nullable', 'date'],
+            'destruction_method' => ['required_if:type,'.MedicineStockTransaction::TYPE_DISPOSAL, 'nullable', Rule::in(self::DESTRUCTION_METHODS)],
+            'witness_name' => ['required_if:type,'.MedicineStockTransaction::TYPE_DISPOSAL, 'nullable', 'string', 'max:150'],
+            'quarantine_location' => ['required_if:type,'.MedicineStockTransaction::TYPE_QUARANTINE, 'nullable', 'string', 'max:100'],
+            'direction' => ['required_if:type,'.MedicineStockTransaction::TYPE_ADJUSTMENT, 'nullable', Rule::in(['in', 'out'])],
             'from_quarantine' => ['nullable', 'boolean'],
             'source_transaction_id' => ['nullable', 'integer'],
-            'document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:' . $maxKb],
-            'minutes' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:' . $maxKb],
+            'document' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:'.$maxKb],
+            'minutes' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:'.$maxKb],
         ]);
 
         // Pastikan obat & batch memang milik klinik aktif sebelum file disimpan.
@@ -378,19 +377,19 @@ class MedicineStockController extends Controller
     {
         $transaction = $this->findTransaction($id);
 
-        if (!in_array($field, ['document_path', 'minutes_path'], true)) {
+        if (! in_array($field, ['document_path', 'minutes_path'], true)) {
             abort(404);
         }
 
         $path = $transaction->{$field};
 
-        if (!$path) {
+        if (! $path) {
             abort(404);
         }
 
         $disk = Storage::disk(config('medicines.document_disk', 'public'));
 
-        if (!$disk->exists($path)) {
+        if (! $disk->exists($path)) {
             abort(404);
         }
 

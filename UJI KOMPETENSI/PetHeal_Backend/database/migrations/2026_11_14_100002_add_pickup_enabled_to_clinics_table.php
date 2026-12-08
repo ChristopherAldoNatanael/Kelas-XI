@@ -27,7 +27,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        if (!Schema::hasColumn('clinics', 'pickup_enabled')) {
+        if (! Schema::hasColumn('clinics', 'pickup_enabled')) {
             return;
         }
 

@@ -52,7 +52,7 @@ class ClinicProduct extends Model
 
     public function getImageUrlAttribute(): ?string
     {
-        if (!$this->image_path) {
+        if (! $this->image_path) {
             return null;
         }
 
@@ -62,7 +62,7 @@ class ClinicProduct extends Model
 
         $path = preg_replace('#^(storage|public)/#', '', ltrim($this->image_path, '/'));
 
-        return asset('storage/' . $path);
+        return asset('storage/'.$path);
     }
 
     public function scopeActive(Builder $query): Builder
@@ -97,7 +97,7 @@ class ClinicProduct extends Model
             ->where('slug', $slug)
             ->when($ignoreId, fn (Builder $q) => $q->whereKeyNot($ignoreId))
             ->exists()) {
-            $slug = $base . '-' . $suffix++;
+            $slug = $base.'-'.$suffix++;
         }
 
         return $slug;

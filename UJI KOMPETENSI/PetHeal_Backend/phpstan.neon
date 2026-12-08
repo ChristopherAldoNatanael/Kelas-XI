@@ -1,0 +1,19 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    level: 5
+
+    paths:
+        - app
+
+    # Direktori yang isinya tidak kita jaga tipenya: kode generate/skrip
+    # operasional sekali pakai. Semua controller, model, service, policy,
+    # middleware, request, dan rule WAJIB ikut diperiksa.
+    excludePaths:
+        - app/Console/Commands/Backfill*.php
+        - app/Console/Commands/Seed*.php
+
+    # Jangan gagal karena kelas dari paket opsional yang belum terpasang.
+    reportUnmatchedIgnoredErrors: false

@@ -26,7 +26,9 @@ class DoctorWorkingHoursTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $admin;
+
     private Doctor $doctor;
 
     protected function setUp(): void
@@ -36,22 +38,22 @@ class DoctorWorkingHoursTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'WorkHours ' . $suffix,
-            'slug' => 'work-hours-' . $suffix,
+            'name' => 'WorkHours '.$suffix,
+            'slug' => 'work-hours-'.$suffix,
             'address' => 'Jl. Work Hours',
             'is_active' => true,
         ]);
 
         $this->admin = User::create([
-            'name' => 'workhoursadmin' . $suffix,
-            'email' => 'workhoursadmin' . $suffix . '@workhours.test',
-            'password' => Hash::make('password123'),
+            'name' => 'workhoursadmin'.$suffix,
+            'email' => 'workhoursadmin'.$suffix.'@workhours.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->doctor = Doctor::create([
-            'name' => 'Dr Hours ' . $suffix,
+            'name' => 'Dr Hours '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -64,7 +66,7 @@ class DoctorWorkingHoursTest extends TestCase
     public function test_edit_form_renders_hours_without_seconds(): void
     {
         $response = $this->actingAs($this->admin)
-            ->get('/admin/doctors/' . $this->doctor->id . '/edit');
+            ->get('/admin/doctors/'.$this->doctor->id.'/edit');
 
         $response->assertOk();
 
@@ -78,7 +80,7 @@ class DoctorWorkingHoursTest extends TestCase
 
     public function test_update_accepts_legacy_hours_with_seconds(): void
     {
-        $response = $this->actingAs($this->admin)->put('/admin/doctors/' . $this->doctor->id, [
+        $response = $this->actingAs($this->admin)->put('/admin/doctors/'.$this->doctor->id, [
             'name' => $this->doctor->name,
             'specialization' => $this->doctor->specialization,
             'available_days' => ['monday', 'wednesday'],
@@ -97,7 +99,7 @@ class DoctorWorkingHoursTest extends TestCase
 
     public function test_update_still_rejects_invalid_hours(): void
     {
-        $response = $this->actingAs($this->admin)->put('/admin/doctors/' . $this->doctor->id, [
+        $response = $this->actingAs($this->admin)->put('/admin/doctors/'.$this->doctor->id, [
             'name' => $this->doctor->name,
             'specialization' => $this->doctor->specialization,
             'available_days' => ['monday'],
@@ -113,7 +115,7 @@ class DoctorWorkingHoursTest extends TestCase
         $date = now()->addDay()->toDateString();
 
         $response = $this->actingAs($this->admin)
-            ->post('/admin/doctors/' . $this->doctor->id . '/schedule-exceptions', [
+            ->post('/admin/doctors/'.$this->doctor->id.'/schedule-exceptions', [
                 'date' => $date,
                 'mode' => 'custom',
                 'start_time' => '10:00:00',

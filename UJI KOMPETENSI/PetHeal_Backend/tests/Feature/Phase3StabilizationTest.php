@@ -29,13 +29,21 @@ class Phase3StabilizationTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $userA;
+
     private User $adminA;
+
     private User $superAdmin;
+
     private Doctor $doctorA;
+
     private Service $serviceA;
+
     private Pet $petA;
 
     protected function setUp(): void
@@ -46,22 +54,22 @@ class Phase3StabilizationTest extends TestCase
         $this->suffix = strtolower(Str::random(6));
 
         $this->clinicA = Clinic::create([
-            'name' => 'Stab A ' . $this->suffix,
-            'slug' => 'stab-a-' . $this->suffix,
+            'name' => 'Stab A '.$this->suffix,
+            'slug' => 'stab-a-'.$this->suffix,
             'address' => 'Jl. Stab A',
             'is_active' => true,
         ]);
         $this->clinicB = Clinic::create([
-            'name' => 'Stab B ' . $this->suffix,
-            'slug' => 'stab-b-' . $this->suffix,
+            'name' => 'Stab B '.$this->suffix,
+            'slug' => 'stab-b-'.$this->suffix,
             'address' => 'Jl. Stab B',
             'is_active' => true,
         ]);
 
         $mkUser = function (string $tag, ?int $clinicId, string $role = 'user') {
             return User::create([
-                'name' => $tag, 'email' => $tag . $this->suffix . '@stab.test',
-                'password' => Hash::make('password123'),
+                'name' => $tag, 'email' => $tag.$this->suffix.'@stab.test',
+                'password' => Hash::make('UjiKuat2026'),
                 'role' => $role, 'clinic_id' => $clinicId,
             ]);
         };
@@ -76,7 +84,7 @@ class Phase3StabilizationTest extends TestCase
             'start_time' => '08:00:00', 'end_time' => '17:00:00',
         ]);
         $this->serviceA = Service::create([
-            'name' => 'Layanan Stab ' . $this->suffix, 'price' => 100000,
+            'name' => 'Layanan Stab '.$this->suffix, 'price' => 100000,
             'description' => 'Original description',
             'is_active' => true, 'clinic_id' => $this->clinicA->id,
         ]);
@@ -92,7 +100,7 @@ class Phase3StabilizationTest extends TestCase
         $token = $user->createToken('phase3-test')->plainTextToken;
 
         return $this->withHeaders(array_merge([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
         ], $headers));
     }
@@ -106,7 +114,7 @@ class Phase3StabilizationTest extends TestCase
 
     public function test_doctor_update_ignores_clinic_id(): void
     {
-        $this->actingAs($this->adminA)->put('/admin/doctors/' . $this->doctorA->id, [
+        $this->actingAs($this->adminA)->put('/admin/doctors/'.$this->doctorA->id, [
             'name' => 'Dr Stab A Renamed',
             'specialization' => 'Umum',
             'available_days' => ['monday'],
@@ -143,7 +151,7 @@ class Phase3StabilizationTest extends TestCase
         // jalan — ia tinggal memilih klinik lain saat booking. Katalog yang
         // dikembalikan tetap mengecualikan klinik nonaktif.
         $this->postJson('/api/auth/login', [
-            'email' => $this->userA->email, 'password' => 'password123',
+            'email' => $this->userA->email, 'password' => 'UjiKuat2026',
         ])->assertOk()->assertJsonPath('success', true);
 
         $res = $this->apiAs($this->userA)->getJson('/api/doctors')->assertOk();
@@ -156,7 +164,7 @@ class Phase3StabilizationTest extends TestCase
     public function test_paid_booking_ignores_late_pending_and_failed(): void
     {
         $svc = app(PaymentStatusService::class);
-        $order = 'BOOKING-9-' . (int) (microtime(true) * 1000);
+        $order = 'BOOKING-9-'.(int) (microtime(true) * 1000);
 
         $booking = Booking::create([
             'user_id' => $this->userA->id, 'pet_id' => $this->petA->id,
@@ -168,11 +176,11 @@ class Phase3StabilizationTest extends TestCase
             'clinic_id' => $this->clinicA->id,
         ]);
 
-        $r1 = $svc->applyTransactionStatus($booking, $order . '-p', 'pending', 'bank_transfer', 100000, []);
+        $r1 = $svc->applyTransactionStatus($booking, $order.'-p', 'pending', 'bank_transfer', 100000, []);
         $this->assertFalse($r1['updated']);
         $this->assertEquals('paid', $r1['booking']->payment_status);
 
-        $r2 = $svc->applyTransactionStatus($booking, $order . '-e', 'expire', 'bank_transfer', 100000, []);
+        $r2 = $svc->applyTransactionStatus($booking, $order.'-e', 'expire', 'bank_transfer', 100000, []);
         $this->assertFalse($r2['updated']);
         $this->assertEquals('paid', $r2['booking']->payment_status);
     }
@@ -180,7 +188,7 @@ class Phase3StabilizationTest extends TestCase
     public function test_medrec_with_paid_amount_ignores_pending(): void
     {
         $svc = app(PaymentStatusService::class);
-        $order = 'MEDREC-9-' . (int) (microtime(true) * 1000);
+        $order = 'MEDREC-9-'.(int) (microtime(true) * 1000);
 
         $booking = Booking::create([
             'user_id' => $this->userA->id, 'pet_id' => $this->petA->id,
@@ -235,7 +243,7 @@ class Phase3StabilizationTest extends TestCase
             'clinic_id' => $this->clinicA->id,
         ]);
         $this->apiAs($this->userA)
-            ->postJson('/api/payment/remaining/' . $fresh->id)
+            ->postJson('/api/payment/remaining/'.$fresh->id)
             ->assertStatus(400);
 
         // Cancelled booking with balance -> 400.
@@ -249,7 +257,7 @@ class Phase3StabilizationTest extends TestCase
             'clinic_id' => $this->clinicA->id,
         ]);
         $this->apiAs($this->userA)
-            ->postJson('/api/payment/remaining/' . $cancelled->id)
+            ->postJson('/api/payment/remaining/'.$cancelled->id)
             ->assertStatus(400);
     }
 
@@ -277,13 +285,13 @@ class Phase3StabilizationTest extends TestCase
 
     public function test_current_weight_follows_latest_record(): void
     {
-        $this->apiAs($this->userA)->postJson('/api/pets/' . $this->petA->id . '/weight-records', [
+        $this->apiAs($this->userA)->postJson('/api/pets/'.$this->petA->id.'/weight-records', [
             'weight' => 5.0, 'recorded_at' => Carbon::today()->format('Y-m-d'),
         ])->assertStatus(201);
         $this->assertEquals(5.0, (float) $this->petA->fresh()->weight);
 
         // Backdated entry must not corrupt current weight.
-        $this->apiAs($this->userA)->postJson('/api/pets/' . $this->petA->id . '/weight-records', [
+        $this->apiAs($this->userA)->postJson('/api/pets/'.$this->petA->id.'/weight-records', [
             'weight' => 3.0, 'recorded_at' => Carbon::today()->subDays(30)->format('Y-m-d'),
         ])->assertStatus(201);
         $this->assertEquals(5.0, (float) $this->petA->fresh()->weight);
@@ -291,7 +299,7 @@ class Phase3StabilizationTest extends TestCase
         // Deleting the latest recomputes to the older one.
         $latest = $this->petA->weightRecords()->orderBy('recorded_at', 'desc')->first();
         $this->apiAs($this->userA)
-            ->deleteJson('/api/pets/' . $this->petA->id . '/weight-records/' . $latest->id)
+            ->deleteJson('/api/pets/'.$this->petA->id.'/weight-records/'.$latest->id)
             ->assertOk();
         $this->assertEquals(3.0, (float) $this->petA->fresh()->weight);
     }
@@ -300,7 +308,7 @@ class Phase3StabilizationTest extends TestCase
 
     public function test_future_administered_date_rejected(): void
     {
-        $this->apiAs($this->userA)->postJson('/api/pets/' . $this->petA->id . '/vaccinations', [
+        $this->apiAs($this->userA)->postJson('/api/pets/'.$this->petA->id.'/vaccinations', [
             'vaccine_name' => 'Rabies',
             'date_administered' => Carbon::tomorrow()->format('Y-m-d'),
         ])->assertStatus(422)
@@ -312,22 +320,22 @@ class Phase3StabilizationTest extends TestCase
     public function test_device_token_takeover_rejected(): void
     {
         $other = User::create([
-            'name' => 'other', 'email' => 'other' . $this->suffix . '@stab.test',
-            'password' => Hash::make('password123'),
+            'name' => 'other', 'email' => 'other'.$this->suffix.'@stab.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user', 'clinic_id' => $this->clinicB->id,
         ]);
         DeviceToken::create([
-            'user_id' => $other->id, 'token' => 'shared-token-' . $this->suffix,
+            'user_id' => $other->id, 'token' => 'shared-token-'.$this->suffix,
             'device_type' => 'android',
         ]);
 
         $this->apiAs($this->userA)->postJson('/api/device-token', [
-            'token' => 'shared-token-' . $this->suffix, 'device_type' => 'android',
+            'token' => 'shared-token-'.$this->suffix, 'device_type' => 'android',
         ])->assertStatus(409);
 
         $this->assertEquals(
             $other->id,
-            DeviceToken::where('token', 'shared-token-' . $this->suffix)->first()->user_id
+            DeviceToken::where('token', 'shared-token-'.$this->suffix)->first()->user_id
         );
     }
 
@@ -409,7 +417,7 @@ class Phase3StabilizationTest extends TestCase
             'clinic_id' => $this->clinicA->id,
         ]);
 
-        $this->apiAs($this->userA)->postJson('/api/bookings/' . $booking->id . '/cancel', [])
+        $this->apiAs($this->userA)->postJson('/api/bookings/'.$booking->id.'/cancel', [])
             ->assertOk();
         $this->assertNull($booking->fresh()->cancellation_reason);
     }

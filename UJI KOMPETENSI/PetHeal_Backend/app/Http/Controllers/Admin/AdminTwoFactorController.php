@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Rules\StrongPassword;
 use App\Services\AdminTwoFactorService;
 use App\Services\LoginSecurityService;
 use App\Services\TotpService;
@@ -27,14 +28,13 @@ class AdminTwoFactorController extends Controller
         private readonly AdminTwoFactorService $twoFactor,
         private readonly TotpService $totp,
         private readonly LoginSecurityService $loginSecurity,
-    ) {
-    }
+    ) {}
 
     public function setup(Request $request)
     {
         $pending = $this->twoFactor->pending($request);
 
-        if (!$pending) {
+        if (! $pending) {
             return redirect()->route('admin.login')->withErrors([
                 'email' => 'Sesi verifikasi berakhir. Silakan masuk ulang.',
             ]);
@@ -56,7 +56,7 @@ class AdminTwoFactorController extends Controller
     {
         $pending = $this->twoFactor->pending($request);
 
-        if (!$pending) {
+        if (! $pending) {
             return redirect()->route('admin.login')->withErrors([
                 'email' => 'Sesi verifikasi berakhir. Silakan masuk ulang.',
             ]);
@@ -64,7 +64,7 @@ class AdminTwoFactorController extends Controller
 
         $request->validate(['code' => 'required|string']);
 
-        if (!$this->totp->verify($pending['secret'], (string) $request->input('code'))) {
+        if (! $this->totp->verify($pending['secret'], (string) $request->input('code'))) {
             $this->logFailure($request, $pending['user']->id, '2fa_setup_failed');
 
             return back()->withErrors(['code' => 'Kode tidak cocok. Pastikan jam perangkat Anda benar, lalu coba lagi.']);
@@ -93,7 +93,7 @@ class AdminTwoFactorController extends Controller
     {
         $pending = $this->twoFactor->pending($request);
 
-        if (!$pending) {
+        if (! $pending) {
             return redirect()->route('admin.login')->withErrors([
                 'email' => 'Sesi verifikasi berakhir. Silakan masuk ulang.',
             ]);
@@ -115,7 +115,7 @@ class AdminTwoFactorController extends Controller
     {
         $pending = $this->twoFactor->pending($request);
 
-        if (!$pending) {
+        if (! $pending) {
             return redirect()->route('admin.login')->withErrors([
                 'email' => 'Sesi verifikasi berakhir. Silakan masuk ulang.',
             ]);
@@ -125,7 +125,7 @@ class AdminTwoFactorController extends Controller
 
         $secret = (string) $pending['user']->two_factor_secret;
 
-        if (!$this->totp->verify($secret, (string) $request->input('code'))) {
+        if (! $this->totp->verify($secret, (string) $request->input('code'))) {
             $this->logFailure($request, $pending['user']->id, '2fa_failed');
 
             return back()->withErrors(['code' => 'Kode tidak valid atau sudah dipakai. Tunggu kode berikutnya.']);
@@ -150,7 +150,7 @@ class AdminTwoFactorController extends Controller
     /** Arahkan ke panel, atau ke ubah sandi bila kebijakan belum dipenuhi (A8). */
     private function afterLogin(Request $request, $user)
     {
-        if ((int) $user->password_policy_version < \App\Rules\StrongPassword::POLICY_VERSION) {
+        if ((int) $user->password_policy_version < StrongPassword::POLICY_VERSION) {
             return redirect()->route('admin.settings', ['tab' => 'keamanan'])
                 ->with('warning', 'Kata sandi Anda belum memenuhi kebijakan keamanan terbaru. Mohon diubah sekarang.');
         }
@@ -162,7 +162,7 @@ class AdminTwoFactorController extends Controller
     {
         AuditLog::create([
             'user_id' => $userId,
-            'action' => 'auth.' . $action,
+            'action' => 'auth.'.$action,
             'description' => 'Verifikasi dua faktor gagal',
             'ip_address' => $request->ip(),
             'user_agent' => mb_substr((string) $request->userAgent(), 0, 500),

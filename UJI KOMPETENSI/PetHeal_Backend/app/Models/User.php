@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Traits\HasPhotoUrl;
+use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -10,8 +11,8 @@ use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable, HasApiTokens, HasPhotoUrl;
+    /** @use HasFactory<UserFactory> */
+    use HasApiTokens, HasFactory, HasPhotoUrl, Notifiable;
 
     protected $appends = ['photo_url'];
 
@@ -66,7 +67,10 @@ class User extends Authenticatable
      */
     public function fill(array $attributes)
     {
-        if ($this->exists) {
+        // `forceFill()` membungkus pemanggilan dengan Model::unguarded() dan
+        // tetap lewat method ini. Tanpa cek isUnguarded(), atribut istimewa
+        // akan dibuang diam-diam — termasuk sandi 2FA dan status nonaktif.
+        if ($this->exists && ! static::isUnguarded()) {
             $attributes = array_diff_key($attributes, array_flip(self::PRIVILEGED_ATTRIBUTES));
         }
 

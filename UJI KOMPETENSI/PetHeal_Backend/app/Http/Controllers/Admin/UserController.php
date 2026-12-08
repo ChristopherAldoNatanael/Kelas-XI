@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Rules\StrongPassword;
 use App\Services\PatientScope;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -60,8 +61,8 @@ class UserController extends Controller
                 }
 
                 $q->orWhere('name', 'like', "{$search}%")
-                  ->orWhere('email', 'like', "{$search}%")
-                  ->orWhere('phone', 'like', "{$search}%");
+                    ->orWhere('email', 'like', "{$search}%")
+                    ->orWhere('phone', 'like', "{$search}%");
             });
         }
 
@@ -113,12 +114,12 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email',
             'phone' => 'nullable|string|max:20',
-            'password' => ['required', 'string', new \App\Rules\StrongPassword()],
+            'password' => ['required', 'string', new StrongPassword],
         ]);
 
         // PHASE 3 (F-06 orphan guard): refuse clinic-less rows in overview mode.
         $contextClinicId = currentClinicId();
-        if (!$contextClinicId) {
+        if (! $contextClinicId) {
             return redirect()->route('admin.users.index')
                 ->with('error', __('clinics.select_clinic_first'));
         }
@@ -128,10 +129,10 @@ class UserController extends Controller
             'email' => $request->input('email'),
             'phone' => $request->input('phone'),
             'password' => Hash::make($request->input('password')),
-            'password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION,
+            'password_policy_version' => StrongPassword::POLICY_VERSION,
             'role' => 'user',
             'clinic_id' => $contextClinicId,
-            'firebase_uid' => 'local_' . Str::uuid()->toString(),
+            'firebase_uid' => 'local_'.Str::uuid()->toString(),
         ]);
 
         AuditLog::log('user.create', "Created patient account #{$user->id} ({$user->email})", $user);
@@ -194,9 +195,9 @@ class UserController extends Controller
 
         $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $id,
+            'email' => 'required|email|unique:users,email,'.$id,
             'phone' => 'nullable|string|max:20',
-            'password' => ['nullable', 'string', new \App\Rules\StrongPassword()],
+            'password' => ['nullable', 'string', new StrongPassword],
         ]);
 
         $data = $request->only(['name', 'email', 'phone']);
@@ -209,7 +210,7 @@ class UserController extends Controller
 
         // Sandi baru dari panel admin ikut menandai versi kebijakan.
         if (isset($data['password'])) {
-            $user->forceFill(['password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION])->save();
+            $user->forceFill(['password_policy_version' => StrongPassword::POLICY_VERSION])->save();
         }
         AuditLog::log('user.update', "Updated account #{$user->id} ({$user->email})", $user);
 

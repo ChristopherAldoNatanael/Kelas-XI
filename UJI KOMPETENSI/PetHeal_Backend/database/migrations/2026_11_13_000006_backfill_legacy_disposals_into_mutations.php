@@ -28,7 +28,7 @@ return new class extends Migration
 
         $query->chunkById(100, function ($medicines) {
             foreach ($medicines as $medicine) {
-                $reference = 'MUT-LEGACY-' . $medicine->id;
+                $reference = 'MUT-LEGACY-'.$medicine->id;
 
                 if (DB::table('medicine_stock_transactions')->where('reference', $reference)->exists()) {
                     continue;

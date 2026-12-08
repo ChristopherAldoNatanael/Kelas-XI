@@ -13,9 +13,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class LabOrder extends Model
 {
     public const STATUS_DRAFT = 'draft';
+
     public const STATUS_ORDERED = 'ordered';
+
     public const STATUS_PARTIALLY_COLLECTED = 'partially_collected';
+
     public const STATUS_COMPLETED = 'completed';
+
     public const STATUS_CANCELLED = 'cancelled';
 
     public const STATUSES = [
@@ -27,7 +31,9 @@ class LabOrder extends Model
     ];
 
     public const PRIORITY_ROUTINE = 'routine';
+
     public const PRIORITY_URGENT = 'urgent';
+
     public const PRIORITY_STAT = 'stat';
 
     public const PRIORITIES = [

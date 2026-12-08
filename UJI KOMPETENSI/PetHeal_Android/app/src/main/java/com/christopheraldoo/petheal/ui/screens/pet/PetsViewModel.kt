@@ -27,7 +27,10 @@ data class PetsUiState(
     val pets: List<Pet> = emptyList(),
     val isLoading: Boolean = false,
     val error: String? = null,
-    val searchQuery: String = ""
+    val searchQuery: String = "",
+    // true bila daftar berasal dari cache offline (jaringan gagal).
+    val isFromCache: Boolean = false,
+    val cachedAt: Long? = null
 )
 
 data class PetDetailUiState(
@@ -83,7 +86,11 @@ class PetsViewModel @Inject constructor(
             }
             when (val result = petRepository.getPets()) {
                 is Result.Success -> _uiState.value = _uiState.value.copy(
-                    pets = result.data, isLoading = false, error = null
+                    pets = result.data,
+                    isLoading = false,
+                    error = null,
+                    isFromCache = result.fromCache,
+                    cachedAt = result.cachedAt
                 )
                 is Result.Error -> _uiState.value = _uiState.value.copy(
                     error = result.message, isLoading = false

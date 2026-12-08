@@ -44,7 +44,7 @@ class MerchantConfigurationService
     }
 
     /**
-     * @param array{merchant_id?:?string, partner_id?:?string, environment?:string, onboarding_status?:string, is_online_payment_enabled?:bool, commission_percent?:float|string, notes?:?string} $data
+     * @param  array{merchant_id?:?string, partner_id?:?string, environment?:string, onboarding_status?:string, is_online_payment_enabled?:bool, commission_percent?:float|string, notes?:?string}  $data
      */
     public function upsert(Clinic $clinic, array $data, User $actor): ClinicMerchantConfig
     {

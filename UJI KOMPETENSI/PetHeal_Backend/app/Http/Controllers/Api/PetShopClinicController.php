@@ -97,11 +97,11 @@ class PetShopClinicController extends Controller
             ->with('clinic')
             ->find($id);
 
-        if (!$product || !$product->clinic?->is_active) {
+        if (! $product || ! $product->clinic?->is_active) {
             return response()->json(['success' => false, 'message' => 'Produk tidak ditemukan.'], 404);
         }
 
-        if (!$product->clinic->pickup_enabled) {
+        if (! $product->clinic->pickup_enabled) {
             return response()->json([
                 'success' => false,
                 'message' => 'Klinik penjual tidak melayani pengambilan produk.',

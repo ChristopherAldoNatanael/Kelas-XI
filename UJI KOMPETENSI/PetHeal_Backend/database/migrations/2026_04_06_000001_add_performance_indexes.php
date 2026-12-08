@@ -15,10 +15,10 @@ return new class extends Migration
         Schema::table('bookings', function (Blueprint $table) {
             // Index for slot availability checks
             $table->index(['doctor_id', 'booking_date', 'booking_time'], 'idx_doctor_date_time');
-            
+
             // Index for user booking queries
             $table->index(['user_id', 'status'], 'idx_user_status');
-            
+
             // Index for upcoming bookings query
             $table->index(['booking_date', 'status'], 'idx_date_status');
         });
@@ -26,7 +26,7 @@ return new class extends Migration
         Schema::table('medical_records', function (Blueprint $table) {
             // Index for next visit reminder queries
             $table->index('next_visit_date', 'idx_next_visit_date');
-            
+
             // Index for pet medical history
             $table->index('pet_id', 'idx_pet_records');
         });

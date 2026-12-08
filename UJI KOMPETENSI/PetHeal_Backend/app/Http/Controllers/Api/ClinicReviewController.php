@@ -57,7 +57,7 @@ class ClinicReviewController extends Controller
             ->where('status', 'completed')
             ->first();
 
-        if (!$booking) {
+        if (! $booking) {
             return response()->json([
                 'success' => false,
                 'message' => 'Ulasan hanya dapat dibuat dari booking yang sudah selesai.',
@@ -99,8 +99,8 @@ class ClinicReviewController extends Controller
 
         $parts = preg_split('/\s+/', $name) ?: [];
         $first = $parts[0] ?? $name;
-        $initial = isset($parts[1]) ? mb_substr($parts[1], 0, 1) . '.' : '';
+        $initial = isset($parts[1]) ? mb_substr($parts[1], 0, 1).'.' : '';
 
-        return trim($first . ' ' . $initial);
+        return trim($first.' '.$initial);
     }
 }

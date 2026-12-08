@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\URL;
 
 /**
  * Catatan pengembalian uang untuk satu booking.
@@ -64,7 +65,7 @@ class BookingRefund extends Model
 
         // Bukti transfer bersifat sensitif: hanya URL bertanda tangan berumur
         // pendek yang boleh dibuka, bukan tautan /storage publik.
-        return \Illuminate\Support\Facades\URL::temporarySignedRoute(
+        return URL::temporarySignedRoute(
             'refund-proof.show',
             now()->addMinutes(30),
             ['type' => 'booking', 'id' => $this->id]

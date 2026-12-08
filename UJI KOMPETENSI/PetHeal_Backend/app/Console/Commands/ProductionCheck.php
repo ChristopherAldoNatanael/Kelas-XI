@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class ProductionCheck extends Command
 {
@@ -113,7 +112,7 @@ class ProductionCheck extends Command
         $this->add(
             'SESSION_DRIVER',
             config('session.driver') === 'array' ? 'fail' : 'ok',
-            'Driver sesi: ' . config('session.driver')
+            'Driver sesi: '.config('session.driver')
         );
 
         $cspReportOnly = config('security.csp_report_only', true);
@@ -142,7 +141,7 @@ class ProductionCheck extends Command
 
         foreach ($paths as $label => $path) {
             $this->add(
-                'WRITABLE ' . $label,
+                'WRITABLE '.$label,
                 is_dir($path) && is_writable($path) ? 'ok' : 'fail',
                 is_dir($path)
                     ? (is_writable($path) ? 'Dapat ditulis.' : 'Tidak dapat ditulis.')
@@ -160,7 +159,7 @@ class ProductionCheck extends Command
         $this->add(
             'DISK_SPACE',
             $free !== false && $free > 2 * 1024 * 1024 * 1024 ? 'ok' : 'warn',
-            $free === false ? 'Tidak dapat membaca ruang disk.' : 'Sisa disk: ' . round($free / 1024 / 1024 / 1024, 1) . ' GB.'
+            $free === false ? 'Tidak dapat membaca ruang disk.' : 'Sisa disk: '.round($free / 1024 / 1024 / 1024, 1).' GB.'
         );
     }
 
@@ -173,14 +172,14 @@ class ProductionCheck extends Command
             $pending = DB::table('migrations')->count();
             $this->add('MIGRATIONS', $pending > 0 ? 'ok' : 'fail', "Migration tercatat: {$pending}.");
         } catch (\Throwable $e) {
-            $this->add('DATABASE', 'fail', 'Koneksi database gagal: ' . $e->getMessage());
+            $this->add('DATABASE', 'fail', 'Koneksi database gagal: '.$e->getMessage());
             $this->add('MIGRATIONS', 'fail', 'Tidak dapat memeriksa migration.');
         }
 
         $this->add(
             'CACHE_STORE',
             in_array(config('cache.default'), ['redis', 'memcached', 'database'], true) ? 'ok' : 'warn',
-            'Cache: ' . config('cache.default') . '. File cache boleh, tetapi Redis lebih baik untuk multi-server.'
+            'Cache: '.config('cache.default').'. File cache boleh, tetapi Redis lebih baik untuk multi-server.'
         );
     }
 
@@ -276,7 +275,7 @@ class ProductionCheck extends Command
     {
         foreach (['pdo_mysql', 'gd', 'mbstring', 'openssl', 'curl', 'zip', 'intl', 'fileinfo', 'bcmath'] as $extension) {
             $this->add(
-                'PHP_EXT ' . $extension,
+                'PHP_EXT '.$extension,
                 extension_loaded($extension) ? 'ok' : 'fail',
                 extension_loaded($extension) ? 'Tersedia.' : 'Ekstensi wajib tidak aktif.'
             );
@@ -285,7 +284,7 @@ class ProductionCheck extends Command
         $this->add(
             'PHP_VERSION',
             version_compare(PHP_VERSION, '8.2.0', '>=') ? 'ok' : 'fail',
-            'PHP ' . PHP_VERSION
+            'PHP '.PHP_VERSION
         );
 
         $this->add(
@@ -298,7 +297,7 @@ class ProductionCheck extends Command
         $this->add(
             'MEMORY_LIMIT',
             $memory === '-1' || (int) $memory >= 256 ? 'ok' : 'warn',
-            'memory_limit=' . $memory
+            'memory_limit='.$memory
         );
     }
 }

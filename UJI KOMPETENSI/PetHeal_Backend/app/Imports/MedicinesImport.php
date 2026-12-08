@@ -12,6 +12,7 @@ use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithCalculatedFormulas;
 use Maatwebsite\Excel\Concerns\WithCustomCsvSettings;
 use Maatwebsite\Excel\Concerns\WithLimit;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 
 /**
  * Import master obat dari CSV/Excel.
@@ -44,7 +45,7 @@ use Maatwebsite\Excel\Concerns\WithLimit;
  * lintas sheet tidak gagal saat formula dihitung. Lihat catatan lengkap di
  * `PetShopProductsImport`.
  */
-class MedicinesImport implements ToCollection, WithLimit, WithCalculatedFormulas, HasReferencesToOtherSheets, WithCustomCsvSettings
+class MedicinesImport implements HasReferencesToOtherSheets, ToCollection, WithCalculatedFormulas, WithCustomCsvSettings, WithLimit
 {
     /** Batas baris yang dipindai untuk mencari baris header. */
     private const MAX_HEADER_SCAN = 20;
@@ -126,8 +127,7 @@ class MedicinesImport implements ToCollection, WithLimit, WithCalculatedFormulas
         private readonly string $duplicateStrategy = 'update',
         private readonly ?int $clinicId = null,
         private readonly ?string $csvDelimiter = null,
-    ) {
-    }
+    ) {}
 
     /**
      * CSV: pakai delimiter hasil deteksi controller.
@@ -230,7 +230,7 @@ class MedicinesImport implements ToCollection, WithLimit, WithCalculatedFormulas
 
         // Header tidak dikenali: berhenti tanpa menormalkan baris data apa pun.
         // Controller membedakan "header tidak ada" dan "header ada tapi kosong".
-        if (!$this->headerFound) {
+        if (! $this->headerFound) {
             return;
         }
 
@@ -293,12 +293,14 @@ class MedicinesImport implements ToCollection, WithLimit, WithCalculatedFormulas
             if ($validator->fails()) {
                 $this->summary['failed']++;
                 $this->pushErrorRow($rowNumber, $payload, implode(' ', $validator->errors()->all()));
+
                 continue;
             }
 
-            if (!$this->clinicId) {
+            if (! $this->clinicId) {
                 $this->summary['failed']++;
                 $this->pushErrorRow($rowNumber, $payload, 'Import membutuhkan konteks klinik. Pilih klinik terlebih dahulu.');
+
                 continue;
             }
 
@@ -308,15 +310,17 @@ class MedicinesImport implements ToCollection, WithLimit, WithCalculatedFormulas
 
             if ($existing && $this->duplicateStrategy === 'skip') {
                 $this->summary['skipped']++;
+
                 continue;
             }
 
             // Obat baru butuh satuan; tanpa satuan, stok tidak bisa dibaca
             // ("120" tanpa "tablet"). Diperiksa di sini, bukan di validasi
             // umum, supaya baris update tetap boleh mengosongkan sel unit.
-            if (!$existing && $unit === '') {
+            if (! $existing && $unit === '') {
                 $this->summary['failed']++;
                 $this->pushErrorRow($rowNumber, $payload, 'Kolom unit wajib diisi untuk obat baru.');
+
                 continue;
             }
 
@@ -349,6 +353,7 @@ class MedicinesImport implements ToCollection, WithLimit, WithCalculatedFormulas
 
                 $existing->update($update);
                 $this->summary['updated']++;
+
                 continue;
             }
 
@@ -379,8 +384,9 @@ class MedicinesImport implements ToCollection, WithLimit, WithCalculatedFormulas
                 $this->pushErrorRow(
                     $rowNumber,
                     $payload,
-                    'Baris tidak bisa disimpan: ' . $e->getMessage()
+                    'Baris tidak bisa disimpan: '.$e->getMessage()
                 );
+
                 continue;
             }
 
@@ -406,8 +412,8 @@ class MedicinesImport implements ToCollection, WithLimit, WithCalculatedFormulas
      * Cocokkan satu baris dengan header yang dikenal.
      *
      * @param  array<int, mixed>  $cells
-     * @return array<string, int>|null  Peta kolom kanonik → indeks sel, atau
-     *                                  null bila baris ini bukan header.
+     * @return array<string, int>|null Peta kolom kanonik → indeks sel, atau
+     *                                 null bila baris ini bukan header.
      */
     private function mapHeader(array $cells): ?array
     {
@@ -581,7 +587,7 @@ class MedicinesImport implements ToCollection, WithLimit, WithCalculatedFormulas
 
         if (is_numeric($value) && (float) $value > 20000) {
             try {
-                return \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject((float) $value)
+                return Date::excelToDateTimeObject((float) $value)
                     ->format('Y-m-d');
             } catch (\Throwable) {
                 return null;
@@ -595,7 +601,7 @@ class MedicinesImport implements ToCollection, WithLimit, WithCalculatedFormulas
 
         foreach (['Y-m-d', 'd/m/Y', 'd-m-Y', 'd.m.Y', 'd/m/y', 'd-m-y', 'Y/m/d'] as $format) {
             try {
-                $parsed = Carbon::createFromFormat('!' . $format, $raw);
+                $parsed = Carbon::createFromFormat('!'.$format, $raw);
                 if ($parsed && $parsed->format('Y-m-d') === $parsed->toDateString()) {
                     return $parsed->toDateString();
                 }

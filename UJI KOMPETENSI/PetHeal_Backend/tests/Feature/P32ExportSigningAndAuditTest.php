@@ -27,11 +27,17 @@ class P32ExportSigningAndAuditTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $doctorUser;
+
     private User $adminUser;
+
     private Doctor $doctor;
+
     private Pet $pet;
+
     private MedicalRecord $record;
+
     private MedicalRecordExportService $service;
 
     protected function setUp(): void
@@ -41,31 +47,31 @@ class P32ExportSigningAndAuditTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'P32 ' . $suffix,
-            'slug' => 'p32-' . $suffix,
+            'name' => 'P32 '.$suffix,
+            'slug' => 'p32-'.$suffix,
             'address' => 'Jl. P32',
             'is_active' => true,
         ]);
 
         $this->doctorUser = User::create([
             'name' => 'Dokter P32',
-            'email' => 'doctor' . $suffix . '@p32.test',
-            'password' => Hash::make('password123'),
+            'email' => 'doctor'.$suffix.'@p32.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->adminUser = User::create([
             'name' => 'Admin P32',
-            'email' => 'admin' . $suffix . '@p32.test',
-            'password' => Hash::make('password123'),
+            'email' => 'admin'.$suffix.'@p32.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->doctor = Doctor::create([
             'user_id' => $this->doctorUser->id,
-            'name' => 'Dr P32 ' . $suffix,
+            'name' => 'Dr P32 '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -76,8 +82,8 @@ class P32ExportSigningAndAuditTest extends TestCase
 
         $owner = User::create([
             'name' => 'Owner P32',
-            'email' => 'owner' . $suffix . '@p32.test',
-            'password' => Hash::make('password123'),
+            'email' => 'owner'.$suffix.'@p32.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
 

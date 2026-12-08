@@ -16,7 +16,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('bookings', function (Blueprint $table) {
-            if (!Schema::hasColumn('bookings', 'last_reminder_at')) {
+            if (! Schema::hasColumn('bookings', 'last_reminder_at')) {
                 $table->timestamp('last_reminder_at')->nullable();
             }
         });

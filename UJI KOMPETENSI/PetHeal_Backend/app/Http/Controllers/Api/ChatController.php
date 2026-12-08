@@ -20,9 +20,7 @@ use Illuminate\Support\Str;
  */
 class ChatController extends Controller
 {
-    public function __construct(private readonly ChatService $chat)
-    {
-    }
+    public function __construct(private readonly ChatService $chat) {}
 
     public function index(Request $request)
     {
@@ -132,7 +130,6 @@ class ChatController extends Controller
         ], 201);
     }
 
-
     /**
      * Long-poll pesan baru.
      *
@@ -146,7 +143,7 @@ class ChatController extends Controller
         $conversation = $this->ownedConversation($request, $id);
         $afterId = max(0, $request->integer('after_id', 0));
         $deadline = microtime(true) + 0.9;
-        $versionKey = 'chat:conversation:' . $conversation->id . ':version';
+        $versionKey = 'chat:conversation:'.$conversation->id.':version';
         $fetch = function () use ($conversation, $afterId) {
             return $conversation->messages()
                 ->where('id', '>', $afterId)
@@ -187,7 +184,7 @@ class ChatController extends Controller
         $conversation = $this->ownedConversation($request, $id);
         $token = Str::random(48);
 
-        cache()->put('chat-stream:' . $token, [
+        cache()->put('chat-stream:'.$token, [
             'conversation_id' => (int) $conversation->id,
             'user_id' => (int) $request->user()->id,
         ], now()->addMinutes(5));

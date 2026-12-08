@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
 class Booking extends Model
@@ -88,7 +89,10 @@ class Booking extends Model
      */
     public function getBookingTimeAttribute($value): ?string
     {
-        if (!$value) return null;
+        if (! $value) {
+            return null;
+        }
+
         // Already "HH:mm" or "HH:mm:ss"
         return substr($value, 0, 5);
     }
@@ -98,10 +102,13 @@ class Booking extends Model
      */
     public function getBookingDateAttribute($value): ?string
     {
-        if (!$value) return null;
-        if ($value instanceof \Carbon\Carbon) {
+        if (! $value) {
+            return null;
+        }
+        if ($value instanceof Carbon) {
             return $value->format('Y-m-d');
         }
+
         return substr((string) $value, 0, 10);
     }
 
@@ -111,14 +118,16 @@ class Booking extends Model
     public function getFormattedBookingDateAttribute(): ?string
     {
         $date = $this->attributes['booking_date'] ?? null;
-        if (!$date) return null;
+        if (! $date) {
+            return null;
+        }
 
-        if ($date instanceof \Carbon\Carbon) {
+        if ($date instanceof Carbon) {
             return $date->isoFormat('dddd, DD MMMM YYYY');
         }
 
         try {
-            return \Carbon\Carbon::parse($date)->isoFormat('dddd, DD MMMM YYYY');
+            return Carbon::parse($date)->isoFormat('dddd, DD MMMM YYYY');
         } catch (\Exception $e) {
             return null;
         }
@@ -229,20 +238,19 @@ class Booking extends Model
      * "Kembalikan via Midtrans" di halaman booking, dan memilih transaksi mana
      * yang diminta refund-nya saat admin menekan tombol itu.
      */
-    public function refundableOnlinePayment(): ?\App\Models\Payment
+    public function refundableOnlinePayment(): ?Payment
     {
-        return \App\Models\Payment::query()
+        return Payment::query()
             ->where('payable_type', self::class)
             ->where('payable_id', $this->id)
             ->where('provider', 'midtrans')
             ->whereIn('status', [
-                \App\Models\Payment::STATUS_PAID,
-                \App\Models\Payment::STATUS_PARTIALLY_REFUNDED,
+                Payment::STATUS_PAID,
+                Payment::STATUS_PARTIALLY_REFUNDED,
             ])
             ->orderByDesc('paid_at')
             ->get()
-            ->first(fn (\App\Models\Payment $payment) =>
-                (int) $payment->gross_amount > (int) $payment->refunded_amount);
+            ->first(fn (Payment $payment) => (int) $payment->gross_amount > (int) $payment->refunded_amount);
     }
 
     /**

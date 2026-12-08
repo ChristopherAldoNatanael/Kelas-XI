@@ -15,20 +15,31 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ClinicalNote extends Model
 {
     public const STATUS_DRAFT = 'draft';
+
     public const STATUS_SIGNED = 'signed';
+
     public const STATUS_VOID = 'void';
 
     public const TYPE_PROGRESS = 'progress';
+
     public const TYPE_MONITORING = 'monitoring';
+
     public const TYPE_PROCEDURE = 'procedure';
+
     public const TYPE_NURSING = 'nursing';
+
     public const TYPE_SHIFT = 'shift';
+
     public const TYPE_INPATIENT = 'inpatient';
+
     public const TYPE_DISCHARGE = 'discharge';
+
     public const TYPE_CORRECTION = 'correction';
 
     public const SHIFT_DAY = 'pagi';
+
     public const SHIFT_EVENING = 'siang';
+
     public const SHIFT_NIGHT = 'malam';
 
     public const SHIFTS = [

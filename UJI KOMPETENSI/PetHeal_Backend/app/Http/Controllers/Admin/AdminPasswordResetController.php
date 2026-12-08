@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Rules\StrongPassword;
+use App\Services\HumanVerificationGate;
 use App\Services\OtpService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -32,9 +35,7 @@ use Illuminate\Support\Str;
  */
 class AdminPasswordResetController extends Controller
 {
-    public function __construct(private readonly OtpService $otp)
-    {
-    }
+    public function __construct(private readonly OtpService $otp) {}
 
     public function showRequestForm()
     {
@@ -45,16 +46,16 @@ class AdminPasswordResetController extends Controller
             }
         }
 
-        return view('admin.auth.forgot-password', app(\App\Services\HumanVerificationGate::class)
+        return view('admin.auth.forgot-password', app(HumanVerificationGate::class)
             ->viewData('admin_password_send'));
     }
 
     public function sendCode(Request $request)
     {
-        $verification = app(\App\Services\HumanVerificationGate::class);
+        $verification = app(HumanVerificationGate::class);
         $check = $verification->verify($request, 'admin_password_send');
 
-        if (!$check['ok']) {
+        if (! $check['ok']) {
             return back()
                 ->withErrors(['captcha_answer' => $check['payload']['message'] ?? 'Verifikasi keamanan gagal.'])
                 ->withInput($request->only('email'))
@@ -74,7 +75,7 @@ class AdminPasswordResetController extends Controller
 
             AuditLog::log(
                 'admin.password.reset.request',
-                "Permintaan reset kata sandi untuk {$email} ({$staff->role})" . ($sent ? ' (kode terkirim)' : ' (email gagal dikirim)')
+                "Permintaan reset kata sandi untuk {$email} ({$staff->role})".($sent ? ' (kode terkirim)' : ' (email gagal dikirim)')
             );
         }
 
@@ -122,7 +123,7 @@ class AdminPasswordResetController extends Controller
             'email' => 'required|email',
             'code' => ['required', 'array', 'size:6'],
             'code.*' => ['required', 'digits:1'],
-            'password' => ['required', 'string', 'confirmed', new \App\Rules\StrongPassword()],
+            'password' => ['required', 'string', 'confirmed', new StrongPassword],
         ], [
             'code.required' => __('auth.reset_code_required'),
             'code.size' => __('auth.reset_code_size'),
@@ -150,7 +151,7 @@ class AdminPasswordResetController extends Controller
 
         $staff->forceFill([
             'password' => Hash::make($validated['password']),
-            'password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION,
+            'password_policy_version' => StrongPassword::POLICY_VERSION,
             // Tautan "ingat saya" lama tidak boleh tetap berlaku setelah sandi
             // diganti dari jalur pemulihan.
             'remember_token' => Str::random(60),
@@ -169,7 +170,7 @@ class AdminPasswordResetController extends Controller
     }
 
     /** Sudah masuk? Halaman pemulihan tidak relevan; kirim ke dasbor yang tepat. */
-    private function signedInRedirect(?User $user): ?\Illuminate\Http\RedirectResponse
+    private function signedInRedirect(?User $user): ?RedirectResponse
     {
         if (! $user) {
             return null;

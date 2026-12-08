@@ -25,3 +25,12 @@ Thumbs.db
 
 .playwright-mcp
 
+
+# --- Test & alat bantu (2026-12-08) ---
+# E2E Playwright: dependency, artefak hasil, dan kredensial uji tidak ikut repo.
+/e2e/node_modules
+/e2e/test-results
+/e2e/playwright-report
+/storage/app/e2e
+# Laporan coverage PHPUnit
+/build

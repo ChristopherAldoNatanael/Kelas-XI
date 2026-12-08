@@ -3,12 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\Booking;
-use App\Models\ClinicalEncounter;
-use App\Models\MedicalRecord;
-use App\Models\TreatmentConsent;
 use App\Models\Clinic;
+use App\Models\ClinicalEncounter;
 use App\Models\Doctor;
+use App\Models\MedicalRecord;
 use App\Models\Pet;
+use App\Models\TreatmentConsent;
 use App\Models\User;
 use App\Services\RecordLinkService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -24,9 +24,13 @@ class P47WalkInEmergencyUiTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $admin;
+
     private Doctor $doctor;
+
     private User $owner;
+
     private Pet $pet;
 
     protected function setUp(): void
@@ -36,24 +40,24 @@ class P47WalkInEmergencyUiTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'P47 ' . $suffix,
-            'slug' => 'p47-' . $suffix,
+            'name' => 'P47 '.$suffix,
+            'slug' => 'p47-'.$suffix,
             'address' => 'Jl. P47',
             'is_active' => true,
         ]);
 
         $this->admin = User::create([
             'name' => 'Admin P47',
-            'email' => 'admin' . $suffix . '@p47.test',
-            'password' => Hash::make('password123'),
+            'email' => 'admin'.$suffix.'@p47.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $doctorUser = User::create([
             'name' => 'Dokter P47',
-            'email' => 'doctor' . $suffix . '@p47.test',
-            'password' => Hash::make('password123'),
+            'email' => 'doctor'.$suffix.'@p47.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);
@@ -71,8 +75,8 @@ class P47WalkInEmergencyUiTest extends TestCase
 
         $this->owner = User::create([
             'name' => 'Owner P47',
-            'email' => 'owner' . $suffix . '@p47.test',
-            'password' => Hash::make('password123'),
+            'email' => 'owner'.$suffix.'@p47.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
 

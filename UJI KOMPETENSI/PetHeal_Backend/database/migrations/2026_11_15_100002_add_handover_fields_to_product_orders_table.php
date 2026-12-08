@@ -24,7 +24,7 @@ return new class extends Migration
             $table->foreignId('picked_up_by')->nullable()->after('picked_up_at')->constrained('users')->nullOnDelete();
         });
 
-        if (!Schema::hasTable('product_pickup_handovers')) {
+        if (! Schema::hasTable('product_pickup_handovers')) {
             Schema::create('product_pickup_handovers', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('product_order_id')->unique()->constrained('product_orders')->cascadeOnDelete();

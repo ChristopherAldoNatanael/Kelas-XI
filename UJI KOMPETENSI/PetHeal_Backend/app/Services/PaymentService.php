@@ -9,10 +9,12 @@ use App\Models\MedicalRecord;
 use App\Models\Payment;
 use App\Models\PaymentNotification;
 use App\Models\PaymentRefund;
+use App\Models\PaymentRoutingLog;
 use App\Models\PaymentStatusHistory;
 use App\Models\ProductOrder;
 use App\Models\User;
 use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -83,7 +85,7 @@ class PaymentService
         }
 
         try {
-            $result = (new PaymentSplitCalculator())->calculate(
+            $result = (new PaymentSplitCalculator)->calculate(
                 $gross,
                 $commission,
                 (string) $account->merchantId,
@@ -123,7 +125,7 @@ class PaymentService
         //
         // Request kedua menunggu maksimal 5 detik, lalu memakai transaksi yang
         // dibuat request pertama (findReusableBookingPayment).
-        $lock = Cache::lock('payment-intent-booking:' . $booking->id, 20);
+        $lock = Cache::lock('payment-intent-booking:'.$booking->id, 20);
 
         try {
             $acquired = $lock->block(5);
@@ -131,7 +133,7 @@ class PaymentService
             $acquired = false;
         }
 
-        if (!$acquired) {
+        if (! $acquired) {
             throw new RuntimeException(__('payments.payment_in_progress'));
         }
 
@@ -202,7 +204,7 @@ class PaymentService
             $this->resolver->logRouting(
                 $booking->clinic_id,
                 [],
-                \App\Models\PaymentRoutingLog::OUTCOME_REJECTED,
+                PaymentRoutingLog::OUTCOME_REJECTED,
                 $e->reason,
                 null,
                 Booking::class,
@@ -237,7 +239,7 @@ class PaymentService
             'metadata' => [
                 'booking_id' => $booking->id,
                 'intent' => $kind,
-                'gateway' => 'midtrans_' . $account->routingSource,
+                'gateway' => 'midtrans_'.$account->routingSource,
                 'merchant_label' => $account->label,
                 // Token Snap mengunci daftar metode saat dibuat. Simpan pilihan
                 // agar token lama dengan kanal berbeda tidak dipakai ulang
@@ -251,7 +253,7 @@ class PaymentService
         $this->resolver->logRouting(
             $booking->clinic_id,
             $account->toLogContext(),
-            \App\Models\PaymentRoutingLog::OUTCOME_RESOLVED,
+            PaymentRoutingLog::OUTCOME_RESOLVED,
             null,
             $payment,
             Booking::class,
@@ -263,7 +265,7 @@ class PaymentService
             $this->bookingSnapPayload($booking, $payment, $kind, $enabledPayments)
         );
 
-        if (!($result['success'] ?? false)) {
+        if (! ($result['success'] ?? false)) {
             $payment->update([
                 'status' => Payment::STATUS_FAILED,
                 'provider_status' => 'create_failed',
@@ -291,7 +293,7 @@ class PaymentService
      */
     public function createPetShopPayment(ProductOrder $order): Payment
     {
-        $lock = Cache::lock('payment-intent-order:' . $order->id, 20);
+        $lock = Cache::lock('payment-intent-order:'.$order->id, 20);
 
         try {
             $acquired = $lock->block(5);
@@ -299,7 +301,7 @@ class PaymentService
             $acquired = false;
         }
 
-        if (!$acquired) {
+        if (! $acquired) {
             throw new RuntimeException('Pembayaran pesanan ini sedang diproses. Coba lagi sebentar.');
         }
 
@@ -324,7 +326,7 @@ class PaymentService
             $this->resolver->logRouting(
                 $order->clinic_id,
                 [],
-                \App\Models\PaymentRoutingLog::OUTCOME_REJECTED,
+                PaymentRoutingLog::OUTCOME_REJECTED,
                 $e->reason,
                 null,
                 ProductOrder::class,
@@ -369,7 +371,7 @@ class PaymentService
                 'order_number' => $order->order_number,
                 'customer_name' => $order->customer_name,
                 'customer_phone' => $order->customer_phone,
-                'gateway' => 'midtrans_' . $account->routingSource,
+                'gateway' => 'midtrans_'.$account->routingSource,
                 'merchant_label' => $account->label,
             ],
         ]);
@@ -379,7 +381,7 @@ class PaymentService
         $this->resolver->logRouting(
             $order->clinic_id,
             $account->toLogContext(),
-            \App\Models\PaymentRoutingLog::OUTCOME_RESOLVED,
+            PaymentRoutingLog::OUTCOME_RESOLVED,
             null,
             $payment,
             ProductOrder::class,
@@ -391,7 +393,7 @@ class PaymentService
             $this->petShopSnapPayload($order, $payment)
         );
 
-        if (!($result['success'] ?? false)) {
+        if (! ($result['success'] ?? false)) {
             $payment->update([
                 'status' => Payment::STATUS_FAILED,
                 'provider_status' => 'create_failed',
@@ -471,7 +473,7 @@ class PaymentService
             $this->resolver->logRouting(
                 $clinicId,
                 [],
-                \App\Models\PaymentRoutingLog::OUTCOME_REJECTED,
+                PaymentRoutingLog::OUTCOME_REJECTED,
                 $e->reason,
                 null,
                 MedicalRecord::class,
@@ -507,7 +509,7 @@ class PaymentService
                 'medical_record_id' => $record->id,
                 'booking_id' => $booking->id,
                 'intent' => 'medical_record_extra',
-                'gateway' => 'midtrans_' . $account->routingSource,
+                'gateway' => 'midtrans_'.$account->routingSource,
                 'merchant_label' => $account->label,
             ],
         ]);
@@ -517,7 +519,7 @@ class PaymentService
         $this->resolver->logRouting(
             $clinicId,
             $account->toLogContext(),
-            \App\Models\PaymentRoutingLog::OUTCOME_RESOLVED,
+            PaymentRoutingLog::OUTCOME_RESOLVED,
             null,
             $payment,
             MedicalRecord::class,
@@ -529,7 +531,7 @@ class PaymentService
             $this->medicalRecordSnapPayload($record, $payment)
         );
 
-        if (!($result['success'] ?? false)) {
+        if (! ($result['success'] ?? false)) {
             $payment->update([
                 'status' => Payment::STATUS_FAILED,
                 'provider_status' => 'create_failed',
@@ -606,7 +608,7 @@ class PaymentService
     ): array {
         $allowed = ['cash', 'debit_card', 'credit_card', 'bank_transfer', 'qris'];
 
-        if (!in_array($method, $allowed, true)) {
+        if (! in_array($method, $allowed, true)) {
             throw new RuntimeException('Metode pembayaran tidak dikenal.');
         }
 
@@ -654,7 +656,7 @@ class PaymentService
                 $method,
                 $reference,
                 $actor,
-                $paidAt !== null ? \Illuminate\Support\Carbon::parse($paidAt) : null,
+                $paidAt !== null ? Carbon::parse($paidAt) : null,
                 'offline',
                 $notes
             );
@@ -690,7 +692,7 @@ class PaymentService
         string $method,
         ?string $reference,
         ?User $actor,
-        ?\Illuminate\Support\Carbon $paidAt,
+        ?Carbon $paidAt,
         string $gateway,
         ?string $notes = null
     ): Payment {
@@ -702,7 +704,7 @@ class PaymentService
             'user_id' => $order->user_id,
             'payable_type' => ProductOrder::class,
             'payable_id' => $order->id,
-            'provider_order_id' => strtoupper($gateway) . '-' . $order->order_number,
+            'provider_order_id' => strtoupper($gateway).'-'.$order->order_number,
             'environment' => (string) config('services.midtrans.environment', 'sandbox'),
             'gross_amount' => $grossAmount,
             'amount_received' => $amountReceived,
@@ -755,7 +757,7 @@ class PaymentService
 
             $isMoneyPositive = (float) ($payload['gross_amount'] ?? 0) > 0;
 
-            if ($internalStatus === Payment::STATUS_PAID && !$isMoneyPositive) {
+            if ($internalStatus === Payment::STATUS_PAID && ! $isMoneyPositive) {
                 Log::warning('Ignoring paid notification with non-positive amount', [
                     'payment_id' => $locked->id,
                     'order_id' => $locked->provider_order_id,
@@ -773,7 +775,7 @@ class PaymentService
                 return ['changed' => false, 'status' => $locked->status];
             }
 
-            if (!$locked->canMoveTo($internalStatus)) {
+            if (! $locked->canMoveTo($internalStatus)) {
                 Log::info('Ignoring backwards payment status', [
                     'payment_id' => $locked->id,
                     'from' => $locked->status,
@@ -807,7 +809,7 @@ class PaymentService
             }
 
             $locked->forceFill($attributes)->save();
-            $this->recordHistory($locked, $from, $internalStatus, $source, 'Status provider: ' . $providerStatus);
+            $this->recordHistory($locked, $from, $internalStatus, $source, 'Status provider: '.$providerStatus);
 
             $this->applyToPayable($locked, $internalStatus, $payload);
 
@@ -840,7 +842,7 @@ class PaymentService
      */
     public function requestRefund(Payment $payment, int $amount, string $reason, ?User $actor = null): array
     {
-        if (!in_array($payment->payment_type, [Payment::TYPE_PET_SHOP, Payment::TYPE_CONSULTATION], true)) {
+        if (! in_array($payment->payment_type, [Payment::TYPE_PET_SHOP, Payment::TYPE_CONSULTATION], true)) {
             return [
                 'success' => false,
                 'message' => 'Refund untuk pembayaran ini tidak didukung otomatis; catat secara manual.',
@@ -851,7 +853,7 @@ class PaymentService
         $refund = DB::transaction(function () use ($payment, $amount, $reason, $actor) {
             $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
 
-            if (!$locked->isPaid()) {
+            if (! $locked->isPaid()) {
                 throw new RuntimeException('Pembayaran belum berhasil; tidak ada dana yang dapat dikembalikan.');
             }
 
@@ -870,7 +872,7 @@ class PaymentService
             ]);
 
             $locked->forceFill(['status' => Payment::STATUS_REFUND_PENDING])->save();
-            $this->recordHistory($locked, Payment::STATUS_PAID, Payment::STATUS_REFUND_PENDING, 'clinic_admin', 'Refund diminta: ' . $reason);
+            $this->recordHistory($locked, Payment::STATUS_PAID, Payment::STATUS_REFUND_PENDING, 'clinic_admin', 'Refund diminta: '.$reason);
 
             return $refund;
         });
@@ -920,7 +922,7 @@ class PaymentService
      */
     public function confirmRefund(PaymentRefund $refund, bool $succeeded, ?string $note = null, ?User $actor = null): PaymentRefund
     {
-        return DB::transaction(function () use ($refund, $succeeded, $note, $actor) {
+        return DB::transaction(function () use ($refund, $succeeded, $note) {
             $locked = PaymentRefund::whereKey($refund->id)->lockForUpdate()->firstOrFail();
             $payment = Payment::whereKey($locked->payment_id)->lockForUpdate()->firstOrFail();
 
@@ -928,7 +930,7 @@ class PaymentService
                 return $locked;
             }
 
-            if (!$succeeded) {
+            if (! $succeeded) {
                 $locked->forceFill([
                     'status' => PaymentRefund::STATUS_FAILED,
                     'note' => $note,
@@ -937,7 +939,7 @@ class PaymentService
 
                 if ($payment->status === Payment::STATUS_REFUND_PENDING) {
                     $payment->forceFill(['status' => Payment::STATUS_PAID])->save();
-                    $this->recordHistory($payment, Payment::STATUS_REFUND_PENDING, Payment::STATUS_PAID, 'clinic_admin', 'Refund gagal: ' . ($note ?? '-'));
+                    $this->recordHistory($payment, Payment::STATUS_REFUND_PENDING, Payment::STATUS_PAID, 'clinic_admin', 'Refund gagal: '.($note ?? '-'));
                 }
 
                 return $locked;
@@ -1127,7 +1129,7 @@ class PaymentService
 
         $normalized = array_values(array_unique(array_filter(array_map(
             function ($code) use ($aliases) {
-                if (!is_string($code)) {
+                if (! is_string($code)) {
                     return '';
                 }
 
@@ -1138,6 +1140,7 @@ class PaymentService
             $channels ?? []
         ))));
         sort($normalized);
+
         return $normalized;
     }
 
@@ -1152,6 +1155,7 @@ class PaymentService
                 ? $payment->metadata['enabled_payments']
                 : []
         );
+
         return $stored === $channels;
     }
 
@@ -1161,8 +1165,8 @@ class PaymentService
 
         if ($requested !== null && $requested !== '') {
             $pattern = $kind === 'remaining'
-                ? '/^BOOKING-' . $booking->id . '-REMAINING-\\d+$/'
-                : '/^BOOKING-' . $booking->id . '-\\d+$/';
+                ? '/^BOOKING-'.$booking->id.'-REMAINING-\\d+$/'
+                : '/^BOOKING-'.$booking->id.'-\\d+$/';
 
             if (preg_match($pattern, $requested)) {
                 return $requested;
@@ -1170,8 +1174,8 @@ class PaymentService
         }
 
         return $kind === 'remaining'
-            ? 'BOOKING-' . $booking->id . '-REMAINING-' . $millis
-            : 'BOOKING-' . $booking->id . '-' . $millis;
+            ? 'BOOKING-'.$booking->id.'-REMAINING-'.$millis
+            : 'BOOKING-'.$booking->id.'-'.$millis;
     }
 
     /**
@@ -1210,10 +1214,10 @@ class PaymentService
                 'email' => $booking->user?->email,
             ],
             'item_details' => [[
-                'id' => ($kind === 'remaining' ? 'REMAINING-' : 'BOOKING-') . $booking->id,
+                'id' => ($kind === 'remaining' ? 'REMAINING-' : 'BOOKING-').$booking->id,
                 'price' => (int) $payment->gross_amount,
                 'quantity' => 1,
-                'name' => $label . ' - ' . $petName,
+                'name' => $label.' - '.$petName,
             ]],
             'callbacks' => [
                 'finish' => $this->snapFinishUrl(),
@@ -1239,7 +1243,7 @@ class PaymentService
     {
         // Milidetik menjaga dua tap bersamaan tidak menabrak kolom unik
         // `extra_payment_order_id` / `payment_events.order_id`.
-        return 'MEDREC-' . $record->id . '-' . (int) (microtime(true) * 1000);
+        return 'MEDREC-'.$record->id.'-'.(int) (microtime(true) * 1000);
     }
 
     private function medicalRecordSnapPayload(MedicalRecord $record, Payment $payment): array
@@ -1257,10 +1261,10 @@ class PaymentService
                 'email' => $booking?->user?->email,
             ],
             'item_details' => [[
-                'id' => 'MEDREC-' . $record->id,
+                'id' => 'MEDREC-'.$record->id,
                 'price' => (int) $payment->gross_amount,
                 'quantity' => 1,
-                'name' => 'Biaya Tambahan - ' . $petName,
+                'name' => 'Biaya Tambahan - '.$petName,
             ]],
             'callbacks' => [
                 'finish' => $this->snapFinishUrl(),
@@ -1282,10 +1286,10 @@ class PaymentService
                 'phone' => $order->customer_phone ?: null,
             ],
             'item_details' => [[
-                'id' => 'SHOP-' . $order->id,
+                'id' => 'SHOP-'.$order->id,
                 'price' => (int) $payment->gross_amount,
                 'quantity' => 1,
-                'name' => 'Pesanan ' . $order->order_number,
+                'name' => 'Pesanan '.$order->order_number,
             ]],
             'callbacks' => [
                 'finish' => $this->snapFinishUrl(),
@@ -1353,8 +1357,9 @@ class PaymentService
         if ($payment->payable_type === ProductOrder::class) {
             $order = ProductOrder::whereKey($payment->payable_id)->lockForUpdate()->first();
 
-            if (!$order) {
+            if (! $order) {
                 Log::warning('Payment has no matching product order', ['payment_id' => $payment->id]);
+
                 return;
             }
 
@@ -1376,7 +1381,7 @@ class PaymentService
                         $order->status,
                         'webhook',
                         null,
-                        'Pembayaran diterima setelah pesanan ditutup (' . $order->status . '); dana perlu dikembalikan'
+                        'Pembayaran diterima setelah pesanan ditutup ('.$order->status.'); dana perlu dikembalikan'
                     );
 
                     Log::warning('Pembayaran Pet Shop diterima untuk pesanan yang sudah ditutup', [
@@ -1431,16 +1436,19 @@ class PaymentService
 
             if ($internalStatus === Payment::STATUS_REFUND_PENDING) {
                 $order->forceFill(['payment_status' => ProductOrder::PAYMENT_REFUND_PENDING])->save();
+
                 return;
             }
 
             if ($internalStatus === Payment::STATUS_PARTIALLY_REFUNDED) {
                 $order->forceFill(['payment_status' => ProductOrder::PAYMENT_PARTIALLY_REFUNDED])->save();
+
                 return;
             }
 
             if ($internalStatus === Payment::STATUS_REFUNDED) {
                 $order->forceFill(['payment_status' => ProductOrder::PAYMENT_REFUNDED])->save();
+
                 return;
             }
 
@@ -1454,8 +1462,9 @@ class PaymentService
         if ($payment->payable_type === MedicalRecord::class) {
             $record = MedicalRecord::whereKey($payment->payable_id)->lockForUpdate()->first();
 
-            if (!$record) {
+            if (! $record) {
                 Log::warning('Payment has no matching medical record', ['payment_id' => $payment->id]);
+
                 return;
             }
 
@@ -1477,8 +1486,9 @@ class PaymentService
         if ($payment->payable_type === Booking::class) {
             $booking = Booking::whereKey($payment->payable_id)->lockForUpdate()->first();
 
-            if (!$booking) {
+            if (! $booking) {
                 Log::warning('Payment has no matching booking', ['payment_id' => $payment->id]);
+
                 return;
             }
 
@@ -1503,8 +1513,8 @@ class PaymentService
     private function notifyPaymentReceived(Payment $payment): void
     {
         try {
-            $fcm = app(\App\Services\FCMService::class);
-            $amount = 'Rp' . number_format((int) $payment->gross_amount, 0, ',', '.');
+            $fcm = app(FCMService::class);
+            $amount = 'Rp'.number_format((int) $payment->gross_amount, 0, ',', '.');
 
             if ($payment->payable_type === Booking::class) {
                 $booking = Booking::find($payment->payable_id);
@@ -1515,7 +1525,7 @@ class PaymentService
 
                 $remaining = max(0, (float) ($booking->remaining_amount ?? 0));
                 $body = $remaining > 0.01
-                    ? "Pembayaran {$amount} untuk booking #{$booking->id} sudah diterima. Sisa tagihan Rp" . number_format($remaining, 0, ',', '.') . '.'
+                    ? "Pembayaran {$amount} untuk booking #{$booking->id} sudah diterima. Sisa tagihan Rp".number_format($remaining, 0, ',', '.').'.'
                     : "Pembayaran {$amount} untuk booking #{$booking->id} sudah diterima. Tagihan lunas.";
 
                 $fcm->sendToUser((int) $booking->user_id, 'Pembayaran diterima', $body, [
@@ -1575,6 +1585,6 @@ class PaymentService
     private function makeProviderOrderId(ProductOrder $order): string
     {
         // Unik per percobaan (milidetik), tetap dapat ditelusuri ke order.
-        return 'SHOP-' . $order->id . '-' . (int) (microtime(true) * 1000);
+        return 'SHOP-'.$order->id.'-'.(int) (microtime(true) * 1000);
     }
 }

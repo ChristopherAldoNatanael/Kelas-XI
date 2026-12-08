@@ -17,6 +17,7 @@ use Intervention\Image\ImageManager;
 class ImageVariant
 {
     private const MIN_WIDTH = 48;
+
     private const MAX_WIDTH = 640;
 
     public static function url(?string $photo, int $width = 96): ?string
@@ -55,7 +56,7 @@ class ImageVariant
                     return self::originalUrl($photo);
                 }
 
-                $manager = new ImageManager(new Driver());
+                $manager = new ImageManager(new Driver);
                 $image = $manager->read($disk->path($relative));
                 $image->scale(width: min($width, $image->width()));
                 $image->toWebp(quality: 78)->save($disk->path($target));
@@ -88,6 +89,6 @@ class ImageVariant
             return $photo;
         }
 
-        return asset('storage/' . ltrim(preg_replace('#^(storage|public)/#', '', $photo) ?? $photo, '/'));
+        return asset('storage/'.ltrim(preg_replace('#^(storage|public)/#', '', $photo) ?? $photo, '/'));
     }
 }

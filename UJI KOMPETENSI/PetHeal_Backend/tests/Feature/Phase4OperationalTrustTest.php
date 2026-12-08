@@ -29,13 +29,21 @@ class Phase4OperationalTrustTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $userA;
+
     private User $adminA;
+
     private Doctor $doctorA;
+
     private Doctor $doctorB;
+
     private Service $serviceA;
+
     private Pet $petA;
 
     protected function setUp(): void
@@ -46,8 +54,8 @@ class Phase4OperationalTrustTest extends TestCase
         $this->suffix = strtolower(Str::random(6));
 
         $mkClinic = fn (string $tag) => Clinic::create([
-            'name' => 'OT ' . $tag . ' ' . $this->suffix,
-            'slug' => 'ot-' . strtolower($tag) . '-' . $this->suffix,
+            'name' => 'OT '.$tag.' '.$this->suffix,
+            'slug' => 'ot-'.strtolower($tag).'-'.$this->suffix,
             'address' => 'Jl. Operational Trust',
             'is_active' => true,
         ]);
@@ -56,9 +64,9 @@ class Phase4OperationalTrustTest extends TestCase
 
         $mkUser = function (string $tag, string $role, ?int $clinicId) {
             return User::create([
-                'name' => $tag . ' ' . $this->suffix,
-                'email' => strtolower($tag) . '-' . $this->suffix . '@ot.test',
-                'password' => Hash::make('password123'),
+                'name' => $tag.' '.$this->suffix,
+                'email' => strtolower($tag).'-'.$this->suffix.'@ot.test',
+                'password' => Hash::make('UjiKuat2026'),
                 'role' => $role,
                 'clinic_id' => $clinicId,
             ]);
@@ -67,7 +75,7 @@ class Phase4OperationalTrustTest extends TestCase
         $this->adminA = $mkUser('adminA', 'clinic_admin', $this->clinicA->id);
 
         $mkDoctor = fn (int $clinicId, string $tag) => Doctor::create([
-            'name' => 'Dr OT ' . $tag . ' ' . $this->suffix,
+            'name' => 'Dr OT '.$tag.' '.$this->suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $clinicId,
@@ -79,7 +87,7 @@ class Phase4OperationalTrustTest extends TestCase
         $this->doctorB = $mkDoctor($this->clinicB->id, 'B');
 
         $this->serviceA = Service::create([
-            'name' => 'Konsultasi OT ' . $this->suffix,
+            'name' => 'Konsultasi OT '.$this->suffix,
             'price' => 100000,
             'is_active' => true,
             'clinic_id' => $this->clinicA->id,
@@ -87,7 +95,7 @@ class Phase4OperationalTrustTest extends TestCase
 
         $this->petA = Pet::create([
             'user_id' => $this->userA->id,
-            'name' => 'OT Pet ' . $this->suffix,
+            'name' => 'OT Pet '.$this->suffix,
             'species' => 'Cat',
             'gender' => 'male',
         ]);
@@ -99,7 +107,7 @@ class Phase4OperationalTrustTest extends TestCase
         $token = $user->createToken('phase4-test')->plainTextToken;
 
         return $this->withHeaders([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
         ]);
     }
@@ -146,7 +154,7 @@ class Phase4OperationalTrustTest extends TestCase
         $this->makeException();
 
         $this->apiAs($this->userA)
-            ->getJson('/api/doctors/' . $this->doctorA->id . '/slots?date=' . $this->tomorrow())
+            ->getJson('/api/doctors/'.$this->doctorA->id.'/slots?date='.$this->tomorrow())
             ->assertOk()
             ->assertJsonCount(0, 'data')
             ->assertJsonPath('meta.is_closed', true)
@@ -164,7 +172,7 @@ class Phase4OperationalTrustTest extends TestCase
         ]);
 
         $response = $this->apiAs($this->userA)
-            ->getJson('/api/doctors/' . $this->doctorA->id . '/slots?date=' . $this->tomorrow())
+            ->getJson('/api/doctors/'.$this->doctorA->id.'/slots?date='.$this->tomorrow())
             ->assertOk()
             ->assertJsonPath('meta.is_closed', false)
             ->assertJsonPath('meta.has_exception', true)
@@ -196,7 +204,7 @@ class Phase4OperationalTrustTest extends TestCase
         ]);
 
         $this->apiAs($this->userA)
-            ->getJson('/api/doctors/' . $this->doctorA->id . '/slots?date=' . $date->format('Y-m-d'))
+            ->getJson('/api/doctors/'.$this->doctorA->id.'/slots?date='.$date->format('Y-m-d'))
             ->assertOk()
             ->assertJsonPath('meta.is_working_day', true)
             ->assertJsonCount(4, 'data');
@@ -280,7 +288,7 @@ class Phase4OperationalTrustTest extends TestCase
         $booking = $this->makeBooking(Carbon::today()->format('Y-m-d'), '09:00');
         $this->makeException();
 
-        $this->apiAs($this->userA)->postJson('/api/bookings/' . $booking->id . '/reschedule', [
+        $this->apiAs($this->userA)->postJson('/api/bookings/'.$booking->id.'/reschedule', [
             'booking_date' => $this->tomorrow(),
             'booking_time' => '09:00',
         ])
@@ -295,7 +303,7 @@ class Phase4OperationalTrustTest extends TestCase
         $existing = $this->makeBooking($this->tomorrow(), '09:00');
         $booking = $this->makeBooking(Carbon::today()->format('Y-m-d'), '10:00');
 
-        $this->apiAs($this->userA)->postJson('/api/bookings/' . $booking->id . '/reschedule', [
+        $this->apiAs($this->userA)->postJson('/api/bookings/'.$booking->id.'/reschedule', [
             'booking_date' => $this->tomorrow(),
             'booking_time' => '09:00',
         ])
@@ -310,7 +318,7 @@ class Phase4OperationalTrustTest extends TestCase
     public function test_admin_can_store_and_delete_exception_for_own_clinic(): void
     {
         $this->actingAs($this->adminA)
-            ->post('/admin/doctors/' . $this->doctorA->id . '/schedule-exceptions', [
+            ->post('/admin/doctors/'.$this->doctorA->id.'/schedule-exceptions', [
                 'date' => $this->tomorrow(),
                 'mode' => 'closed',
                 'reason' => 'Seminar nasional',
@@ -333,7 +341,7 @@ class Phase4OperationalTrustTest extends TestCase
         );
 
         $this->actingAs($this->adminA)
-            ->delete('/admin/doctors/' . $this->doctorA->id . '/schedule-exceptions/' . $exception->id)
+            ->delete('/admin/doctors/'.$this->doctorA->id.'/schedule-exceptions/'.$exception->id)
             ->assertRedirect();
 
         $this->assertDatabaseMissing('doctor_schedule_exceptions', ['id' => $exception->id]);
@@ -347,13 +355,13 @@ class Phase4OperationalTrustTest extends TestCase
     public function test_exception_is_unique_per_doctor_and_date(): void
     {
         $this->actingAs($this->adminA)
-            ->post('/admin/doctors/' . $this->doctorA->id . '/schedule-exceptions', [
+            ->post('/admin/doctors/'.$this->doctorA->id.'/schedule-exceptions', [
                 'date' => $this->tomorrow(),
                 'mode' => 'closed',
             ])->assertRedirect();
 
         $this->actingAs($this->adminA)
-            ->post('/admin/doctors/' . $this->doctorA->id . '/schedule-exceptions', [
+            ->post('/admin/doctors/'.$this->doctorA->id.'/schedule-exceptions', [
                 'date' => $this->tomorrow(),
                 'mode' => 'custom',
                 'start_time' => '09:00',
@@ -373,11 +381,11 @@ class Phase4OperationalTrustTest extends TestCase
     public function test_admin_cannot_touch_other_clinic_doctor_schedule(): void
     {
         $this->actingAs($this->adminA)
-            ->get('/admin/doctors/' . $this->doctorB->id . '/schedule')
+            ->get('/admin/doctors/'.$this->doctorB->id.'/schedule')
             ->assertNotFound();
 
         $this->actingAs($this->adminA)
-            ->post('/admin/doctors/' . $this->doctorB->id . '/schedule-exceptions', [
+            ->post('/admin/doctors/'.$this->doctorB->id.'/schedule-exceptions', [
                 'date' => $this->tomorrow(),
                 'mode' => 'closed',
             ])
@@ -391,7 +399,7 @@ class Phase4OperationalTrustTest extends TestCase
         $booking = $this->makeBooking($this->tomorrow(), '09:00');
 
         $this->actingAs($this->adminA)
-            ->post('/admin/doctors/' . $this->doctorA->id . '/schedule-exceptions', [
+            ->post('/admin/doctors/'.$this->doctorA->id.'/schedule-exceptions', [
                 'date' => $this->tomorrow(),
                 'mode' => 'closed',
                 'reason' => 'Cuti mendadak',
@@ -407,7 +415,7 @@ class Phase4OperationalTrustTest extends TestCase
         $this->makeException();
 
         $this->actingAs($this->adminA)
-            ->get('/admin/doctors/' . $this->doctorA->id . '/schedule?date=' . $this->tomorrow())
+            ->get('/admin/doctors/'.$this->doctorA->id.'/schedule?date='.$this->tomorrow())
             ->assertOk()
             ->assertSee(__('admin.doctor_schedule_title'))
             ->assertSee('Cuti tahunan')
@@ -420,7 +428,7 @@ class Phase4OperationalTrustTest extends TestCase
         $this->makeBooking($this->tomorrow(), '09:00');
 
         $this->actingAs($this->adminA)
-            ->get('/admin/schedule?date=' . $this->tomorrow())
+            ->get('/admin/schedule?date='.$this->tomorrow())
             ->assertOk()
             ->assertSee('Cuti')
             ->assertSee('Di luar jadwal')
@@ -438,7 +446,7 @@ class Phase4OperationalTrustTest extends TestCase
         });
 
         $this->actingAs($this->adminA)
-            ->post('/admin/bookings/' . $booking->id . '/send-reminder', [
+            ->post('/admin/bookings/'.$booking->id.'/send-reminder', [
                 'reminder_type' => 'tomorrow',
             ])
             ->assertRedirect();
@@ -455,7 +463,7 @@ class Phase4OperationalTrustTest extends TestCase
         });
 
         $this->actingAs($this->adminA)
-            ->post('/admin/bookings/' . $booking->id . '/send-reminder', [
+            ->post('/admin/bookings/'.$booking->id.'/send-reminder', [
                 'reminder_type' => 'tomorrow',
             ])
             ->assertRedirect()
@@ -473,6 +481,7 @@ class Phase4OperationalTrustTest extends TestCase
             $mock->shouldReceive('sendBookingReminder')
                 ->andReturnUsing(function ($userId, $petName, $date, $time, $bookingId) use (&$sentFor) {
                     $sentFor[] = $bookingId;
+
                     return true;
                 });
             $mock->shouldReceive('sendVaccinationReminder')->andReturn(true);
@@ -492,14 +501,14 @@ class Phase4OperationalTrustTest extends TestCase
         $booking = $this->makeBooking($this->tomorrow(), '09:00');
 
         $this->actingAs($this->adminA)
-            ->get('/admin/bookings/' . $booking->id)
+            ->get('/admin/bookings/'.$booking->id)
             ->assertOk()
             ->assertSee('Belum diingatkan');
 
         $booking->update(['last_reminder_at' => now()]);
 
         $this->actingAs($this->adminA)
-            ->get('/admin/bookings/' . $booking->id)
+            ->get('/admin/bookings/'.$booking->id)
             ->assertOk()
             ->assertSee('Terakhir diingatkan');
     }

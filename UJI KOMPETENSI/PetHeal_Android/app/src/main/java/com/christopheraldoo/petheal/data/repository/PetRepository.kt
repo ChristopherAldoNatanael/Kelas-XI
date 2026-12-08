@@ -16,7 +16,8 @@ import javax.inject.Singleton
 
 @Singleton
 class PetRepository @Inject constructor(
-    private val apiService: ApiService
+    private val apiService: ApiService,
+    private val offlineCache: com.christopheraldoo.petheal.data.local.OfflineCache
 ) {
     companion object {
         private const val TAG = "PetRepository"
@@ -53,15 +54,33 @@ class PetRepository @Inject constructor(
         return try {
             val response = apiService.getPets()
             if (response.isSuccessful && response.body()?.success == true) {
-                Result.Success(response.body()?.data ?: emptyList())
+                val pets = response.body()?.data ?: emptyList()
+                // Simpan snapshot untuk mode offline / sinyal lemah.
+                offlineCache.save(com.christopheraldoo.petheal.data.local.OfflineCache.KEY_PETS, pets)
+                Result.Success(pets)
             } else {
                 logError("getPets", response.code(), response.body()?.message)
-                Result.Error(response.errorMessage("Failed to get pets"))
+                cachedPets() ?: Result.Error(response.errorMessage("Failed to get pets"))
             }
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             Log.e(TAG, "getPets exception", e)
-            Result.Error(userFriendlyExceptionMessage(e))
+            cachedPets() ?: Result.Error(userFriendlyExceptionMessage(e))
         }
+    }
+
+    /**
+     * Data hewan terakhir yang berhasil dimuat.
+     *
+     * Ditandai `fromCache = true` agar layar bisa menampilkan banner
+     * "data tersimpan" dan tidak menyamar sebagai data baru.
+     */
+    private fun cachedPets(): Result<List<Pet>>? {
+        val cached = offlineCache.load<List<Pet>>(
+            com.christopheraldoo.petheal.data.local.OfflineCache.KEY_PETS,
+            object : com.google.gson.reflect.TypeToken<List<Pet>>() {}.type
+        ) ?: return null
+
+        return Result.Success(cached.value, fromCache = true, cachedAt = cached.savedAt)
     }
 
     suspend fun getPet(id: Int): Result<Pet> {

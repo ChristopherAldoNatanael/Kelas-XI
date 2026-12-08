@@ -24,9 +24,9 @@ class MidtransService
 
     public function isConfigured(): bool
     {
-        return !empty($this->getServerKey())
-            && !empty($this->getSnapUrl())
-            && !empty($this->getApiUrl());
+        return ! empty($this->getServerKey())
+            && ! empty($this->getSnapUrl())
+            && ! empty($this->getApiUrl());
     }
 
     /**
@@ -37,7 +37,7 @@ class MidtransService
     public function createSnapToken(array $payload): array
     {
         $response = Http::timeout(30)->withHeaders([
-            'Authorization' => 'Basic ' . base64_encode($this->getServerKey() . ':'),
+            'Authorization' => 'Basic '.base64_encode($this->getServerKey().':'),
             'Content-Type' => 'application/json',
             'Accept' => 'application/json',
         ])->post($this->getSnapUrl(), $payload);
@@ -45,8 +45,9 @@ class MidtransService
         if ($response->successful()) {
             $data = $response->json();
 
-            if (!isset($data['token']) || !isset($data['redirect_url'])) {
+            if (! isset($data['token']) || ! isset($data['redirect_url'])) {
                 Log::error('Midtrans Snap API returned invalid response', ['response' => $data]);
+
                 return ['success' => false, 'message' => 'Invalid response from payment gateway', 'status' => 502];
             }
 
@@ -94,9 +95,9 @@ class MidtransService
     public function getTransactionStatus(string $orderId): array
     {
         $response = Http::timeout(30)->withHeaders([
-            'Authorization' => 'Basic ' . base64_encode($this->getServerKey() . ':'),
+            'Authorization' => 'Basic '.base64_encode($this->getServerKey().':'),
             'Accept' => 'application/json',
-        ])->get($this->getApiUrl() . '/' . $orderId . '/status');
+        ])->get($this->getApiUrl().'/'.$orderId.'/status');
 
         if ($response->successful()) {
             return ['success' => true, 'data' => $response->json()];

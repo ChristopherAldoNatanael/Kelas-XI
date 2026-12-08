@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Pet;
 use App\Support\PetAccess;
-use App\Models\WeightRecord;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -16,7 +15,7 @@ class WeightRecordController extends Controller
      */
     public function index(Request $request, int $petId): JsonResponse
     {
-        if (!PetAccess::canReadCare($request->user(), $petId)) {
+        if (! PetAccess::canReadCare($request->user(), $petId)) {
             abort(404);
         }
 
@@ -25,7 +24,7 @@ class WeightRecordController extends Controller
         $records = $pet->weightRecords()
             ->chronological()
             ->paginate(20);
-        
+
         return response()->json([
             'success' => true,
             'data' => [
@@ -40,7 +39,7 @@ class WeightRecordController extends Controller
                     'per_page' => $records->perPage(),
                     'total' => $records->total(),
                 ],
-            ]
+            ],
         ]);
     }
 
@@ -54,9 +53,9 @@ class WeightRecordController extends Controller
             'recorded_at' => 'nullable|date',
             'notes' => 'nullable|string|max:500',
         ]);
-        
+
         $pet = $request->user()->pets()->findOrFail($petId);
-        
+
         $record = $pet->weightRecords()->create([
             'weight' => $validated['weight'],
             'recorded_at' => $validated['recorded_at'] ?? now(),
@@ -66,7 +65,7 @@ class WeightRecordController extends Controller
         // PHASE 3 (B7): current weight = latest measurement by recorded_at,
         // not blindly the just-created row (backdated entries corrupted it).
         $this->refreshCurrentWeight($pet);
-        
+
         return response()->json([
             'success' => true,
             'message' => 'Weight recorded successfully',
@@ -86,7 +85,7 @@ class WeightRecordController extends Controller
         // PHASE 3 (B7): recompute after delete so current weight never
         // points at a deleted measurement.
         $this->refreshCurrentWeight($pet);
-        
+
         return response()->json([
             'success' => true,
             'message' => 'Weight record deleted',

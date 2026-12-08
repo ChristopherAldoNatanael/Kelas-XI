@@ -43,7 +43,7 @@ class PetShopCategoryController extends Controller
             'is_active' => $request->boolean('is_active', true),
         ]);
 
-        AuditLog::log('pet_shop.category.created', 'Kategori Pet Shop dibuat: ' . $category->name, $category);
+        AuditLog::log('pet_shop.category.created', 'Kategori Pet Shop dibuat: '.$category->name, $category);
 
         return back()->with('success', __('petshop.category_created'));
     }
@@ -69,7 +69,7 @@ class PetShopCategoryController extends Controller
             'is_active' => $request->boolean('is_active', true),
         ]);
 
-        AuditLog::log('pet_shop.category.updated', 'Kategori Pet Shop diperbarui: ' . $category->name, $category);
+        AuditLog::log('pet_shop.category.updated', 'Kategori Pet Shop diperbarui: '.$category->name, $category);
 
         return back()->with('success', __('petshop.category_updated'));
     }
@@ -84,7 +84,7 @@ class PetShopCategoryController extends Controller
 
         $category->delete();
 
-        AuditLog::log('pet_shop.category.deleted', 'Kategori Pet Shop dihapus: ' . $category->name, $category);
+        AuditLog::log('pet_shop.category.deleted', 'Kategori Pet Shop dihapus: '.$category->name, $category);
 
         return back()->with('success', __('petshop.category_deleted'));
     }

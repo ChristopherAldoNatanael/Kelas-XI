@@ -31,7 +31,7 @@ class BackfillClinicalEncounters extends Command
         $base = MedicalRecord::query()->whereNull('encounter_id')->orderBy('id');
         $total = (clone $base)->count();
 
-        $this->info(($dryRun ? '[dry-run] ' : '') . "Rekam medis tanpa encounter: {$total}");
+        $this->info(($dryRun ? '[dry-run] ' : '')."Rekam medis tanpa encounter: {$total}");
 
         if ($dryRun || $total === 0) {
             return self::SUCCESS;
@@ -82,7 +82,7 @@ class BackfillClinicalEncounters extends Command
         $this->info("Berhasil ditautkan: {$linked}");
 
         if ($conflicts !== []) {
-            $this->error('Konflik: ' . count($conflicts));
+            $this->error('Konflik: '.count($conflicts));
             $this->table(
                 ['record_id', 'booking_id', 'message'],
                 array_map(fn ($row) => [$row['record_id'], $row['booking_id'], $row['message']], $conflicts)

@@ -34,7 +34,10 @@ data class MedicalRecordsUiState(
     val lastPage: Int = 0,
     val totalRecords: Int = 0,
     val hasMore: Boolean = false,
-    val medicalRecordLockEnabled: Boolean? = null
+    val medicalRecordLockEnabled: Boolean? = null,
+    // true bila daftar berasal dari cache offline (jaringan gagal).
+    val isFromCache: Boolean = false,
+    val cachedAt: Long? = null
 )
 
 data class MedicalRecordDetailUiState(
@@ -265,7 +268,9 @@ class MedicalRecordsViewModel @Inject constructor(
                         currentPage = 1,
                         lastPage = 1,
                         totalRecords = records.size,
-                        hasMore = false
+                        hasMore = false,
+                        isFromCache = result.fromCache,
+                        cachedAt = result.cachedAt
                     )
                 }
                 is com.christopheraldoo.petheal.data.repository.Result.Error -> {

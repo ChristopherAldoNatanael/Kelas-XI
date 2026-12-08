@@ -32,9 +32,13 @@ class PetShopProductImportTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $adminA;
+
     private ProductCategory $food;
+
     private ProductCategory $care;
 
     protected function setUp(): void
@@ -44,37 +48,37 @@ class PetShopProductImportTest extends TestCase
         $suffix = Str::lower(Str::random(6));
 
         $this->clinicA = Clinic::create([
-            'name' => 'Import Shop A ' . $suffix,
-            'slug' => 'import-shop-a-' . $suffix,
+            'name' => 'Import Shop A '.$suffix,
+            'slug' => 'import-shop-a-'.$suffix,
             'address' => 'Jl. A',
             'is_active' => true,
         ]);
 
         $this->clinicB = Clinic::create([
-            'name' => 'Import Shop B ' . $suffix,
-            'slug' => 'import-shop-b-' . $suffix,
+            'name' => 'Import Shop B '.$suffix,
+            'slug' => 'import-shop-b-'.$suffix,
             'address' => 'Jl. B',
             'is_active' => true,
         ]);
 
         $this->adminA = User::create([
             'name' => 'Admin Import Shop',
-            'email' => 'admin-import-shop-' . $suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'admin-import-shop-'.$suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinicA->id,
         ]);
 
         $this->food = ProductCategory::create([
-            'name' => 'Makanan ' . $suffix,
-            'slug' => 'makanan-' . $suffix,
+            'name' => 'Makanan '.$suffix,
+            'slug' => 'makanan-'.$suffix,
             'is_active' => true,
             'sort_order' => 1,
         ]);
 
         $this->care = ProductCategory::create([
-            'name' => 'Perawatan ' . $suffix,
-            'slug' => 'perawatan-' . $suffix,
+            'name' => 'Perawatan '.$suffix,
+            'slug' => 'perawatan-'.$suffix,
             'is_active' => true,
             'sort_order' => 2,
         ]);
@@ -82,7 +86,7 @@ class PetShopProductImportTest extends TestCase
 
     private function csv(string $content): UploadedFile
     {
-        $path = tempnam(sys_get_temp_dir(), 'produk') . '.csv';
+        $path = tempnam(sys_get_temp_dir(), 'produk').'.csv';
         file_put_contents($path, $content);
 
         return new UploadedFile($path, 'produk.csv', 'text/csv', null, true);
@@ -90,10 +94,10 @@ class PetShopProductImportTest extends TestCase
 
     private function xlsx(array $rows): UploadedFile
     {
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $spreadsheet->getActiveSheet()->fromArray($rows, null, 'A1');
 
-        $path = tempnam(sys_get_temp_dir(), 'produk') . '.xlsx';
+        $path = tempnam(sys_get_temp_dir(), 'produk').'.xlsx';
         (new Xlsx($spreadsheet))->save($path);
         $spreadsheet->disconnectWorksheets();
 
@@ -118,9 +122,9 @@ class PetShopProductImportTest extends TestCase
     {
         $csv = implode("\n", [
             'category,product_name,brand,description,sku,variant_name,price,discount_price,stock,min_stock,status',
-            $this->food->name . ',Royal Canin Adult,Royal Canin,Makanan harian.,RC-ADT-2KG,2 kg,185000,175000,12,4,active',
-            $this->food->name . ',Royal Canin Adult,Royal Canin,Makanan harian.,RC-ADT-4KG,4 kg,"Rp 340.000",,8,3,active',
-            $this->care->name . ',Shampoo Anti Kutu,PetCare,Untuk kucing.,PC-SHP-250,250 ml,65000,,20,5,active',
+            $this->food->name.',Royal Canin Adult,Royal Canin,Makanan harian.,RC-ADT-2KG,2 kg,185000,175000,12,4,active',
+            $this->food->name.',Royal Canin Adult,Royal Canin,Makanan harian.,RC-ADT-4KG,4 kg,"Rp 340.000",,8,3,active',
+            $this->care->name.',Shampoo Anti Kutu,PetCare,Untuk kucing.,PC-SHP-250,250 ml,65000,,20,5,active',
         ]);
 
         $this->import($this->csv($csv))
@@ -176,7 +180,7 @@ class PetShopProductImportTest extends TestCase
         // berformula lintas sheet. Maatwebsite memutus sel sheet yang sudah
         // selesai dibaca, sehingga menghitung formula seperti ini dulu
         // menggagalkan SELURUH import dengan "File tidak bisa dibaca".
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
 
         $data = $spreadsheet->getActiveSheet();
         $data->setTitle('Worksheet');
@@ -192,7 +196,7 @@ class PetShopProductImportTest extends TestCase
         $summary->setCellValue('B2', '=COUNTIF(Worksheet!$A$2:$A$100, A2)');
         $summary->setCellValue('C2', '=SUMIF(Worksheet!$A$2:$A$100, A2, Worksheet!$F$2:$F$100)');
 
-        $path = tempnam(sys_get_temp_dir(), 'produk') . '.xlsx';
+        $path = tempnam(sys_get_temp_dir(), 'produk').'.xlsx';
         (new Xlsx($spreadsheet))->save($path);
         $spreadsheet->disconnectWorksheets();
 
@@ -250,9 +254,9 @@ class PetShopProductImportTest extends TestCase
     {
         $csv = implode("\n", [
             'category,product_name,sku,variant_name,price',
-            $this->food->name . ',Produk A,PA-001,1 pcs,10000',
+            $this->food->name.',Produk A,PA-001,1 pcs,10000',
             'category,product_name,sku,variant_name,price',
-            $this->food->name . ',Produk B,PB-001,1 pcs,20000',
+            $this->food->name.',Produk B,PB-001,1 pcs,20000',
         ]);
 
         $this->import($this->csv($csv))->assertRedirect();
@@ -268,7 +272,7 @@ class PetShopProductImportTest extends TestCase
 
         $csv = implode("\n", [
             'category,product_name,sku,variant_name,price,discount_price,stock,min_stock',
-            $this->food->name . ',Produk RC-UPD-1KG,RC-UPD-1KG,1 kg,120000,110000,50,2',
+            $this->food->name.',Produk RC-UPD-1KG,RC-UPD-1KG,1 kg,120000,110000,50,2',
         ]);
 
         $this->import($this->csv($csv))->assertRedirect();
@@ -287,7 +291,7 @@ class PetShopProductImportTest extends TestCase
 
         $csv = implode("\n", [
             'category,product_name,sku,variant_name,price',
-            $this->food->name . ',Produk RC-SKIP-1KG,RC-SKIP-1KG,1 kg,999000',
+            $this->food->name.',Produk RC-SKIP-1KG,RC-SKIP-1KG,1 kg,999000',
         ]);
 
         $this->import($this->csv($csv), 'skip')
@@ -303,7 +307,7 @@ class PetShopProductImportTest extends TestCase
             'clinic_id' => $this->clinicB->id,
             'product_category_id' => $this->food->id,
             'name' => 'Produk Klinik B',
-            'slug' => 'produk-klinik-b-' . Str::lower(Str::random(4)),
+            'slug' => 'produk-klinik-b-'.Str::lower(Str::random(4)),
             'is_active' => true,
         ]);
 
@@ -320,7 +324,7 @@ class PetShopProductImportTest extends TestCase
 
         $csv = implode("\n", [
             'category,product_name,sku,variant_name,price',
-            $this->food->name . ',Produk Bentrok,SKU-MILIK-B,1 kg,60000',
+            $this->food->name.',Produk Bentrok,SKU-MILIK-B,1 kg,60000',
         ]);
 
         $this->import($this->csv($csv))
@@ -374,8 +378,8 @@ class PetShopProductImportTest extends TestCase
         $product = ClinicProduct::create([
             'clinic_id' => $this->clinicA->id,
             'product_category_id' => $this->food->id,
-            'name' => 'Produk ' . $sku,
-            'slug' => Str::slug('produk-' . $sku),
+            'name' => 'Produk '.$sku,
+            'slug' => Str::slug('produk-'.$sku),
             'is_active' => true,
         ]);
 

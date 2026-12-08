@@ -7,12 +7,22 @@ use App\Mail\ClinicRegistrationApprovedMail;
 use App\Mail\ClinicRegistrationRejectedMail;
 use App\Mail\NewClinicJoinRequestMail;
 use App\Models\AuditLog;
+use App\Models\Booking;
 use App\Models\Clinic;
 use App\Models\ClinicJoinRequest;
 use App\Models\Notification;
 use App\Models\User;
+use App\Rules\StrictEmail;
+use App\Rules\StrongPassword;
+use App\Services\AdminTwoFactorService;
+use App\Services\CaptchaService;
+use App\Services\DeviceLockout;
+use App\Services\HumanVerificationGate;
+use App\Services\LoginSecurityService;
 use App\Services\OtpService;
 use App\Services\PasswordOtpFlow;
+use App\Services\TotpService;
+use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +35,7 @@ class AdminAuthController extends Controller
 {
     /** Email yang sedang menunggu kode verifikasi pendaftaran admin. */
     private const JOIN_EMAIL = 'admin_join_email';
+
     private const JOIN_SENT_AT = 'admin_join_otp_sent_at';
 
     /** Email yang permintaan klinik barunya sudah terkirim (halaman status). */
@@ -35,13 +46,14 @@ class AdminAuthController extends Controller
 
     /** Email baru yang sedang menunggu verifikasi + waktu kirim kode. */
     private const EMAIL_CHANGE = 'admin_email_change_pending';
+
     /**
      * Show login form
      */
     public function showLoginForm(Request $request)
     {
         // Identitas perangkat untuk kunci percobaan salah (cookie, bukan data pribadi).
-        app(\App\Services\DeviceLockout::class)->ensureWebDeviceCookie($request);
+        app(DeviceLockout::class)->ensureWebDeviceCookie($request);
 
         if (Auth::check() && in_array(Auth::user()->role, ['super_admin', 'clinic_admin', 'admin'])) {
             return redirect()->route('admin.dashboard');
@@ -53,12 +65,12 @@ class AdminAuthController extends Controller
 
         // Verifikasi manusia: tampilkan provider yang sedang aktif. Bila cloud
         // gagal di percobaan sebelumnya, session menyimpan mode cadangannya.
-        $gate = app(\App\Services\HumanVerificationGate::class);
+        $gate = app(HumanVerificationGate::class);
         $mode = session('captchaMode') ?: $gate->provider();
         // Soal mandiri selalu disiapkan (murah, 5 menit TTL) supaya tautan
         // "verifikasi alternatif" di halaman langsung bisa dipakai walau
         // widget Cloudflare gagal dimuat di browser pengguna.
-        $captcha = session('captcha') ?: app(\App\Services\CaptchaService::class)->issue('admin_login');
+        $captcha = session('captcha') ?: app(CaptchaService::class)->issue('admin_login');
 
         return view('admin.auth.login', [
             'portal' => 'admin',
@@ -77,17 +89,17 @@ class AdminAuthController extends Controller
     public function login(Request $request)
     {
         $request->validate([
-            'email' => ['required', 'string', 'max:254', new \App\Rules\StrictEmail],
+            'email' => ['required', 'string', 'max:254', new StrictEmail],
             'password' => 'required|min:6',
             'remember' => 'nullable|boolean',
             'captcha_id' => 'nullable|string',
             'captcha_answer' => 'nullable',
         ]);
 
-        $loginSecurity = app(\App\Services\LoginSecurityService::class);
-        $verification = app(\App\Services\HumanVerificationGate::class);
+        $loginSecurity = app(LoginSecurityService::class);
+        $verification = app(HumanVerificationGate::class);
 
-        $email = \App\Rules\StrictEmail::normalize((string) $request->input('email'));
+        $email = StrictEmail::normalize((string) $request->input('email'));
 
         // A3: akun ditahan sementara setelah gagal berulang.
         if ($loginSecurity->isLocked($email)) {
@@ -103,7 +115,7 @@ class AdminAuthController extends Controller
         if ($loginSecurity->requiresCaptcha($email)) {
             $check = $verification->verify($request, 'admin_login');
 
-            if (!$check['ok']) {
+            if (! $check['ok']) {
                 $payload = $check['payload'] ?? [];
 
                 return back()
@@ -116,17 +128,17 @@ class AdminAuthController extends Controller
         }
 
         // Kunci perangkat: salah ke-3 = 1 menit, lalu menaik sampai 15 menit.
-        $deviceLock = app(\App\Services\DeviceLockout::class);
+        $deviceLock = app(DeviceLockout::class);
         $deviceWait = $deviceLock->lockedSeconds($request);
 
         if ($deviceWait > 0) {
             return back()
-                ->withErrors(['email' => 'Terlalu banyak percobaan dari perangkat ini. Coba lagi dalam ' . (int) ceil($deviceWait / 60) . ' menit.'])
+                ->withErrors(['email' => 'Terlalu banyak percobaan dari perangkat ini. Coba lagi dalam '.(int) ceil($deviceWait / 60).' menit.'])
                 ->onlyInput('email')
                 ->with('deviceLockedSeconds', $deviceWait);
         }
 
-        $user = \App\Models\User::where('email', $email)
+        $user = User::where('email', $email)
             ->whereIn('role', ['super_admin', 'clinic_admin', 'admin', 'doctor'])
             ->first();
 
@@ -144,7 +156,7 @@ class AdminAuthController extends Controller
             // when the tenant's clinic is missing/inactive. super_admin exempt.
             if ($user->role !== 'super_admin') {
                 $clinic = $user->clinic;
-                if (!$user->clinic_id || !$clinic || !$clinic->is_active) {
+                if (! $user->clinic_id || ! $clinic || ! $clinic->is_active) {
                     return back()->withErrors([
                         'email' => __('auth.inactive_clinic'),
                     ])->onlyInput('email');
@@ -152,7 +164,7 @@ class AdminAuthController extends Controller
             }
 
             // Akun dokter tanpa profil praktik tidak bisa memakai portal.
-            if ($user->role === 'doctor' && !$user->doctor) {
+            if ($user->role === 'doctor' && ! $user->doctor) {
                 return back()->withErrors([
                     'email' => 'Akun dokter belum terhubung ke profil praktik. Hubungi admin klinik Anda.',
                 ])->onlyInput('email');
@@ -165,8 +177,8 @@ class AdminAuthController extends Controller
                 $loginSecurity->clear($email);
                 $deviceLock->clear($request);
 
-                app(\App\Services\AdminTwoFactorService::class)
-                    ->begin($request, $user, (bool) $request->boolean('remember'), app(\App\Services\TotpService::class));
+                app(AdminTwoFactorService::class)
+                    ->begin($request, $user, (bool) $request->boolean('remember'), app(TotpService::class));
 
                 return $user->two_factor_confirmed_at === null
                     ? redirect()->route('admin.2fa.setup')
@@ -183,7 +195,7 @@ class AdminAuthController extends Controller
 
             // A8: akun lama yang sandinya dibuat sebelum kebijakan baru
             // diarahkan ke halaman ubah sandi sebelum memakai panel.
-            if ((int) $user->password_policy_version < \App\Rules\StrongPassword::POLICY_VERSION) {
+            if ((int) $user->password_policy_version < StrongPassword::POLICY_VERSION) {
                 $request->session()->put('admin.password_rotation_required', true);
 
                 return redirect()->route('admin.settings', ['tab' => 'keamanan'])
@@ -193,7 +205,7 @@ class AdminAuthController extends Controller
             // Waktu masuk terakhir dipakai halaman Staf untuk mendeteksi akun
             // yang dipakai bersama atau tidak pernah dipakai lagi (P3-3).
             // Ditulis tanpa menyentuh updated_at agar urutan data tidak berubah.
-            \App\Models\User::whereKey($user->id)->update(['last_login_at' => now()]);
+            User::whereKey($user->id)->update(['last_login_at' => now()]);
 
             return redirect()->intended(
                 $user->role === 'doctor'
@@ -205,7 +217,7 @@ class AdminAuthController extends Controller
         // Pendaftar yang masih menunggu (atau sudah ditolak) harus tahu
         // statusnya. Tanpa ini pesan generik "kredensial salah" membuat orang
         // mendaftar ulang dan ditolak sebagai duplikat (audit P1-2).
-        $joinRequest = \App\Models\ClinicJoinRequest::with('clinic')
+        $joinRequest = ClinicJoinRequest::with('clinic')
             ->where('email', $email)
             ->latest('id')
             ->first();
@@ -236,7 +248,7 @@ class AdminAuthController extends Controller
 
         if ($device['locked']) {
             return back()
-                ->withErrors(['email' => 'Terlalu banyak percobaan dari perangkat ini. Coba lagi dalam ' . $device['minutes'] . ' menit.'])
+                ->withErrors(['email' => 'Terlalu banyak percobaan dari perangkat ini. Coba lagi dalam '.$device['minutes'].' menit.'])
                 ->onlyInput('email')
                 ->with('deviceLockedSeconds', $device['seconds']);
         }
@@ -244,9 +256,9 @@ class AdminAuthController extends Controller
         $captchaPayload = [];
 
         if ($loginSecurity->requiresCaptcha($email)) {
-            $captchaPayload = $verification->provider() === \App\Services\HumanVerificationGate::PROVIDER_TURNSTILE
+            $captchaPayload = $verification->provider() === HumanVerificationGate::PROVIDER_TURNSTILE
                 ? ['captchaMode' => 'turnstile', 'captchaFallback' => (bool) config('services.turnstile.allow_native_fallback', true)]
-                : ['captchaMode' => 'native', 'captcha' => app(\App\Services\CaptchaService::class)->issue('admin_login')];
+                : ['captchaMode' => 'native', 'captcha' => app(CaptchaService::class)->issue('admin_login')];
         }
 
         return back()->withErrors([
@@ -274,7 +286,7 @@ class AdminAuthController extends Controller
             : ClinicJoinRequest::TYPE_JOIN;
 
         // A1: form pendaftaran mengirim OTP lewat email → wajib verifikasi manusia.
-        $verification = app(\App\Services\HumanVerificationGate::class);
+        $verification = app(HumanVerificationGate::class);
 
         return view('admin.auth.join-request', $verification->viewData('admin_register')
             + compact('clinics', 'pending', 'submitted', 'mode'));
@@ -290,10 +302,10 @@ class AdminAuthController extends Controller
      */
     public function requestJoinOtp(Request $request, OtpService $otp)
     {
-        $verification = app(\App\Services\HumanVerificationGate::class);
+        $verification = app(HumanVerificationGate::class);
         $check = $verification->verify($request, 'admin_register');
 
-        if (!$check['ok']) {
+        if (! $check['ok']) {
             return back()
                 ->withErrors(['captcha_answer' => $check['payload']['message'] ?? 'Verifikasi keamanan gagal.'])
                 ->withInput($request->only('name', 'email', 'phone', 'registration_type'))
@@ -308,7 +320,7 @@ class AdminAuthController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email',
             'phone' => 'nullable|string|max:50',
-            'password' => ['required', 'string', 'confirmed', new \App\Rules\StrongPassword()],
+            'password' => ['required', 'string', 'confirmed', new StrongPassword],
         ];
 
         if ($type === ClinicJoinRequest::TYPE_NEW_CLINIC) {
@@ -374,7 +386,7 @@ class AdminAuthController extends Controller
             ];
         } else {
             $clinic = Clinic::where('is_active', true)->find($validated['clinic_id']);
-            if (!$clinic) {
+            if (! $clinic) {
                 return back()->withErrors([
                     'clinic_id' => 'Klinik ini sedang tidak aktif. Pilih klinik lain atau hubungi super admin.',
                 ])->withInput();
@@ -404,7 +416,7 @@ class AdminAuthController extends Controller
         return redirect()->route('admin.register')->with(
             $sent ? 'success' : 'warning',
             $sent
-                ? 'Kode akses admin sudah dikirim ke ' . $email . '. Kode berlaku ' . $otp->ttlMinutes(OtpService::PURPOSE_ADMIN_REGISTER) . ' menit.'
+                ? 'Kode akses admin sudah dikirim ke '.$email.'. Kode berlaku '.$otp->ttlMinutes(OtpService::PURPOSE_ADMIN_REGISTER).' menit.'
                 : 'Kode sudah dibuat, tetapi email gagal dikirim. Gunakan "Kirim ulang kode" beberapa saat lagi.'
         );
     }
@@ -434,7 +446,7 @@ class AdminAuthController extends Controller
 
         $result = $otp->verify($email, OtpService::PURPOSE_ADMIN_REGISTER, $code, 'Kode akses admin');
 
-        if (!$result['ok']) {
+        if (! $result['ok']) {
             return back()->withErrors(['code' => $result['message']]);
         }
 
@@ -458,7 +470,7 @@ class AdminAuthController extends Controller
         }
 
         $clinic = Clinic::find($payload['clinic_id']);
-        if (!$clinic || !$clinic->is_active) {
+        if (! $clinic || ! $clinic->is_active) {
             $otp->consume($email, OtpService::PURPOSE_ADMIN_REGISTER);
             $request->session()->forget([self::JOIN_EMAIL, self::JOIN_SENT_AT]);
 
@@ -504,7 +516,7 @@ class AdminAuthController extends Controller
 
         return redirect()->route('admin.login')->with(
             'success',
-            'Email ' . $email . ' terverifikasi. Permintaan akses admin ' . $clinic->name . ' sudah dikirim ke super admin.'
+            'Email '.$email.' terverifikasi. Permintaan akses admin '.$clinic->name.' sudah dikirim ke super admin.'
         );
     }
 
@@ -578,8 +590,8 @@ class AdminAuthController extends Controller
 
         return redirect()->route('admin.register')->with(
             'success',
-            'Email ' . $email . ' terverifikasi. Permintaan pendaftaran klinik '
-                . $clinicPayload['name'] . ' sudah dikirim ke super admin.'
+            'Email '.$email.' terverifikasi. Permintaan pendaftaran klinik '
+                .$clinicPayload['name'].' sudah dikirim ke super admin.'
         );
     }
 
@@ -613,7 +625,7 @@ class AdminAuthController extends Controller
             ->latest('id')
             ->first();
 
-        if (!$joinRequest) {
+        if (! $joinRequest) {
             $request->session()->forget(self::JOIN_SUBMITTED);
 
             return null;
@@ -646,7 +658,7 @@ class AdminAuthController extends Controller
 
         $wait = $this->resendWait($request);
         if ($wait > 0) {
-            return back()->with('warning', 'Tunggu ' . $wait . ' detik sebelum meminta kode baru.');
+            return back()->with('warning', 'Tunggu '.$wait.' detik sebelum meminta kode baru.');
         }
 
         $payload = $otp->payload($email, OtpService::PURPOSE_ADMIN_REGISTER);
@@ -669,7 +681,7 @@ class AdminAuthController extends Controller
         return back()->with(
             $sent ? 'success' : 'warning',
             $sent
-                ? 'Kode akses baru sudah dikirim ke ' . $email . '.'
+                ? 'Kode akses baru sudah dikirim ke '.$email.'.'
                 : 'Kode baru dibuat, tetapi email gagal dikirim. Coba lagi beberapa saat lagi.'
         );
     }
@@ -701,7 +713,7 @@ class AdminAuthController extends Controller
         $expiresAt = $otp->activeUntil($email, OtpService::PURPOSE_ADMIN_REGISTER);
         $payload = $otp->payload($email, OtpService::PURPOSE_ADMIN_REGISTER);
 
-        if (!$expiresAt || $payload === []) {
+        if (! $expiresAt || $payload === []) {
             $request->session()->forget([self::JOIN_EMAIL, self::JOIN_SENT_AT]);
             $request->session()->flash('warning', 'Sesi verifikasi berakhir. Silakan isi formulir pendaftaran lagi.');
 
@@ -825,7 +837,7 @@ class AdminAuthController extends Controller
                     'email' => $joinRequest->email,
                     'phone' => $joinRequest->phone,
                     'password' => $joinRequest->password_hash,
-                    'password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION,
+                    'password_policy_version' => StrongPassword::POLICY_VERSION,
                     'role' => 'clinic_admin',
                     'clinic_id' => $clinic->id,
                     'email_verified_at' => now(),
@@ -846,7 +858,7 @@ class AdminAuthController extends Controller
                     'action' => 'clinic.registration.approved',
                     'model_type' => Clinic::class,
                     'model_id' => $clinic->id,
-                    'description' => 'Klinik baru ' . $clinic->name . ' (' . $clinic->slug . ') disetujui untuk ' . $joinRequest->email,
+                    'description' => 'Klinik baru '.$clinic->name.' ('.$clinic->slug.') disetujui untuk '.$joinRequest->email,
                     'ip_address' => request()->ip(),
                     'user_agent' => request()->userAgent(),
                 ]);
@@ -857,7 +869,7 @@ class AdminAuthController extends Controller
             // Permintaan "gabung klinik" hanya boleh disetujui PEMILIK klinik:
             // akses ke rekam medis & pembayaran tidak diberikan oleh pihak
             // ketiga (audit P0-3). Super admin tetap bisa menolak.
-            if (!$joinRequest->hasOwnerConsent()) {
+            if (! $joinRequest->hasOwnerConsent()) {
                 throw ValidationException::withMessages([
                     'email' => 'Permintaan ini menunggu persetujuan pemilik klinik. Minta pemilik membuka Staf & Akses untuk menyetujui atau menolak.',
                 ]);
@@ -884,7 +896,7 @@ class AdminAuthController extends Controller
                 'email' => $joinRequest->email,
                 'phone' => $joinRequest->phone,
                 'password' => $joinRequest->password_hash,
-                'password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION,
+                'password_policy_version' => StrongPassword::POLICY_VERSION,
                 'role' => 'admin',
                 'clinic_id' => $joinRequest->clinic_id,
                 'email_verified_at' => now(),
@@ -984,6 +996,7 @@ class AdminAuthController extends Controller
         if (empty($clinicId)) {
             // System Overview — clear clinic context
             $request->session()->forget('current_clinic_id');
+
             return redirect()->route('admin.dashboard')->with('success', __('clinics.system_overview_switch'));
         }
 
@@ -1070,13 +1083,13 @@ class AdminAuthController extends Controller
                     ->get()
                 : collect(),
             'closureConflicts' => $clinic
-                ? \App\Models\Booking::query()
+                ? Booking::query()
                     ->where('clinic_id', $clinic->id)
                     ->whereIn('status', ['pending', 'confirmed'])
                     ->whereIn('booking_date', $clinic->closures()
                         ->where('end_date', '>=', today()->toDateString())
                         ->get()
-                        ->flatMap(fn ($closure) => \Carbon\CarbonPeriod::create($closure->start_date, $closure->end_date)
+                        ->flatMap(fn ($closure) => CarbonPeriod::create($closure->start_date, $closure->end_date)
                             ->map(fn ($date) => $date->toDateString()))
                         ->all() ?: ['0000-00-00'])
                     ->count()
@@ -1092,7 +1105,7 @@ class AdminAuthController extends Controller
      */
     private function activeSessions(Request $request)
     {
-        if (config('session.driver') !== 'database' || !Auth::check()) {
+        if (config('session.driver') !== 'database' || ! Auth::check()) {
             return collect();
         }
 
@@ -1122,9 +1135,9 @@ class AdminAuthController extends Controller
             ->where('id', '<>', $request->session()->getId())
             ->delete();
 
-        AuditLog::log('admin.sessions.revoke', 'Mengeluarkan ' . $deleted . ' sesi lain pada akun ini.', null);
+        AuditLog::log('admin.sessions.revoke', 'Mengeluarkan '.$deleted.' sesi lain pada akun ini.', null);
 
-        return back()->with('success', $deleted . ' sesi lain dikeluarkan. Perangkat ini tetap masuk.');
+        return back()->with('success', $deleted.' sesi lain dikeluarkan. Perangkat ini tetap masuk.');
     }
 
     /**
@@ -1287,7 +1300,7 @@ class AdminAuthController extends Controller
     {
         $admin = Auth::user();
 
-        if (!$admin) {
+        if (! $admin) {
             return redirect()->route('admin.login');
         }
 
@@ -1335,7 +1348,7 @@ class AdminAuthController extends Controller
     {
         $request->validate([
             'current_password' => 'required|string',
-            'new_password' => ['required', 'string', 'confirmed', new \App\Rules\StrongPassword()],
+            'new_password' => ['required', 'string', 'confirmed', new StrongPassword],
             'code' => ['required', 'array', 'size:6'],
             'code.*' => ['required', 'digits:1'],
         ], [
@@ -1346,7 +1359,7 @@ class AdminAuthController extends Controller
 
         $admin = Auth::user();
 
-        if (!Hash::check($request->input('current_password'), $admin->password)) {
+        if (! Hash::check($request->input('current_password'), $admin->password)) {
             return back()->withErrors(['current_password' => __('auth.password_incorrect')]);
         }
 
@@ -1357,13 +1370,13 @@ class AdminAuthController extends Controller
             __('admin.password_code_label')
         );
 
-        if (!$result['ok']) {
+        if (! $result['ok']) {
             return back()->withErrors(['code' => $result['message']]);
         }
 
         $admin->forceFill([
             'password' => Hash::make($request->input('new_password')),
-            'password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION,
+            'password_policy_version' => StrongPassword::POLICY_VERSION,
         ])->save();
         $request->session()->forget(self::PASSWORD_SENT_AT);
         $request->session()->forget('admin.password_rotation_required');
@@ -1390,7 +1403,7 @@ class AdminAuthController extends Controller
             : __('clinics.join_type_join');
 
         $title = 'Permintaan akses admin baru';
-        $body = $joinRequest->name . ' (' . $joinRequest->email . ') · ' . $clinicName . ' · ' . $typeLabel;
+        $body = $joinRequest->name.' ('.$joinRequest->email.') · '.$clinicName.' · '.$typeLabel;
 
         $superAdmins = User::where('role', 'super_admin')->get(['id', 'email', 'name']);
 

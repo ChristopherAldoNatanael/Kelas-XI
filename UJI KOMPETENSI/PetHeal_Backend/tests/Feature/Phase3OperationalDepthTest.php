@@ -23,11 +23,17 @@ class Phase3OperationalDepthTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $adminA;
+
     private User $superAdmin;
+
     private Booking $bookingA;
+
     private Booking $bookingB;
 
     protected function setUp(): void
@@ -38,8 +44,8 @@ class Phase3OperationalDepthTest extends TestCase
         $this->suffix = strtolower(Str::random(6));
 
         $mkClinic = fn (string $tag) => Clinic::create([
-            'name' => 'OD ' . $tag . ' ' . $this->suffix,
-            'slug' => 'od-' . strtolower($tag) . '-' . $this->suffix,
+            'name' => 'OD '.$tag.' '.$this->suffix,
+            'slug' => 'od-'.strtolower($tag).'-'.$this->suffix,
             'address' => 'Jl. Operational',
             'is_active' => true,
         ]);
@@ -47,22 +53,22 @@ class Phase3OperationalDepthTest extends TestCase
         $this->clinicB = $mkClinic('B');
 
         $this->adminA = User::create([
-            'name' => 'odadmin' . $this->suffix,
-            'email' => 'odadmin' . $this->suffix . '@od.test',
-            'password' => Hash::make('password123'),
+            'name' => 'odadmin'.$this->suffix,
+            'email' => 'odadmin'.$this->suffix.'@od.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinicA->id,
         ]);
         $this->superAdmin = User::create([
-            'name' => 'odsuper' . $this->suffix,
-            'email' => 'odsuper' . $this->suffix . '@od.test',
-            'password' => Hash::make('password123'),
+            'name' => 'odsuper'.$this->suffix,
+            'email' => 'odsuper'.$this->suffix.'@od.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'super_admin',
             'clinic_id' => null,
         ]);
 
         $mkDoctor = fn (int $clinicId, string $tag) => Doctor::create([
-            'name' => 'Dr OD ' . $tag . ' ' . $this->suffix,
+            'name' => 'Dr OD '.$tag.' '.$this->suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $clinicId,
@@ -74,28 +80,28 @@ class Phase3OperationalDepthTest extends TestCase
         $doctorB = $mkDoctor($this->clinicB->id, 'B');
 
         $ownerA = User::create([
-            'name' => 'OD Owner A ' . $this->suffix,
-            'email' => 'odownera' . $this->suffix . '@od.test',
-            'password' => Hash::make('password123'),
+            'name' => 'OD Owner A '.$this->suffix,
+            'email' => 'odownera'.$this->suffix.'@od.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => $this->clinicA->id,
         ]);
         $ownerB = User::create([
-            'name' => 'OD Owner B ' . $this->suffix,
-            'email' => 'odownerb' . $this->suffix . '@od.test',
-            'password' => Hash::make('password123'),
+            'name' => 'OD Owner B '.$this->suffix,
+            'email' => 'odownerb'.$this->suffix.'@od.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => $this->clinicB->id,
         ]);
         $petA = Pet::create([
             'user_id' => $ownerA->id,
-            'name' => 'OD Pet A ' . $this->suffix,
+            'name' => 'OD Pet A '.$this->suffix,
             'species' => 'Cat',
             'gender' => 'male',
         ]);
         $petB = Pet::create([
             'user_id' => $ownerB->id,
-            'name' => 'OD Pet B ' . $this->suffix,
+            'name' => 'OD Pet B '.$this->suffix,
             'species' => 'Dog',
             'gender' => 'female',
         ]);
@@ -131,23 +137,23 @@ class Phase3OperationalDepthTest extends TestCase
     {
         $this->actingAs($this->adminA)
             ->withSession(['current_clinic_id' => $this->clinicA->id])
-            ->get('/admin/schedule?date=' . Carbon::tomorrow()->format('Y-m-d'))
+            ->get('/admin/schedule?date='.Carbon::tomorrow()->format('Y-m-d'))
             ->assertOk()
             ->assertSee('Papan Jadwal')
-            ->assertSee('OD Pet A ' . $this->suffix)
-            ->assertDontSee('OD Pet B ' . $this->suffix);
+            ->assertSee('OD Pet A '.$this->suffix)
+            ->assertDontSee('OD Pet B '.$this->suffix);
     }
 
     public function test_command_palette_is_clinic_scoped(): void
     {
         $this->actingAs($this->adminA)
-            ->getJson('/admin/search?q=OD Pet A ' . $this->suffix)
+            ->getJson('/admin/search?q=OD Pet A '.$this->suffix)
             ->assertOk()
             ->assertJsonPath('success', true)
             ->assertJsonCount(1, 'data.pets');
 
         $this->actingAs($this->adminA)
-            ->getJson('/admin/search?q=OD Pet B ' . $this->suffix)
+            ->getJson('/admin/search?q=OD Pet B '.$this->suffix)
             ->assertOk()
             ->assertJsonCount(0, 'data.pets')
             ->assertJsonCount(0, 'data.bookings');
@@ -159,7 +165,7 @@ class Phase3OperationalDepthTest extends TestCase
             ->get('/admin/payments')
             ->assertOk()
             ->assertSee(__('admin.invoice_transactions'))
-            ->assertSee('INV-' . str_pad((string) $this->bookingA->id, 5, '0', STR_PAD_LEFT));
+            ->assertSee('INV-'.str_pad((string) $this->bookingA->id, 5, '0', STR_PAD_LEFT));
 
         $response = $this->actingAs($this->adminA)
             ->get(route('admin.payments.receipt', $this->bookingA->id));

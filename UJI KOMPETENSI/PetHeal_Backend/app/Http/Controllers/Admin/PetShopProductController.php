@@ -41,8 +41,8 @@ class PetShopProductController extends Controller
             ->when($request->filled('search'), function ($q) use ($request) {
                 $search = trim((string) $request->input('search'));
                 $q->where(function ($inner) use ($search) {
-                    $inner->where('name', 'like', '%' . $search . '%')
-                        ->orWhere('brand', 'like', '%' . $search . '%');
+                    $inner->where('name', 'like', '%'.$search.'%')
+                        ->orWhere('brand', 'like', '%'.$search.'%');
                 });
             })
             ->when($request->filled('category'), fn ($q) => $q->where('product_category_id', (int) $request->input('category')))
@@ -122,7 +122,7 @@ class PetShopProductController extends Controller
             throw $e;
         }
 
-        AuditLog::log('pet_shop.product.created', 'Produk Pet Shop dibuat: ' . $product->name, $product);
+        AuditLog::log('pet_shop.product.created', 'Produk Pet Shop dibuat: '.$product->name, $product);
 
         return redirect()->route('admin.pet-shop.products.index')
             ->with('success', __('petshop.product_created'));
@@ -250,7 +250,7 @@ class PetShopProductController extends Controller
             Storage::disk(config('petshop.image.disk', 'public'))->delete($oldImage);
         }
 
-        AuditLog::log('pet_shop.product.updated', 'Produk Pet Shop diperbarui: ' . $product->name, $product);
+        AuditLog::log('pet_shop.product.updated', 'Produk Pet Shop diperbarui: '.$product->name, $product);
 
         return redirect()->route('admin.pet-shop.products.index')
             ->with('success', __('petshop.product_updated'));
@@ -274,7 +274,7 @@ class PetShopProductController extends Controller
             $product->delete();
         });
 
-        AuditLog::log('pet_shop.product.archived', 'Produk Pet Shop diarsipkan: ' . $product->name, $product);
+        AuditLog::log('pet_shop.product.archived', 'Produk Pet Shop diarsipkan: '.$product->name, $product);
 
         return redirect()->route('admin.pet-shop.products.index')
             ->with('success', __('petshop.product_archived'));
@@ -284,7 +284,7 @@ class PetShopProductController extends Controller
     {
         $this->authorizeProduct($product);
 
-        $product->update(['is_active' => !$product->is_active]);
+        $product->update(['is_active' => ! $product->is_active]);
 
         AuditLog::log(
             'pet_shop.product.toggled',
@@ -311,7 +311,7 @@ class PetShopProductController extends Controller
         ]);
 
         $clinicId = currentClinicId();
-        if (!$clinicId) {
+        if (! $clinicId) {
             return redirect()
                 ->route('admin.pet-shop.products.index')
                 ->with('error', __('petshop.select_clinic_first'));
@@ -369,7 +369,7 @@ class PetShopProductController extends Controller
             session()->forget('petshop_products_import_error_report');
         }
 
-        if (!$import->headerFound) {
+        if (! $import->headerFound) {
             Log::warning('Pet Shop product import header not recognized', [
                 'file_name' => $file?->getClientOriginalName(),
                 'extension' => $extension,
@@ -402,14 +402,14 @@ class PetShopProductController extends Controller
             ->route('admin.pet-shop.products.index')
             ->with('success', __('petshop.import_done'))
             ->with('petshop_product_import_summary', $summary)
-            ->with('petshop_product_import_has_errors', !empty($errorRows));
+            ->with('petshop_product_import_has_errors', ! empty($errorRows));
     }
 
     /** Unduh template contoh (CSV). */
     public function downloadTemplateCsv()
     {
         return Excel::download(
-            new PetShopProductsTemplateExport(),
+            new PetShopProductsTemplateExport,
             'template-produk-pet-shop.csv',
             ExcelWriter::CSV
         );
@@ -418,7 +418,7 @@ class PetShopProductController extends Controller
     /** Unduh template contoh (Excel). */
     public function downloadTemplateXlsx()
     {
-        return Excel::download(new PetShopProductsTemplateExport(), 'template-produk-pet-shop.xlsx');
+        return Excel::download(new PetShopProductsTemplateExport, 'template-produk-pet-shop.xlsx');
     }
 
     /** Ekspor katalog klinik aktif dalam format template. */
@@ -449,15 +449,15 @@ class PetShopProductController extends Controller
                 ->with('error', __('petshop.import_no_report'));
         }
 
-        $filename = 'produk-pet-shop-import-gagal-' . now()->format('Y-m-d_His');
+        $filename = 'produk-pet-shop-import-gagal-'.now()->format('Y-m-d_His');
 
         if (strtolower((string) $request->query('format', 'csv')) === 'xlsx') {
-            return Excel::download(new PetShopProductsImportErrorReportExport($rows), $filename . '.xlsx');
+            return Excel::download(new PetShopProductsImportErrorReportExport($rows), $filename.'.xlsx');
         }
 
         return Excel::download(
             new PetShopProductsImportErrorReportExport($rows),
-            $filename . '.csv',
+            $filename.'.csv',
             ExcelWriter::CSV
         );
     }
@@ -506,8 +506,8 @@ class PetShopProductController extends Controller
             'image' => [
                 'nullable',
                 'image',
-                'mimes:' . implode(',', $imageConfig['mimes']),
-                'max:' . (int) $imageConfig['max_kb'],
+                'mimes:'.implode(',', $imageConfig['mimes']),
+                'max:'.(int) $imageConfig['max_kb'],
             ],
             'variants' => 'required|array|min:1|max:20',
             'variants.*.id' => 'nullable|integer',
@@ -534,11 +534,11 @@ class PetShopProductController extends Controller
 
             $query = ProductVariant::query()->where('sku', $sku);
 
-            if (!empty($variant['id'])) {
+            if (! empty($variant['id'])) {
                 $query->whereKeyNot((int) $variant['id']);
 
                 $owned = $product?->variants()->whereKey((int) $variant['id'])->exists();
-                if (!$owned) {
+                if (! $owned) {
                     $errors["variants.$index.id"] = __('petshop.variant_not_owned');
                 }
             }
@@ -548,7 +548,7 @@ class PetShopProductController extends Controller
             }
         }
 
-        if (!empty($errors)) {
+        if (! empty($errors)) {
             throw ValidationException::withMessages($errors);
         }
 
@@ -564,7 +564,7 @@ class PetShopProductController extends Controller
     private function storeImage(Request $request): string
     {
         $directory = trim((string) config('petshop.image.directory', 'pet-shop/products'), '/');
-        $filename = $directory . '/' . uniqid('product-', true) . '.jpg';
+        $filename = $directory.'/'.uniqid('product-', true).'.jpg';
 
         ImageService::process($request->file('image'), $filename, 1200, 82);
 

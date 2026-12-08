@@ -7,6 +7,7 @@ use App\Models\ClinicProduct;
 use App\Models\ProductOrder;
 use App\Models\ProductOrderItem;
 use App\Models\ProductVariant;
+use App\Services\ClinicReadinessService;
 use Illuminate\Support\Facades\DB;
 
 class PetShopDashboardController extends Controller
@@ -96,7 +97,7 @@ class PetShopDashboardController extends Controller
             // Status pickup & merchant Pet Shop sebelumnya hanya terlihat oleh
             // super admin, padahal keduanya menentukan apakah pesanan online
             // bisa dibayar/diambil (audit P-2, P-3).
-            'readiness' => app(\App\Services\ClinicReadinessService::class)->forClinic(currentClinic()),
+            'readiness' => app(ClinicReadinessService::class)->forClinic(currentClinic()),
         ]);
     }
 }

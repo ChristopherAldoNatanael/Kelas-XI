@@ -23,8 +23,7 @@ class NewClinicJoinRequestMail extends Mailable
         public string $clinicName,
         public string $requestType,
         public string $reviewUrl,
-    ) {
-    }
+    ) {}
 
     public function build()
     {

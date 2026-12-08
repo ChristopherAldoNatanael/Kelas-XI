@@ -10,7 +10,7 @@ class EnsureSuperAdmin
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (!auth()->check() || auth()->user()->role !== 'super_admin') {
+        if (! auth()->check() || auth()->user()->role !== 'super_admin') {
             abort(403, 'Akses ditolak. Hanya super admin yang diizinkan.');
         }
 

@@ -29,9 +29,7 @@ use RuntimeException;
  */
 class MedicineController extends Controller
 {
-    public function __construct(private readonly MedicineStockService $stock)
-    {
-    }
+    public function __construct(private readonly MedicineStockService $stock) {}
 
     private function scopedQuery()
     {
@@ -66,7 +64,7 @@ class MedicineController extends Controller
         // dipakai tautan lama (bookmark, chip filter, dan notifikasi stok).
         $term = trim((string) ($request->input('search') ?? $request->input('q') ?? ''));
         if ($term !== '') {
-            $query->where('name', 'like', '%' . $term . '%');
+            $query->where('name', 'like', '%'.$term.'%');
         }
 
         // Urut FEFO: obat paling cepat kedaluwarsa di atas, supaya admin
@@ -295,7 +293,7 @@ class MedicineController extends Controller
                 ->with('error', __('admin.medicine_delete_all_confirmation_mismatch'));
         }
 
-        if (!currentClinicId()) {
+        if (! currentClinicId()) {
             return redirect()->route('admin.medicines.index')
                 ->with('error', __('admin.medicine_select_clinic'));
         }
@@ -327,7 +325,7 @@ class MedicineController extends Controller
 
         $validated = $request->validate([
             'quantity' => 'nullable|numeric|min:0.01',
-            'method' => 'required|in:' . implode(',', Medicine::DISPOSAL_METHODS),
+            'method' => 'required|in:'.implode(',', Medicine::DISPOSAL_METHODS),
             'reason' => 'required|string|max:255',
         ], [
             'method.required' => __('admin.medicine_disposal_method_required'),
@@ -369,7 +367,7 @@ class MedicineController extends Controller
         $request->validate([
             'ids' => 'required|array|min:1',
             'ids.*' => 'integer',
-            'method' => 'required|in:' . implode(',', Medicine::DISPOSAL_METHODS),
+            'method' => 'required|in:'.implode(',', Medicine::DISPOSAL_METHODS),
             'reason' => 'required|string|max:255',
         ], [
             'ids.required' => __('admin.medicine_bulk_none_selected'),
@@ -400,7 +398,7 @@ class MedicineController extends Controller
         AuditLog::log(
             'medicine.bulk_dispose',
             "Disposed {$disposed} medicines via {$request->input('method')}. Reason: {$request->input('reason')}"
-            . ($failed ? '. Skipped: ' . implode(', ', $failed) : '')
+            .($failed ? '. Skipped: '.implode(', ', $failed) : '')
         );
 
         if ($disposed === 0) {
@@ -520,7 +518,7 @@ class MedicineController extends Controller
         ]);
 
         $clinicId = currentClinicId();
-        if (!$clinicId) {
+        if (! $clinicId) {
             return redirect()
                 ->route('admin.medicines.index')
                 ->with('error', __('admin.medicine_select_clinic'));
@@ -582,7 +580,7 @@ class MedicineController extends Controller
         // Header tidak dikenali berbeda dari "header benar tapi belum diisi".
         // Pesannya dipisah supaya admin tahu yang harus diperbaiki: nama kolom
         // atau isi barisnya.
-        if (!$import->headerFound) {
+        if (! $import->headerFound) {
             Log::warning('Medicine import header not recognized', [
                 'file_name' => $file?->getClientOriginalName(),
                 'extension' => $extension,
@@ -609,14 +607,14 @@ class MedicineController extends Controller
             ->route('admin.medicines.index')
             ->with('success', __('admin.medicine_import_done'))
             ->with('medicine_import_summary', $summary)
-            ->with('medicine_import_has_errors', !empty($errorRows));
+            ->with('medicine_import_has_errors', ! empty($errorRows));
     }
 
     /** Unduh template contoh (CSV). */
     public function downloadTemplateCsv()
     {
         return Excel::download(
-            new MedicinesTemplateExport(),
+            new MedicinesTemplateExport,
             'template-obat.csv',
             ExcelWriter::CSV
         );
@@ -625,7 +623,7 @@ class MedicineController extends Controller
     /** Unduh template contoh (Excel). */
     public function downloadTemplateXlsx()
     {
-        return Excel::download(new MedicinesTemplateExport(), 'template-obat.xlsx');
+        return Excel::download(new MedicinesTemplateExport, 'template-obat.xlsx');
     }
 
     /**
@@ -659,15 +657,15 @@ class MedicineController extends Controller
                 ->with('error', __('admin.medicine_import_no_report'));
         }
 
-        $filename = 'obat-import-gagal-' . now()->format('Y-m-d_His');
+        $filename = 'obat-import-gagal-'.now()->format('Y-m-d_His');
 
         if (strtolower((string) $request->query('format', 'csv')) === 'xlsx') {
-            return Excel::download(new MedicinesImportErrorReportExport($rows), $filename . '.xlsx');
+            return Excel::download(new MedicinesImportErrorReportExport($rows), $filename.'.xlsx');
         }
 
         return Excel::download(
             new MedicinesImportErrorReportExport($rows),
-            $filename . '.csv',
+            $filename.'.csv',
             ExcelWriter::CSV
         );
     }

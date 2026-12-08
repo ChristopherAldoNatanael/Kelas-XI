@@ -26,7 +26,7 @@ class ClinicRatingService
     /** Recalculate rating satu klinik. Tidak melakukan apa pun untuk id null. */
     public static function refresh(?int $clinicId): void
     {
-        if (!$clinicId) {
+        if (! $clinicId) {
             return;
         }
 
@@ -51,7 +51,7 @@ class ClinicRatingService
     /** Recalculate rating klinik pemilik dokter tertentu. */
     public static function refreshForDoctor(?int $doctorId): void
     {
-        if (!$doctorId) {
+        if (! $doctorId) {
             return;
         }
 

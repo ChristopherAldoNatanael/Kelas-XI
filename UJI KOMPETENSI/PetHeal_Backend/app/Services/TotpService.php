@@ -30,13 +30,14 @@ class TotpService
     public function generateSecret(): string
     {
         $bytes = random_bytes(20);
+
         return $this->base32Encode($bytes);
     }
 
     /** URI untuk didaftarkan ke aplikasi authenticator. */
     public function provisioningUri(string $issuer, string $account, string $secret): string
     {
-        $label = rawurlencode($issuer . ':' . $account);
+        $label = rawurlencode($issuer.':'.$account);
 
         return sprintf(
             'otpauth://totp/%s?secret=%s&issuer=%s&algorithm=SHA1&digits=%d&period=%d',
@@ -51,6 +52,7 @@ class TotpService
     public function codeAt(string $secret, ?int $timestamp = null): string
     {
         $counter = intdiv($timestamp ?? time(), self::PERIOD);
+
         return $this->hotp($secret, $counter);
     }
 
@@ -72,7 +74,7 @@ class TotpService
             $expected = $this->hotp($secret, $slice);
 
             if (hash_equals($expected, $code)) {
-                $replayKey = 'totp:used:' . hash('sha256', $secret . '|' . $slice . '|' . $code);
+                $replayKey = 'totp:used:'.hash('sha256', $secret.'|'.$slice.'|'.$code);
 
                 if (Cache::has($replayKey)) {
                     return false; // kode sudah dipakai
@@ -80,6 +82,7 @@ class TotpService
 
                 // Simpan sampai dua jendela ke depan lewat.
                 Cache::put($replayKey, true, self::PERIOD * (self::WINDOW + 2));
+
                 return true;
             }
         }

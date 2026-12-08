@@ -19,7 +19,9 @@ class P44AdminPrivacyDashboardTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $admin;
+
     private User $owner;
 
     protected function setUp(): void
@@ -29,24 +31,24 @@ class P44AdminPrivacyDashboardTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'P44 ' . $suffix,
-            'slug' => 'p44-' . $suffix,
+            'name' => 'P44 '.$suffix,
+            'slug' => 'p44-'.$suffix,
             'address' => 'Jl. P44',
             'is_active' => true,
         ]);
 
         $this->admin = User::create([
             'name' => 'Admin P44',
-            'email' => 'admin' . $suffix . '@p44.test',
-            'password' => Hash::make('password123'),
+            'email' => 'admin'.$suffix.'@p44.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->owner = User::create([
             'name' => 'Owner P44',
-            'email' => 'owner' . $suffix . '@p44.test',
-            'password' => Hash::make('password123'),
+            'email' => 'owner'.$suffix.'@p44.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
     }
@@ -135,7 +137,7 @@ class P44AdminPrivacyDashboardTest extends TestCase
     {
         $otherClinic = Clinic::create([
             'name' => 'P44 Other',
-            'slug' => 'p44-other-' . strtolower(Str::random(6)),
+            'slug' => 'p44-other-'.strtolower(Str::random(6)),
             'address' => 'Jl. Lain',
             'is_active' => true,
         ]);

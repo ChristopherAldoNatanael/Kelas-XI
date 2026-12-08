@@ -19,13 +19,13 @@ class ClinicSeeder extends Seeder
             $clinic = Clinic::updateOrCreate(
                 ['slug' => $data['slug']],
                 [
-                    'name'          => $data['name'],
-                    'address'       => $data['address'],
-                    'phone'         => $data['phone'],
-                    'email'         => $data['email'],
+                    'name' => $data['name'],
+                    'address' => $data['address'],
+                    'phone' => $data['phone'],
+                    'email' => $data['email'],
                     'primary_color' => $data['primary_color'],
-                    'description'   => $data['description'],
-                    'is_active'     => true,
+                    'description' => $data['description'],
+                    'is_active' => true,
                 ]
             );
 
@@ -42,33 +42,33 @@ class ClinicSeeder extends Seeder
         return [
             // ─── Clinic 1: Klinik PetHeal Pusat (Jakarta) ───
             [
-                'name'          => 'Klinik PetHeal Pusat',
-                'slug'          => 'petheal-pusat',
-                'address'       => 'Jl. Sudirman No. 123, Jakarta Pusat, DKI Jakarta 10220',
-                'phone'         => '021-5551234',
-                'email'         => 'pusat@petheal.com',
+                'name' => 'Klinik PetHeal Pusat',
+                'slug' => 'petheal-pusat',
+                'address' => 'Jl. Sudirman No. 123, Jakarta Pusat, DKI Jakarta 10220',
+                'phone' => '021-5551234',
+                'email' => 'pusat@petheal.com',
                 'primary_color' => '#18C964',
-                'description'   => 'Klinik hewan pusat PetHeal — melayani konsultasi, vaksinasi, grooming, dan operasi.',
-                'admin_email'   => 'admin.pusat@petheal.com',
-                'user_email'    => 'user.pusat@petheal.com',
-                'doctors'       => [
+                'description' => 'Klinik hewan pusat PetHeal — melayani konsultasi, vaksinasi, grooming, dan operasi.',
+                'admin_email' => 'admin.pusat@petheal.com',
+                'user_email' => 'user.pusat@petheal.com',
+                'doctors' => [
                     [
-                        'name'            => 'Dr. Sarah Johnson',
-                        'specialization'   => 'Dokter Hewan Umum',
-                        'phone'           => '0812-1111-0001',
-                        'email'           => 'sarah@petheal.com',
-                        'available_days'  => ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'],
-                        'start_time'      => '09:00',
-                        'end_time'        => '17:00',
+                        'name' => 'Dr. Sarah Johnson',
+                        'specialization' => 'Dokter Hewan Umum',
+                        'phone' => '0812-1111-0001',
+                        'email' => 'sarah@petheal.com',
+                        'available_days' => ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'],
+                        'start_time' => '09:00',
+                        'end_time' => '17:00',
                     ],
                     [
-                        'name'            => 'Dr. Michael Chen',
-                        'specialization'   => 'Dokter Kulit Hewan',
-                        'phone'           => '0812-1111-0002',
-                        'email'           => 'michael@petheal.com',
-                        'available_days'  => ['monday', 'wednesday', 'friday', 'saturday'],
-                        'start_time'      => '10:00',
-                        'end_time'        => '18:00',
+                        'name' => 'Dr. Michael Chen',
+                        'specialization' => 'Dokter Kulit Hewan',
+                        'phone' => '0812-1111-0002',
+                        'email' => 'michael@petheal.com',
+                        'available_days' => ['monday', 'wednesday', 'friday', 'saturday'],
+                        'start_time' => '10:00',
+                        'end_time' => '18:00',
                     ],
                 ],
                 'services' => [
@@ -80,33 +80,33 @@ class ClinicSeeder extends Seeder
 
             // ─── Clinic 2: Happy Paws (Bandung) ───
             [
-                'name'          => 'Happy Paws',
-                'slug'          => 'happy-paws',
-                'address'       => 'Jl. Dago No. 45, Coblong, Bandung, Jawa Barat 40135',
-                'phone'         => '022-7778899',
-                'email'         => 'info@happypaws.id',
+                'name' => 'Happy Paws',
+                'slug' => 'happy-paws',
+                'address' => 'Jl. Dago No. 45, Coblong, Bandung, Jawa Barat 40135',
+                'phone' => '022-7778899',
+                'email' => 'info@happypaws.id',
                 'primary_color' => '#F97316',
-                'description'   => 'Klinik hewan modern di Bandung — spesialis hewan eksotis dan hewan kecil.',
-                'admin_email'   => 'admin@happypaws.id',
-                'user_email'    => 'user@happypaws.id',
-                'doctors'       => [
+                'description' => 'Klinik hewan modern di Bandung — spesialis hewan eksotis dan hewan kecil.',
+                'admin_email' => 'admin@happypaws.id',
+                'user_email' => 'user@happypaws.id',
+                'doctors' => [
                     [
-                        'name'            => 'Dr. Rina Amelia',
-                        'specialization'   => 'Dokter Hewan Eksotis',
-                        'phone'           => '0813-2222-0001',
-                        'email'           => 'rina@happypaws.id',
-                        'available_days'  => ['tuesday', 'wednesday', 'thursday', 'friday', 'saturday'],
-                        'start_time'      => '08:00',
-                        'end_time'        => '16:00',
+                        'name' => 'Dr. Rina Amelia',
+                        'specialization' => 'Dokter Hewan Eksotis',
+                        'phone' => '0813-2222-0001',
+                        'email' => 'rina@happypaws.id',
+                        'available_days' => ['tuesday', 'wednesday', 'thursday', 'friday', 'saturday'],
+                        'start_time' => '08:00',
+                        'end_time' => '16:00',
                     ],
                     [
-                        'name'            => 'Dr. Budi Santoso',
-                        'specialization'   => 'Bedah Hewan Kecil',
-                        'phone'           => '0813-2222-0002',
-                        'email'           => 'budi@happypaws.id',
-                        'available_days'  => ['monday', 'wednesday', 'friday'],
-                        'start_time'      => '09:00',
-                        'end_time'        => '17:00',
+                        'name' => 'Dr. Budi Santoso',
+                        'specialization' => 'Bedah Hewan Kecil',
+                        'phone' => '0813-2222-0002',
+                        'email' => 'budi@happypaws.id',
+                        'available_days' => ['monday', 'wednesday', 'friday'],
+                        'start_time' => '09:00',
+                        'end_time' => '17:00',
                     ],
                 ],
                 'services' => [
@@ -118,33 +118,33 @@ class ClinicSeeder extends Seeder
 
             // ─── Clinic 3: MeowCare (Surabaya) ───
             [
-                'name'          => 'MeowCare',
-                'slug'          => 'meowcare',
-                'address'       => 'Jl. Pemuda No. 88, Gubeng, Surabaya, Jawa Timur 60271',
-                'phone'         => '031-5556677',
-                'email'         => 'halo@meowcare.id',
+                'name' => 'MeowCare',
+                'slug' => 'meowcare',
+                'address' => 'Jl. Pemuda No. 88, Gubeng, Surabaya, Jawa Timur 60271',
+                'phone' => '031-5556677',
+                'email' => 'halo@meowcare.id',
                 'primary_color' => '#8B5CF6',
-                'description'   => 'Klinik kucing terpercaya di Surabaya — fokus kesehatan kucing dan konsultasi gizi.',
-                'admin_email'   => 'admin@meowcare.id',
-                'user_email'    => 'user@meowcare.id',
-                'doctors'       => [
+                'description' => 'Klinik kucing terpercaya di Surabaya — fokus kesehatan kucing dan konsultasi gizi.',
+                'admin_email' => 'admin@meowcare.id',
+                'user_email' => 'user@meowcare.id',
+                'doctors' => [
                     [
-                        'name'            => 'Dr. Dewi Lestari',
-                        'specialization'   => 'Dokter Kucing Spesialis',
-                        'phone'           => '0815-3333-0001',
-                        'email'           => 'dewi@meowcare.id',
-                        'available_days'  => ['monday', 'tuesday', 'thursday', 'friday', 'saturday'],
-                        'start_time'      => '08:30',
-                        'end_time'        => '16:30',
+                        'name' => 'Dr. Dewi Lestari',
+                        'specialization' => 'Dokter Kucing Spesialis',
+                        'phone' => '0815-3333-0001',
+                        'email' => 'dewi@meowcare.id',
+                        'available_days' => ['monday', 'tuesday', 'thursday', 'friday', 'saturday'],
+                        'start_time' => '08:30',
+                        'end_time' => '16:30',
                     ],
                     [
-                        'name'            => 'Dr. Farhan Maulana',
-                        'specialization'   => 'Nutrisi & Gizi Hewan',
-                        'phone'           => '0815-3333-0002',
-                        'email'           => 'farhan@meowcare.id',
-                        'available_days'  => ['wednesday', 'thursday', 'friday', 'saturday'],
-                        'start_time'      => '10:00',
-                        'end_time'        => '18:00',
+                        'name' => 'Dr. Farhan Maulana',
+                        'specialization' => 'Nutrisi & Gizi Hewan',
+                        'phone' => '0815-3333-0002',
+                        'email' => 'farhan@meowcare.id',
+                        'available_days' => ['wednesday', 'thursday', 'friday', 'saturday'],
+                        'start_time' => '10:00',
+                        'end_time' => '18:00',
                     ],
                 ],
                 'services' => [
@@ -162,13 +162,13 @@ class ClinicSeeder extends Seeder
             Doctor::updateOrCreate(
                 ['email' => $data['email'], 'clinic_id' => $clinic->id],
                 [
-                    'name'           => $data['name'],
+                    'name' => $data['name'],
                     'specialization' => $data['specialization'],
-                    'phone'          => $data['phone'],
+                    'phone' => $data['phone'],
                     'available_days' => $data['available_days'],
-                    'start_time'     => $data['start_time'],
-                    'end_time'       => $data['end_time'],
-                    'is_active'      => true,
+                    'start_time' => $data['start_time'],
+                    'end_time' => $data['end_time'],
+                    'is_active' => true,
                 ]
             );
         }
@@ -181,9 +181,9 @@ class ClinicSeeder extends Seeder
                 ['name' => $data['name'], 'clinic_id' => $clinic->id],
                 [
                     'description' => $data['description'],
-                    'price'       => $data['price'],
-                    'category'    => $data['category'],
-                    'is_active'   => true,
+                    'price' => $data['price'],
+                    'category' => $data['category'],
+                    'is_active' => true,
                 ]
             );
         }
@@ -195,11 +195,11 @@ class ClinicSeeder extends Seeder
         User::updateOrCreate(
             ['email' => $adminEmail],
             [
-                'name'      => 'Admin ' . $clinic->name,
-                'password'  => Hash::make('admin123'),
-                'role'      => 'clinic_admin',
+                'name' => 'Admin '.$clinic->name,
+                'password' => Hash::make('admin123'),
+                'role' => 'clinic_admin',
                 'clinic_id' => $clinic->id,
-                'phone'     => $clinic->phone,
+                'phone' => $clinic->phone,
             ]
         );
 
@@ -207,11 +207,11 @@ class ClinicSeeder extends Seeder
         User::updateOrCreate(
             ['email' => $userEmail],
             [
-                'name'      => 'User ' . $clinic->name,
-                'password'  => Hash::make('user123'),
-                'role'      => 'user',
+                'name' => 'User '.$clinic->name,
+                'password' => Hash::make('user123'),
+                'role' => 'user',
                 'clinic_id' => $clinic->id,
-                'phone'     => '0812-0000-' . str_pad($clinic->id, 4, '0', STR_PAD_LEFT),
+                'phone' => '0812-0000-'.str_pad($clinic->id, 4, '0', STR_PAD_LEFT),
             ]
         );
     }

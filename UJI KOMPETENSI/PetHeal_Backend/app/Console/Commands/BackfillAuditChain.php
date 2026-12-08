@@ -42,6 +42,7 @@ class BackfillAuditChain extends Command
                         }
 
                         $previousHash = $row->entry_hash;
+
                         continue;
                     }
 
@@ -58,10 +59,10 @@ class BackfillAuditChain extends Command
             });
         }
 
-        $this->info(($this->option('dry-run') ? '[dry-run] ' : '') . "Baris diberi hash: {$updated}");
+        $this->info(($this->option('dry-run') ? '[dry-run] ' : '')."Baris diberi hash: {$updated}");
 
         if ($issues !== []) {
-            $this->error('Rantai yang sudah ada tidak konsisten: ' . count($issues));
+            $this->error('Rantai yang sudah ada tidak konsisten: '.count($issues));
             $this->table(['issue'], array_map(fn ($issue) => [$issue], array_slice($issues, 0, 50)));
 
             return self::FAILURE;

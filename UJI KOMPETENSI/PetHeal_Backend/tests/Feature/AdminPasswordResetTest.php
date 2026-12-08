@@ -23,6 +23,7 @@ class AdminPasswordResetTest extends TestCase
     use RefreshDatabase;
 
     private string $suffix;
+
     private Clinic $clinic;
 
     protected function setUp(): void
@@ -33,8 +34,8 @@ class AdminPasswordResetTest extends TestCase
         $this->suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'Reset ' . $this->suffix,
-            'slug' => 'reset-' . $this->suffix,
+            'name' => 'Reset '.$this->suffix,
+            'slug' => 'reset-'.$this->suffix,
             'address' => 'Jl. Reset',
             'is_active' => true,
         ]);
@@ -43,9 +44,9 @@ class AdminPasswordResetTest extends TestCase
     private function makeUser(string $role, string $email, array $extra = []): User
     {
         return User::create(array_merge([
-            'name' => ucfirst($role) . ' ' . $this->suffix,
+            'name' => ucfirst($role).' '.$this->suffix,
             'email' => $email,
-            'password' => Hash::make('password123'),
+            'password' => Hash::make('UjiKuat2026'),
             'role' => $role,
             'clinic_id' => $this->clinic->id,
         ], $extra));
@@ -53,7 +54,7 @@ class AdminPasswordResetTest extends TestCase
 
     public function test_staff_receives_code_and_can_sign_in_with_new_password(): void
     {
-        $staff = $this->makeUser('clinic_admin', 'staff' . $this->suffix . '@reset.test');
+        $staff = $this->makeUser('clinic_admin', 'staff'.$this->suffix.'@reset.test');
 
         $this->post(route('admin.password.send'), ['email' => $staff->email])
             ->assertRedirect(route('admin.password.reset', ['email' => $staff->email]))
@@ -66,16 +67,16 @@ class AdminPasswordResetTest extends TestCase
         $this->post(route('admin.password.update'), [
             'email' => $staff->email,
             'code' => str_split($mail->code),
-            'password' => 'sandi-baru-123',
-            'password_confirmation' => 'sandi-baru-123',
+            'password' => 'SandiBaru2026',
+            'password_confirmation' => 'SandiBaru2026',
         ])->assertRedirect(route('admin.login'));
 
-        $this->assertTrue(Hash::check('sandi-baru-123', $staff->fresh()->password));
+        $this->assertTrue(Hash::check('SandiBaru2026', $staff->fresh()->password));
     }
 
     public function test_doctor_is_served_by_the_same_page_and_sent_to_doctor_login(): void
     {
-        $doctor = $this->makeUser('doctor', 'dr' . $this->suffix . '@reset.test');
+        $doctor = $this->makeUser('doctor', 'dr'.$this->suffix.'@reset.test');
 
         $this->post(route('admin.password.send'), ['email' => $doctor->email])
             ->assertRedirect()
@@ -87,16 +88,16 @@ class AdminPasswordResetTest extends TestCase
         $this->post(route('admin.password.update'), [
             'email' => $doctor->email,
             'code' => str_split($mail->code),
-            'password' => 'sandi-dokter-123',
-            'password_confirmation' => 'sandi-dokter-123',
+            'password' => 'HarimauLiar2026',
+            'password_confirmation' => 'HarimauLiar2026',
         ])->assertRedirect(route('doctor.login'));
 
-        $this->assertTrue(Hash::check('sandi-dokter-123', $doctor->fresh()->password));
+        $this->assertTrue(Hash::check('HarimauLiar2026', $doctor->fresh()->password));
     }
 
     public function test_unknown_email_gets_the_same_generic_answer_without_sending(): void
     {
-        $email = 'tidak-ada' . $this->suffix . '@reset.test';
+        $email = 'tidak-ada'.$this->suffix.'@reset.test';
 
         $this->post(route('admin.password.send'), ['email' => $email])
             ->assertRedirect(route('admin.password.reset', ['email' => $email]))
@@ -107,7 +108,7 @@ class AdminPasswordResetTest extends TestCase
 
     public function test_disabled_staff_is_not_emailed(): void
     {
-        $staff = $this->makeUser('admin', 'off' . $this->suffix . '@reset.test', [
+        $staff = $this->makeUser('admin', 'off'.$this->suffix.'@reset.test', [
             'disabled_at' => now()->subDay(),
         ]);
 

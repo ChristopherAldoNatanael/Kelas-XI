@@ -96,7 +96,7 @@ class AuditChainService
 
     public function entryHash(?string $prevHash, array $payload): string
     {
-        return hash('sha256', ($prevHash ?: self::GENESIS) . '|' . $this->canonicalJson($payload));
+        return hash('sha256', ($prevHash ?: self::GENESIS).'|'.$this->canonicalJson($payload));
     }
 
     public function canonicalJson(array $payload): string

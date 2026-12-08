@@ -2,25 +2,27 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Http\Controllers\Controller;
 use App\Exceptions\FirebaseTokenException;
-use App\Models\User;
+use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\Booking;
+use App\Models\Clinic;
 use App\Models\DeviceToken;
 use App\Models\DoctorReview;
 use App\Models\MedicalRecord;
-use App\Models\Booking;
 use App\Models\Notification;
 use App\Models\Pet;
+use App\Models\User;
 use App\Models\Vaccination;
 use App\Models\WeightRecord;
 use App\Rules\PersonName;
 use App\Rules\StrictEmail;
 use App\Rules\StrongPassword;
 use App\Services\CaptchaService;
+use App\Services\DeviceLockout;
+use App\Services\FirebaseService;
 use App\Services\HumanVerificationGate;
 use App\Services\ImageService;
-use App\Services\FirebaseService;
 use App\Services\LoginSecurityService;
 use App\Services\OtpService;
 use Illuminate\Http\Request;
@@ -29,6 +31,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
@@ -56,7 +59,7 @@ class AuthController extends Controller
     {
         $token = $request->input('fcm_token');
 
-        if (!$token) {
+        if (! $token) {
             return;
         }
 
@@ -64,7 +67,7 @@ class AuthController extends Controller
         // endpoint (android/ios/web), default android. Login is also the
         // legitimate device-handover path, so reassign is allowed here.
         $deviceType = $request->input('device_type', 'android');
-        if (!in_array($deviceType, ['android', 'ios', 'web'], true)) {
+        if (! in_array($deviceType, ['android', 'ios', 'web'], true)) {
             $deviceType = 'android';
         }
 
@@ -95,12 +98,13 @@ class AuthController extends Controller
     /**
      * Resolve clinic from slug string, return Clinic model or null.
      */
-    private function resolveClinic(?string $slug): ?\App\Models\Clinic
+    private function resolveClinic(?string $slug): ?Clinic
     {
-        if (!$slug) {
+        if (! $slug) {
             return null;
         }
-        return \App\Models\Clinic::where('slug', $slug)->where('is_active', true)->first();
+
+        return Clinic::where('slug', $slug)->where('is_active', true)->first();
     }
 
     /**
@@ -155,14 +159,14 @@ class AuthController extends Controller
 
         // Kunci sementara per perangkat (meniru PIN ponsel): salah ke-3 = 1
         // menit, lalu menaik sampai 15 menit. Berlaku walau email berganti.
-        $deviceLock = app(\App\Services\DeviceLockout::class);
+        $deviceLock = app(DeviceLockout::class);
         $wait = $deviceLock->lockedSeconds($request);
 
         if ($wait > 0) {
             return response()->json([
                 'success' => false,
                 'code' => 'device_locked',
-                'message' => 'Terlalu banyak percobaan. Coba lagi dalam ' . (int) ceil($wait / 60) . ' menit.',
+                'message' => 'Terlalu banyak percobaan. Coba lagi dalam '.(int) ceil($wait / 60).' menit.',
                 'retry_after' => $wait,
                 'locked_until' => now()->addSeconds($wait)->toIso8601String(),
             ], 429);
@@ -190,7 +194,7 @@ class AuthController extends Controller
         if ($this->loginSecurity->requiresCaptcha($email) || $clientSendsVerification) {
             $verification = $this->humanVerification->verify($request, 'login');
 
-            if (!$verification['ok']) {
+            if (! $verification['ok']) {
                 $payload = $verification['payload'] ?? [];
 
                 return response()->json([
@@ -209,7 +213,7 @@ class AuthController extends Controller
         // Find user by email
         $user = User::where('email', $email)->first();
 
-        if (!$user || !Hash::check($password, $user->password)) {
+        if (! $user || ! Hash::check($password, $user->password)) {
             // B5: setiap kegagalan dicatat + dihitung per akun.
             $this->loginSecurity->recordFailure($request, $email, $user?->id);
 
@@ -220,7 +224,7 @@ class AuthController extends Controller
                 return response()->json([
                     'success' => false,
                     'code' => 'device_locked',
-                    'message' => 'Terlalu banyak percobaan. Coba lagi dalam ' . $device['minutes'] . ' menit.',
+                    'message' => 'Terlalu banyak percobaan. Coba lagi dalam '.$device['minutes'].' menit.',
                     'retry_after' => $device['seconds'],
                     'locked_until' => now()->addSeconds($device['seconds'])->toIso8601String(),
                 ], 429);
@@ -272,7 +276,7 @@ class AuthController extends Controller
         // MULTI-CLINIC DISCOVERY: pasien global tidak boleh dikunci oleh
         // klinik lama pada profilnya — ia bebas memilih klinik lain saat
         // booking, jadi status klinik lama tidak menghalangi login.
-        if (!in_array($user->role, ['super_admin', 'user'], true) && $user->clinic_id && !$user->clinic?->is_active) {
+        if (! in_array($user->role, ['super_admin', 'user'], true) && $user->clinic_id && ! $user->clinic?->is_active) {
             return response()->json([
                 'success' => false,
                 'message' => 'Akses ditolak. Klinik Anda sedang nonaktif.',
@@ -341,7 +345,7 @@ class AuthController extends Controller
 
         $verification = $this->humanVerification->verify($request, 'register');
 
-        if (!$verification['ok']) {
+        if (! $verification['ok']) {
             $payload = $verification['payload'] ?? [];
 
             return response()->json([
@@ -457,7 +461,7 @@ class AuthController extends Controller
         $email = StrictEmail::normalize((string) $request->input('email'));
         $result = $this->otpService->verify($email, OtpService::PURPOSE_REGISTER, $request->input('code'));
 
-        if (!$result['ok']) {
+        if (! $result['ok']) {
             return response()->json([
                 'success' => false,
                 'message' => $result['message'],
@@ -534,7 +538,7 @@ class AuthController extends Controller
         if ($clientSendsVerification) {
             $verification = $this->humanVerification->verify($request, 'login_google');
 
-            if (!$verification['ok']) {
+            if (! $verification['ok']) {
                 $payload = $verification['payload'] ?? [];
 
                 return response()->json([
@@ -563,12 +567,12 @@ class AuthController extends Controller
         // Find or create user — search by firebase_uid first, then by email
         $user = User::where('firebase_uid', $firebaseUser['uid'])->first();
 
-        if (!$user && $firebaseUser['email']) {
+        if (! $user && $firebaseUser['email']) {
             // User may have registered with email/password before; link the firebase_uid
             $user = User::where('email', $firebaseUser['email'])->first();
             if ($user) {
                 $user->firebase_uid = $firebaseUser['uid'];
-                if (!$user->photo && !empty($firebaseUser['picture'])) {
+                if (! $user->photo && ! empty($firebaseUser['picture'])) {
                     $user->photo = $firebaseUser['picture'];
                 }
                 $user->save();
@@ -587,9 +591,9 @@ class AuthController extends Controller
             ], 403);
         }
 
-        if (!$user) {
+        if (! $user) {
             // Token valid tapi tanpa email → tidak bisa bikin akun (users.email NOT NULL)
-            if (!$firebaseUser['email']) {
+            if (! $firebaseUser['email']) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Akun Google ini tidak memiliki email sehingga tidak dapat digunakan.',
@@ -649,7 +653,7 @@ class AuthController extends Controller
         if ($clientSendsVerification) {
             $verification = $this->humanVerification->verify($request, 'register_google');
 
-            if (!$verification['ok']) {
+            if (! $verification['ok']) {
                 $payload = $verification['payload'] ?? [];
 
                 return response()->json([
@@ -685,7 +689,7 @@ class AuthController extends Controller
         }
 
         // Token valid tapi tanpa email → users.email NOT NULL, tolak dengan jelas
-        if (!$firebaseUser['email']) {
+        if (! $firebaseUser['email']) {
             return response()->json([
                 'success' => false,
                 'message' => 'Akun Google ini tidak memiliki email sehingga tidak dapat digunakan.',
@@ -752,12 +756,12 @@ class AuthController extends Controller
         $user = $request->user();
 
         $data = [
-            'id'         => $user->id,
-            'name'       => $user->name,
-            'email'      => $user->email,
-            'role'       => $user->role,
-            'photo'      => $user->photo,
-            'phone'      => $user->phone,
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => $user->role,
+            'photo' => $user->photo,
+            'phone' => $user->phone,
             'refund_bank_name' => $user->refund_bank_name,
             'refund_account_number' => $user->refund_account_number,
             'refund_account_holder' => $user->refund_account_holder,
@@ -845,12 +849,12 @@ class AuthController extends Controller
         $user->save();
 
         $data = [
-            'id'         => $user->id,
-            'name'       => $user->name,
-            'email'      => $user->email,
-            'role'       => $user->role,
-            'photo'      => $user->photo,
-            'phone'      => $user->phone,
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'role' => $user->role,
+            'photo' => $user->photo,
+            'phone' => $user->phone,
             'refund_bank_name' => $user->refund_bank_name,
             'refund_account_number' => $user->refund_account_number,
             'refund_account_holder' => $user->refund_account_holder,
@@ -898,10 +902,10 @@ class AuthController extends Controller
 
         // A1: langkah ini mengirim email, jadi tetap wajib verifikasi manusia.
         // Lapisan kedua (3 permintaan / 30 menit) di bawah tetap berlaku.
-        $verification = app(\App\Services\HumanVerificationGate::class);
+        $verification = app(HumanVerificationGate::class);
         $check = $verification->verify($request, 'forgot_password');
 
-        if (!$check['ok']) {
+        if (! $check['ok']) {
             $payload = $check['payload'] ?? [];
 
             return response()->json([
@@ -923,7 +927,7 @@ class AuthController extends Controller
         // jadi bila captcha diwajibkan, pengguna sah akan terhenti. Solusinya:
         // setelah 3 permintaan, kode tidak dikirim lagi, tetapi respons tetap
         // sama (tidak membocorkan apakah email terdaftar).
-        $abuseKey = 'reset:requests:' . hash('sha256', $email . '|' . $request->ip());
+        $abuseKey = 'reset:requests:'.hash('sha256', $email.'|'.$request->ip());
         $requests = (int) Cache::get($abuseKey, 0);
 
         Cache::put($abuseKey, $requests + 1, now()->addMinutes(30));
@@ -935,7 +939,7 @@ class AuthController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'If your email is registered, you will receive a password reset code.'
+            'message' => 'If your email is registered, you will receive a password reset code.',
         ]);
     }
 
@@ -956,7 +960,7 @@ class AuthController extends Controller
             $request->input('code')
         );
 
-        if (!$result['ok']) {
+        if (! $result['ok']) {
             // Pakai pesan + status dari OtpService supaya user tahu sisa
             // percobaan, kode kedaluwarsa, atau harus minta kode baru (429).
             return response()->json([
@@ -979,14 +983,14 @@ class AuthController extends Controller
         $request->validate([
             'email' => ['required', 'string', new StrictEmail],
             'code' => 'required|string',
-            'password' => ['required', 'string', 'confirmed', new StrongPassword()],
+            'password' => ['required', 'string', 'confirmed', new StrongPassword],
         ]);
 
         $email = StrictEmail::normalize((string) $request->input('email'));
 
         $result = $this->otpService->verify($email, OtpService::PURPOSE_RESET, $request->input('code'));
 
-        if (!$result['ok']) {
+        if (! $result['ok']) {
             return response()->json([
                 'success' => false,
                 'message' => $result['message'],
@@ -994,7 +998,7 @@ class AuthController extends Controller
         }
 
         $user = User::where('email', $email)->first();
-        if (!$user) {
+        if (! $user) {
             $this->otpService->consume($email, OtpService::PURPOSE_RESET);
 
             return response()->json([
@@ -1025,7 +1029,7 @@ class AuthController extends Controller
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json(['success' => false, 'message' => 'Unauthenticated.'], 401);
         }
 
@@ -1061,14 +1065,14 @@ class AuthController extends Controller
 
         $user = $request->user();
 
-        if ($user->photo && !filter_var($user->photo, FILTER_VALIDATE_URL)) {
+        if ($user->photo && ! filter_var($user->photo, FILTER_VALIDATE_URL)) {
             Storage::disk('public')->delete($user->photo);
         }
 
-        $fileName = time() . '_' . uniqid() . '.jpg';
+        $fileName = time().'_'.uniqid().'.jpg';
         $relativePath = ImageService::process(
             $request->file('photo'),
-            'users/' . $fileName,
+            'users/'.$fileName,
             800,
             80
         );
@@ -1121,7 +1125,7 @@ class AuthController extends Controller
 
         $visible = substr($local, 0, min(2, strlen($local)));
 
-        return $visible . str_repeat('*', max(1, strlen($local) - strlen($visible))) . '@' . $domain;
+        return $visible.str_repeat('*', max(1, strlen($local) - strlen($visible))).'@'.$domain;
     }
 
     /**
@@ -1183,7 +1187,7 @@ class AuthController extends Controller
             'Kode konfirmasi'
         );
 
-        if (!$result['ok']) {
+        if (! $result['ok']) {
             return response()->json([
                 'success' => false,
                 'message' => $result['message'],
@@ -1203,7 +1207,7 @@ class AuthController extends Controller
 
         $this->otpService->consume($email, OtpService::PURPOSE_DELETE_ACCOUNT);
         Cache::put(
-            self::DELETE_VERIFIED_PREFIX . $user->id,
+            self::DELETE_VERIFIED_PREFIX.$user->id,
             true,
             now()->addMinutes(self::DELETE_VERIFIED_TTL_MINUTES)
         );
@@ -1211,7 +1215,7 @@ class AuthController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Kode terverifikasi. Konfirmasi hapus akun dalam '
-                . self::DELETE_VERIFIED_TTL_MINUTES . ' menit.',
+                .self::DELETE_VERIFIED_TTL_MINUTES.' menit.',
             'data' => [
                 'expires_in_minutes' => self::DELETE_VERIFIED_TTL_MINUTES,
             ],
@@ -1294,7 +1298,7 @@ class AuthController extends Controller
             'Kode konfirmasi'
         );
 
-        if (!$result['ok']) {
+        if (! $result['ok']) {
             return response()->json([
                 'success' => false,
                 'message' => $result['message'],
@@ -1366,9 +1370,9 @@ class AuthController extends Controller
         // Akun kosong (mis. akun Google yang belum terikat klinik) tetap boleh
         // dihapus langsung supaya pemulihan akun di aplikasi tidak macet.
         $hasValuableData = $user->pets()->exists() || $user->bookings()->exists();
-        $verifiedKey = self::DELETE_VERIFIED_PREFIX . $user->id;
+        $verifiedKey = self::DELETE_VERIFIED_PREFIX.$user->id;
 
-        if ($hasValuableData && !Cache::has($verifiedKey)) {
+        if ($hasValuableData && ! Cache::has($verifiedKey)) {
             return response()->json([
                 'success' => false,
                 'code' => 'delete_verification_required',
@@ -1397,17 +1401,18 @@ class AuthController extends Controller
 
                 if ($hasHistory) {
                     $retainedPetIds[] = $pet->id;
+
                     continue;
                 }
 
-                if ($pet->photo && !str_starts_with((string) $pet->photo, 'http')) {
+                if ($pet->photo && ! str_starts_with((string) $pet->photo, 'http')) {
                     $photoPaths[] = $pet->photo;
                 }
 
                 $removedPetIds[] = $pet->id;
             }
 
-            if ($user->photo && !filter_var($user->photo, FILTER_VALIDATE_URL)) {
+            if ($user->photo && ! filter_var($user->photo, FILTER_VALIDATE_URL)) {
                 $photoPaths[] = $user->photo;
             }
 
@@ -1429,7 +1434,7 @@ class AuthController extends Controller
             $deviceTokens = $user->deviceTokens()->delete();
             $tokens = $user->tokens()->delete();
 
-            if (!$hasClinicalHistory && $retainedPetIds === []) {
+            if (! $hasClinicalHistory && $retainedPetIds === []) {
                 // Tidak ada riwayat yang perlu dijaga: hapus barisnya sepenuhnya.
                 $user->delete();
 
@@ -1464,11 +1469,11 @@ class AuthController extends Controller
             // ada karena booking/medical_records memakai FK ke tabel ini.
             $user->forceFill([
                 'name' => 'Akun Dihapus',
-                'email' => 'deleted-' . $userId . '@petheal.invalid',
+                'email' => 'deleted-'.$userId.'@petheal.invalid',
                 'phone' => null,
                 'photo' => null,
                 'firebase_uid' => null,
-                'password' => \Illuminate\Support\Str::random(40),
+                'password' => Str::random(40),
                 'email_verified_at' => null,
                 'remember_token' => null,
             ])->save();
@@ -1523,7 +1528,7 @@ class AuthController extends Controller
 
         // Cache dashboard personal tidak boleh bertahan untuk akun baru yang
         // kebetulan mendapat id sama (mis. setelah restore database).
-        Cache::forget('dashboard_user_' . $userId);
+        Cache::forget('dashboard_user_'.$userId);
 
         try {
             AuditLog::create([

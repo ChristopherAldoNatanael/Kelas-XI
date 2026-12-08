@@ -38,7 +38,7 @@ class PruneSecurityData extends Command
 
         if ($dryRun) {
             $this->table(['Tabel', 'Baris'], [
-                ['audit_logs (> ' . $days . ' hari)', $auditCount],
+                ['audit_logs (> '.$days.' hari)', $auditCount],
                 ['otp_codes (kedaluwarsa)', $otpCount],
             ]);
             $this->comment('Dry-run: tidak ada yang dihapus.');
@@ -60,7 +60,7 @@ class PruneSecurityData extends Command
 
         $this->info("audit_logs dihapus   : {$auditDeleted}");
         $this->info("otp_codes dihapus    : {$otpDeleted}");
-        $this->line('Kebijakan retensi: audit ' . $days . ' hari, OTP 1 hari setelah kedaluwarsa.');
+        $this->line('Kebijakan retensi: audit '.$days.' hari, OTP 1 hari setelah kedaluwarsa.');
 
         return self::SUCCESS;
     }

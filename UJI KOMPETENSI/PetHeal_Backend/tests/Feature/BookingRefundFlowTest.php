@@ -7,8 +7,8 @@ use App\Models\BookingRefund;
 use App\Models\Clinic;
 use App\Models\Doctor;
 use App\Models\Payment;
-use App\Models\Pet;
 use App\Models\PaymentRefund;
+use App\Models\Pet;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\PaymentService;
@@ -40,11 +40,17 @@ class BookingRefundFlowTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $admin;
+
     private User $patient;
+
     private Doctor $doctor;
+
     private Service $service;
+
     private Pet $pet;
+
     private Booking $booking;
 
     protected function setUp(): void
@@ -56,39 +62,39 @@ class BookingRefundFlowTest extends TestCase
         $suffix = Str::lower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'Refund Flow ' . $suffix,
-            'slug' => 'refund-flow-' . $suffix,
+            'name' => 'Refund Flow '.$suffix,
+            'slug' => 'refund-flow-'.$suffix,
             'address' => 'Jl. Refund Flow No. 1',
             'is_active' => true,
         ]);
 
         $this->admin = User::create([
-            'name' => 'refundflowadmin' . $suffix,
-            'email' => 'refundflowadmin' . $suffix . '@refundflow.test',
-            'password' => Hash::make('password123'),
+            'name' => 'refundflowadmin'.$suffix,
+            'email' => 'refundflowadmin'.$suffix.'@refundflow.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->patient = User::create([
             'name' => 'Pasien Refund',
-            'email' => 'refundflowpatient' . $suffix . '@refundflow.test',
-            'password' => Hash::make('password123'),
+            'email' => 'refundflowpatient'.$suffix.'@refundflow.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'phone' => '081234567890',
         ]);
 
         $doctorUser = User::create([
-            'name' => 'refundflowdoctor' . $suffix,
-            'email' => 'refundflowdoctor' . $suffix . '@refundflow.test',
-            'password' => Hash::make('password123'),
+            'name' => 'refundflowdoctor'.$suffix,
+            'email' => 'refundflowdoctor'.$suffix.'@refundflow.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->doctor = Doctor::create([
             'user_id' => $doctorUser->id,
-            'name' => 'Dr Refund Flow ' . $suffix,
+            'name' => 'Dr Refund Flow '.$suffix,
             'email' => $doctorUser->email,
             'specialization' => 'Umum',
             'is_active' => true,
@@ -99,7 +105,7 @@ class BookingRefundFlowTest extends TestCase
         ]);
 
         $this->service = Service::create([
-            'name' => 'Konsultasi Refund Flow ' . $suffix,
+            'name' => 'Konsultasi Refund Flow '.$suffix,
             'price' => 100000,
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -133,15 +139,15 @@ class BookingRefundFlowTest extends TestCase
     private function onlinePayment(int $gross = 100000, string $status = Payment::STATUS_PAID): Payment
     {
         return Payment::create([
-            'payment_code' => 'PAY-' . Str::upper(Str::random(8)),
+            'payment_code' => 'PAY-'.Str::upper(Str::random(8)),
             'provider' => 'midtrans',
             'payment_type' => Payment::TYPE_CONSULTATION,
             'clinic_id' => $this->clinic->id,
             'user_id' => $this->patient->id,
             'payable_type' => Booking::class,
             'payable_id' => $this->booking->id,
-            'provider_order_id' => 'BOOK-' . $this->booking->id . '-' . Str::lower(Str::random(4)),
-            'provider_transaction_id' => 'trx-' . Str::lower(Str::random(6)),
+            'provider_order_id' => 'BOOK-'.$this->booking->id.'-'.Str::lower(Str::random(4)),
+            'provider_transaction_id' => 'trx-'.Str::lower(Str::random(6)),
             'environment' => 'sandbox',
             'currency' => 'IDR',
             'payment_method' => 'qris',
@@ -175,7 +181,7 @@ class BookingRefundFlowTest extends TestCase
     public function test_manual_refund_can_store_transfer_proof(): void
     {
         $this->actingAs($this->admin)
-            ->post('/admin/payments/' . $this->booking->id . '/refund', [
+            ->post('/admin/payments/'.$this->booking->id.'/refund', [
                 'amount' => 100000,
                 'method' => 'transfer',
                 'reference' => 'TRX-123',
@@ -191,7 +197,7 @@ class BookingRefundFlowTest extends TestCase
         Storage::disk('local')->assertExists($refund->proof_path);
         Storage::disk('public')->assertMissing($refund->proof_path);
         $this->assertNotNull($refund->proof_url);
-        $this->assertStringContainsString('/refund-proofs/booking/' . $refund->id, (string) $refund->proof_url);
+        $this->assertStringContainsString('/refund-proofs/booking/'.$refund->id, (string) $refund->proof_url);
 
         // Uang yang sudah kembali membuat status bayar booking ikut berubah.
         $this->assertSame(Booking::PAYMENT_REFUNDED, $this->booking->fresh()->payment_status);
@@ -200,7 +206,7 @@ class BookingRefundFlowTest extends TestCase
     public function test_proof_must_be_an_image_or_pdf(): void
     {
         $this->actingAs($this->admin)
-            ->post('/admin/payments/' . $this->booking->id . '/refund', [
+            ->post('/admin/payments/'.$this->booking->id.'/refund', [
                 'amount' => 50000,
                 'method' => 'transfer',
                 'reason' => 'Pembatalan',
@@ -220,7 +226,7 @@ class BookingRefundFlowTest extends TestCase
         });
 
         $this->actingAs($this->admin)
-            ->post('/admin/payments/' . $this->booking->id . '/refund', [
+            ->post('/admin/payments/'.$this->booking->id.'/refund', [
                 'amount' => 150000,
                 'method' => 'midtrans',
                 'reason' => 'Terlalu besar',
@@ -254,7 +260,7 @@ class BookingRefundFlowTest extends TestCase
         });
 
         $this->actingAs($this->admin)
-            ->post('/admin/payments/' . $this->booking->id . '/refund', [
+            ->post('/admin/payments/'.$this->booking->id.'/refund', [
                 'amount' => 100000,
                 'method' => 'midtrans',
                 'reason' => 'Pasien membatalkan sebelum datang',
@@ -281,7 +287,7 @@ class BookingRefundFlowTest extends TestCase
     public function test_midtrans_refund_without_online_payment_tells_admin_to_use_manual(): void
     {
         $this->actingAs($this->admin)
-            ->post('/admin/payments/' . $this->booking->id . '/refund', [
+            ->post('/admin/payments/'.$this->booking->id.'/refund', [
                 'amount' => 100000,
                 'method' => 'midtrans',
                 'reason' => 'Pembatalan',
@@ -304,7 +310,7 @@ class BookingRefundFlowTest extends TestCase
         });
 
         $this->actingAs($this->admin)
-            ->post('/admin/payments/' . $this->booking->id . '/refund', [
+            ->post('/admin/payments/'.$this->booking->id.'/refund', [
                 'amount' => 100000,
                 'method' => 'midtrans',
                 'reason' => 'Pembatalan',
@@ -324,21 +330,21 @@ class BookingRefundFlowTest extends TestCase
     {
         $this->onlinePayment();
 
-        $response = $this->actingAs($this->admin)->get('/admin/bookings/' . $this->booking->id);
+        $response = $this->actingAs($this->admin)->get('/admin/bookings/'.$this->booking->id);
         $response->assertOk();
 
         $response->assertSee('wa.me/6281234567890', false);
         $response->assertSee(__('admin.refund_wa_button'));
         $response->assertSee('value="midtrans"', false);
         // Pesan WA memuat nomor booking agar pasien yakin ini bukan penipuan.
-        $response->assertSee('booking #' . $this->booking->id, false);
+        $response->assertSee('booking #'.$this->booking->id, false);
     }
 
     public function test_booking_page_hides_whatsapp_when_patient_has_no_phone(): void
     {
         $this->patient->forceFill(['phone' => null])->save();
 
-        $response = $this->actingAs($this->admin)->get('/admin/bookings/' . $this->booking->id);
+        $response = $this->actingAs($this->admin)->get('/admin/bookings/'.$this->booking->id);
         $response->assertOk();
 
         $response->assertDontSee('wa.me/62', false);
@@ -347,7 +353,7 @@ class BookingRefundFlowTest extends TestCase
 
     public function test_booking_page_hides_midtrans_option_without_online_payment(): void
     {
-        $response = $this->actingAs($this->admin)->get('/admin/bookings/' . $this->booking->id);
+        $response = $this->actingAs($this->admin)->get('/admin/bookings/'.$this->booking->id);
         $response->assertOk();
 
         $response->assertDontSee('value="midtrans"', false);

@@ -27,6 +27,7 @@ class AccountOtpFlowTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private Clinic $clinic;
 
     protected function setUp(): void
@@ -38,8 +39,8 @@ class AccountOtpFlowTest extends TestCase
 
         $this->suffix = strtolower(Str::random(6));
         $this->clinic = Clinic::create([
-            'name' => 'Akun OTP ' . $this->suffix,
-            'slug' => 'akun-otp-' . $this->suffix,
+            'name' => 'Akun OTP '.$this->suffix,
+            'slug' => 'akun-otp-'.$this->suffix,
             'address' => 'Jl. Verifikasi Akun',
             'primary_color' => '#18C964',
             'is_active' => true,
@@ -49,9 +50,9 @@ class AccountOtpFlowTest extends TestCase
     private function makeUser(string $tag): User
     {
         return User::create([
-            'name' => 'Pemilik ' . $tag,
-            'email' => $tag . '.' . $this->suffix . '@petheal.test',
-            'password' => Hash::make('password123'),
+            'name' => 'Pemilik '.$tag,
+            'email' => $tag.'.'.$this->suffix.'@petheal.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => $this->clinic->id,
             'email_verified_at' => now(),
@@ -63,7 +64,7 @@ class AccountOtpFlowTest extends TestCase
         auth()->forgetGuards();
 
         return $this->withHeaders([
-            'Authorization' => 'Bearer ' . $user->createToken('account-otp-test')->plainTextToken,
+            'Authorization' => 'Bearer '.$user->createToken('account-otp-test')->plainTextToken,
             'Accept' => 'application/json',
         ]);
     }
@@ -85,7 +86,7 @@ class AccountOtpFlowTest extends TestCase
         Pet::create([
             'user_id' => $user->id,
             'clinic_id' => $this->clinic->id,
-            'name' => 'Mochi ' . $this->suffix,
+            'name' => 'Mochi '.$this->suffix,
             'species' => 'cat',
             'gender' => 'male',
         ]);
@@ -104,7 +105,7 @@ class AccountOtpFlowTest extends TestCase
         $pet = Pet::create([
             'user_id' => $user->id,
             'clinic_id' => $this->clinic->id,
-            'name' => 'Kopi ' . $this->suffix,
+            'name' => 'Kopi '.$this->suffix,
             'species' => 'cat',
             'gender' => 'female',
         ]);
@@ -121,7 +122,7 @@ class AccountOtpFlowTest extends TestCase
         Notification::create([
             'user_id' => $user->id,
             'clinic_id' => $this->clinic->id,
-            'title' => 'Halo ' . $this->suffix,
+            'title' => 'Halo '.$this->suffix,
             'body' => 'Notifikasi milik akun yang akan dihapus.',
             'type' => 'system',
         ]);
@@ -180,7 +181,7 @@ class AccountOtpFlowTest extends TestCase
     public function test_email_change_sends_code_to_new_address_then_persists_it(): void
     {
         $user = $this->makeUser('ganti');
-        $newEmail = 'baru.' . $this->suffix . '@petheal.test';
+        $newEmail = 'baru.'.$this->suffix.'@petheal.test';
 
         $this->apiAs($user)->postJson('/api/auth/email/change/request-otp', ['email' => $newEmail])
             ->assertOk()
@@ -222,7 +223,7 @@ class AccountOtpFlowTest extends TestCase
     public function test_email_change_wrong_code_keeps_old_email(): void
     {
         $user = $this->makeUser('salah');
-        $newEmail = 'kodebaru.' . $this->suffix . '@petheal.test';
+        $newEmail = 'kodebaru.'.$this->suffix.'@petheal.test';
 
         $this->apiAs($user)->postJson('/api/auth/email/change/request-otp', ['email' => $newEmail])
             ->assertOk();

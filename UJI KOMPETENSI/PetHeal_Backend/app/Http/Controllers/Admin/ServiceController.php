@@ -1,33 +1,36 @@
 <?php
+
 namespace App\Http\Controllers\Admin;
 
 use App\Exports\ServicesImportErrorReportExport;
 use App\Exports\ServicesTemplateExport;
 use App\Http\Controllers\Controller;
+use App\Imports\ServicesImport;
 use App\Models\AuditLog;
 use App\Models\Service;
-use App\Imports\ServicesImport;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Maatwebsite\Excel\Facades\Excel;
 use Maatwebsite\Excel\Excel as ExcelWriter;
+use Maatwebsite\Excel\Facades\Excel;
 
 class ServiceController extends Controller
 {
     // PHASE 3 (B12): bump on every write so the 6h API cache invalidates.
     private function refreshServiceApiCache(): void
     {
-        \Illuminate\Support\Facades\Cache::forever('services_version', now()->timestamp);
+        Cache::forever('services_version', now()->timestamp);
     }
 
     public function index()
     {
         $clinicId = currentClinicId();
         $services = Service::with('serviceCategory')
-            ->when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))
+            ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
             ->orderBy('name')
             ->paginate(20)
             ->withQueryString();
+
         return view('admin.services.index', compact('services'));
     }
 
@@ -60,7 +63,7 @@ class ServiceController extends Controller
 
         // PHASE 3 (F-06 orphan guard): refuse clinic-less rows in overview mode.
         $contextClinicId = currentClinicId();
-        if (!$contextClinicId) {
+        if (! $contextClinicId) {
             return redirect()->route('admin.services.index')
                 ->with('error', __('admin.select_clinic_service'));
         }
@@ -82,6 +85,7 @@ class ServiceController extends Controller
             $query->where('clinic_id', $clinicId);
         }
         $service = $query->firstOrFail();
+
         return view('admin.services.edit', compact('service'));
     }
 
@@ -131,12 +135,12 @@ class ServiceController extends Controller
         // super_admin in overview mode has no target clinic => refuse instead
         // of writing clinic-less rows into the shared table.
         $clinicId = currentClinicId();
-        if (!$clinicId && !isSuperAdmin()) {
+        if (! $clinicId && ! isSuperAdmin()) {
             return redirect()
                 ->route('admin.services.index')
                 ->with('error', __('admin.service_no_clinic'));
         }
-        if (!$clinicId) {
+        if (! $clinicId) {
             return redirect()
                 ->route('admin.services.index')
                 ->with('error', __('admin.select_clinic_import'));
@@ -193,17 +197,17 @@ class ServiceController extends Controller
             ->route('admin.services.index')
             ->with('success', __('admin.service_import_done'))
             ->with('import_summary', $summary)
-            ->with('import_has_errors', !empty($errorRows));
+            ->with('import_has_errors', ! empty($errorRows));
     }
 
     public function downloadTemplateCsv()
     {
-        return Excel::download(new ServicesTemplateExport(), 'services-template.csv', ExcelWriter::CSV);
+        return Excel::download(new ServicesTemplateExport, 'services-template.csv', ExcelWriter::CSV);
     }
 
     public function downloadTemplateXlsx()
     {
-        return Excel::download(new ServicesTemplateExport(), 'services-template.xlsx');
+        return Excel::download(new ServicesTemplateExport, 'services-template.xlsx');
     }
 
     public function downloadImportErrorReport(Request $request)
@@ -216,13 +220,13 @@ class ServiceController extends Controller
         }
 
         $format = strtolower((string) $request->query('format', 'csv'));
-        $filename = 'services-import-errors-' . now()->format('Y-m-d_His');
+        $filename = 'services-import-errors-'.now()->format('Y-m-d_His');
 
         if ($format === 'xlsx') {
-            return Excel::download(new ServicesImportErrorReportExport($rows), $filename . '.xlsx');
+            return Excel::download(new ServicesImportErrorReportExport($rows), $filename.'.xlsx');
         }
 
-        return Excel::download(new ServicesImportErrorReportExport($rows), $filename . '.csv', ExcelWriter::CSV);
+        return Excel::download(new ServicesImportErrorReportExport($rows), $filename.'.csv', ExcelWriter::CSV);
     }
 
     public function destroy($id)

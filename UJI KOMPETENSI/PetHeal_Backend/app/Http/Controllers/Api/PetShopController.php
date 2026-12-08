@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Clinic;
 use App\Models\ClinicProduct;
 use App\Models\ProductCategory;
+use App\Models\ProductOrder;
 use App\Models\ProductVariant;
 use App\Services\ClinicDiscoveryService;
 use App\Services\MerchantConfigurationService;
@@ -51,7 +52,7 @@ class PetShopController extends Controller
 
     public function sellers()
     {
-        $sellers = \App\Models\Clinic::active()
+        $sellers = Clinic::active()
             ->whereHas('products', fn (Builder $query) => $query->active()->purchasable())
             ->withCount(['products as products_count' => function (Builder $query) {
                 $query->active()->purchasable();
@@ -90,7 +91,7 @@ class PetShopController extends Controller
                 $variants->active()->orderBy('price');
             }])
             ->withSum(['orderItems as sold_count' => function (Builder $items) {
-                $items->whereHas('order', fn (Builder $order) => $order->where('status', \App\Models\ProductOrder::STATUS_COMPLETED));
+                $items->whereHas('order', fn (Builder $order) => $order->where('status', ProductOrder::STATUS_COMPLETED));
             }], 'quantity')
             ->whereHas('clinic', fn (Builder $clinic) => $clinic->where('is_active', true))
             ->whereHas('variants', fn (Builder $variant) => $variant->active()->whereRaw('stock_on_hand > stock_reserved'))
@@ -99,24 +100,24 @@ class PetShopController extends Controller
         // Produk aktif = belum diarsipkan (soft delete) dan ditandai aktif.
         $query->active();
 
-        if (!empty($validated['search'])) {
+        if (! empty($validated['search'])) {
             $search = $validated['search'];
             $query->where(function (Builder $inner) use ($search) {
-                $inner->where('name', 'like', '%' . $search . '%')
-                    ->orWhere('brand', 'like', '%' . $search . '%')
-                    ->orWhere('description', 'like', '%' . $search . '%');
+                $inner->where('name', 'like', '%'.$search.'%')
+                    ->orWhere('brand', 'like', '%'.$search.'%')
+                    ->orWhere('description', 'like', '%'.$search.'%');
             });
         }
 
-        if (!empty($validated['category'])) {
+        if (! empty($validated['category'])) {
             $query->whereHas('category', fn (Builder $category) => $category->where('slug', $validated['category']));
         }
 
-        if (!empty($validated['clinic_id'])) {
+        if (! empty($validated['clinic_id'])) {
             $query->where('clinic_id', (int) $validated['clinic_id']);
         }
 
-        if (!empty($validated['clinic_slug'])) {
+        if (! empty($validated['clinic_slug'])) {
             $query->whereHas('clinic', fn (Builder $clinic) => $clinic->where('slug', $validated['clinic_slug']));
         }
 
@@ -179,13 +180,13 @@ class PetShopController extends Controller
                 'variants' => fn ($variants) => $variants->orderBy('price'),
             ])
             ->withSum(['orderItems as sold_count' => function (Builder $items) {
-                $items->whereHas('order', fn (Builder $order) => $order->where('status', \App\Models\ProductOrder::STATUS_COMPLETED));
+                $items->whereHas('order', fn (Builder $order) => $order->where('status', ProductOrder::STATUS_COMPLETED));
             }], 'quantity')
             ->whereHas('clinic', fn (Builder $clinic) => $clinic->where('is_active', true))
             ->active()
             ->find($id);
 
-        if (!$product) {
+        if (! $product) {
             return response()->json(['success' => false, 'message' => 'Produk tidak ditemukan.'], 404);
         }
 

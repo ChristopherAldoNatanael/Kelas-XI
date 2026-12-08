@@ -59,6 +59,7 @@ class EncryptMedicalRecordAttachments extends Command
                     if (! $attachment->path || ! $disk->exists($attachment->path)) {
                         $skipped++;
                         $this->warn("Lampiran #{$attachment->id} dilewati: berkas tidak ditemukan.");
+
                         continue;
                     }
 
@@ -67,6 +68,7 @@ class EncryptMedicalRecordAttachments extends Command
                     if ($encryption->isEncrypted($contents)) {
                         $attachment->forceFill(['encryption_version' => MedicalRecordFileEncryptionService::VERSION])->save();
                         $encrypted++;
+
                         continue;
                     }
 

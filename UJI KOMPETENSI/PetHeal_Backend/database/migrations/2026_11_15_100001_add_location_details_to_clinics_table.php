@@ -17,13 +17,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('clinics', function (Blueprint $table) {
-            if (!Schema::hasColumn('clinics', 'city')) {
+            if (! Schema::hasColumn('clinics', 'city')) {
                 $table->string('city', 100)->nullable()->after('address');
             }
-            if (!Schema::hasColumn('clinics', 'district')) {
+            if (! Schema::hasColumn('clinics', 'district')) {
                 $table->string('district', 100)->nullable()->after('city');
             }
-            if (!Schema::hasColumn('clinics', 'postal_code')) {
+            if (! Schema::hasColumn('clinics', 'postal_code')) {
                 $table->string('postal_code', 12)->nullable()->after('district');
             }
         });

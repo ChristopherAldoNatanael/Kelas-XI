@@ -2,12 +2,15 @@
 
 namespace App\Services;
 
+use App\Jobs\SendFcmNotification;
 use App\Models\AppSetting;
 use App\Models\Booking;
+use App\Models\DeviceToken;
 use App\Models\Notification;
 use App\Models\PetCaregiver;
 use App\Models\ProductOrder;
 use App\Models\ServiceRequest;
+use App\Models\User;
 use Firebase\JWT\JWT;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -16,10 +19,13 @@ use Illuminate\Support\Facades\Log;
 class FCMService
 {
     private string $projectId;
+
     private string $serviceAccountPath;
 
     private const FCM_URL = 'https://fcm.googleapis.com/v1/projects/%s/messages:send';
+
     private const FCM_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging';
+
     private const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
     /** Batas waktu koneksi ke Google (detik). */
@@ -96,7 +102,7 @@ class FCMService
         $rendered = $template;
 
         foreach ($replacements as $key => $value) {
-            $rendered = str_replace('{' . $key . '}', (string) $value, $rendered);
+            $rendered = str_replace('{'.$key.'}', (string) $value, $rendered);
         }
 
         return trim(preg_replace('/\s{2,}/', ' ', $rendered) ?? $rendered);
@@ -111,8 +117,9 @@ class FCMService
     public function sendToDevice(string $deviceToken, string $title, string $body, array $data = [], string $channelId = 'petheal_notifications'): bool
     {
         $accessToken = $this->getAccessToken();
-        if (!$accessToken) {
+        if (! $accessToken) {
             Log::error('FCM send aborted: access token unavailable');
+
             return false;
         }
 
@@ -168,6 +175,7 @@ class FCMService
                 Log::info('FCM delivered to device', [
                     'token_hash' => hash('sha256', $deviceToken),
                 ]);
+
                 return true;
             }
 
@@ -206,7 +214,7 @@ class FCMService
     private function invalidateToken(string $deviceToken): void
     {
         try {
-            $token = \App\Models\DeviceToken::where('token', $deviceToken)->first();
+            $token = DeviceToken::where('token', $deviceToken)->first();
 
             if ($token) {
                 $token->markInvalid();
@@ -225,7 +233,7 @@ class FCMService
     private function touchToken(string $deviceToken): void
     {
         try {
-            \App\Models\DeviceToken::where('token', $deviceToken)
+            DeviceToken::where('token', $deviceToken)
                 ->update(['last_used_at' => now()]);
         } catch (\Throwable $e) {
             Log::error('Failed to update FCM token usage', [
@@ -240,6 +248,7 @@ class FCMService
         foreach ($deviceTokens as $token) {
             $results[$token] = $this->sendToDevice($token, $title, $body, $data, $channelId);
         }
+
         return $results;
     }
 
@@ -254,7 +263,8 @@ class FCMService
         // notifikasi tidak pernah diam-diam tertahan di tabel `jobs` ketika
         // worker belum dijalankan.
         if ((bool) config('services.fcm.queue', false)) {
-            \App\Jobs\SendFcmNotification::dispatch($userId, $title, $body, $data, $channelId);
+            SendFcmNotification::dispatch($userId, $title, $body, $data, $channelId);
+
             return true;
         }
 
@@ -268,16 +278,18 @@ class FCMService
      */
     public function deliverToUser(int $userId, string $title, string $body, array $data = [], string $channelId = 'petheal_notifications'): bool
     {
-        $deviceTokens = \App\Models\DeviceToken::where('user_id', $userId)
+        $deviceTokens = DeviceToken::where('user_id', $userId)
             ->active()
             ->pluck('token')
             ->toArray();
         if (empty($deviceTokens)) {
             Log::warning("FCM: no device tokens found for user #{$userId}");
+
             return false;
         }
 
         $results = $this->sendToMultiple($deviceTokens, $title, $body, $data, $channelId);
+
         return in_array(true, $results, true);
     }
 
@@ -294,7 +306,7 @@ class FCMService
             // klinik dan hilang dari laporan per klinik.
             $clinicId = $data['clinic_id'] ?? null;
             if (! $clinicId) {
-                $clinicId = \App\Models\User::whereKey($userId)->value('clinic_id');
+                $clinicId = User::whereKey($userId)->value('clinic_id');
             }
             Notification::create([
                 'user_id' => $userId,
@@ -322,7 +334,7 @@ class FCMService
         ?int $doctorId = null,
         ?string $doctorName = null
     ): bool {
-        if (!$bookingDate || !$bookingTime) {
+        if (! $bookingDate || ! $bookingTime) {
             return false;
         }
 
@@ -363,7 +375,7 @@ class FCMService
         ?int $petId = null,
         ?int $medicalRecordId = null
     ): bool {
-        if (!$nextVisitDate) {
+        if (! $nextVisitDate) {
             return false;
         }
 
@@ -446,7 +458,7 @@ class FCMService
         ?int $doctorId = null,
         ?int $clinicId = null
     ): bool {
-        if (!$bookingDate) {
+        if (! $bookingDate) {
             return false;
         }
 
@@ -456,7 +468,7 @@ class FCMService
             'date' => $bookingDate,
         ];
 
-        $templateKey = 'booking_status_' . strtolower($status);
+        $templateKey = 'booking_status_'.strtolower($status);
         $title = $this->renderTemplate(
             $this->getTemplateText($templateKey, 'title', 'Status Booking Diperbarui'),
             $replacements
@@ -523,7 +535,7 @@ class FCMService
     public function sendQueueEvent(int $userId, string $event, Booking $booking, ?int $medicalRecordId = null): bool
     {
         $label = $booking->queue_number
-            ? 'A-' . str_pad((string) $booking->queue_number, 2, '0', STR_PAD_LEFT)
+            ? 'A-'.str_pad((string) $booking->queue_number, 2, '0', STR_PAD_LEFT)
             : null;
         $petName = $booking->pet?->name ?? 'hewan Anda';
         $doctorName = $booking->doctor?->name ?? 'dokter';
@@ -540,19 +552,19 @@ class FCMService
         // mengirim ulang pesan yang sama. `called_at` berubah setiap kali
         // dokter memanggil (termasuk panggil ulang), sehingga panggilan baru
         // tetap diumumkan.
-        $eventId = $booking->id . ':' . $event;
+        $eventId = $booking->id.':'.$event;
         if ($event === 'called') {
-            $eventId .= ':' . ($booking->called_at?->getTimestamp() ?? 'unknown');
+            $eventId .= ':'.($booking->called_at?->getTimestamp() ?? 'unknown');
         }
 
         [$title, $body] = match ($event) {
             'checked_in' => [
                 'Check-in berhasil',
-                trim('Nomor antrian Anda ' . ($label ?? '-') . '. Silakan menunggu panggilan dokter.'),
+                trim('Nomor antrian Anda '.($label ?? '-').'. Silakan menunggu panggilan dokter.'),
             ],
             'called' => [
                 'Giliran pemeriksaan Anda',
-                trim('Nomor antrian ' . ($label ?? '-') . ' dipanggil. Silakan menuju ruang dokter ' . $doctorName . '.'),
+                trim('Nomor antrian '.($label ?? '-').' dipanggil. Silakan menuju ruang dokter '.$doctorName.'.'),
             ],
             'consultation_started' => [
                 'Pemeriksaan dimulai',
@@ -566,7 +578,7 @@ class FCMService
         };
 
         return $this->sendToUser($userId, $title, $body, [
-            'type' => 'queue_' . $event,
+            'type' => 'queue_'.$event,
             'category' => 'queue',
             'title' => $title,
             'body' => $body,
@@ -668,7 +680,7 @@ class FCMService
     public function sendPetShopOrderUpdate(ProductOrder $order): bool
     {
         $status = (string) $order->status;
-        $code = $order->code ?: ('#' . $order->id);
+        $code = $order->code ?: ('#'.$order->id);
 
         [$title, $body] = match ($status) {
             ProductOrder::STATUS_ACCEPTED => [
@@ -854,11 +866,11 @@ class FCMService
             default => 'Status pengasuh diperbarui',
         };
         $body = match ($event) {
-            'accepted' => ($link->user?->name ?? 'Pengasuh') . " sekarang dapat membantu {$petName}.",
-            'declined' => ($link->user?->name ?? 'Pengasuh') . " belum bisa membantu {$petName}.",
+            'accepted' => ($link->user?->name ?? 'Pengasuh')." sekarang dapat membantu {$petName}.",
+            'declined' => ($link->user?->name ?? 'Pengasuh')." belum bisa membantu {$petName}.",
             'revoked' => "Akses Anda untuk {$petName} sudah dihentikan.",
             'permission_updated' => "Izin Anda untuk {$petName} sudah diperbarui.",
-            'left' => ($link->user?->name ?? 'Pengasuh') . " berhenti membantu {$petName}.",
+            'left' => ($link->user?->name ?? 'Pengasuh')." berhenti membantu {$petName}.",
             default => "Status akses untuk {$petName} sudah diperbarui.",
         };
 

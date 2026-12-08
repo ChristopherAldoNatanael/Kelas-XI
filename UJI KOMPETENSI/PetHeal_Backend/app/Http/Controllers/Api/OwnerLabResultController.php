@@ -45,7 +45,7 @@ class OwnerLabResultController extends Controller
             ->get();
 
         $orders = $results
-            ->groupBy(fn (LabResult $result) => $result->lab_order_id ?: 'record-' . $result->medical_record_id)
+            ->groupBy(fn (LabResult $result) => $result->lab_order_id ?: 'record-'.$result->medical_record_id)
             ->map(function ($items) {
                 /** @var LabResult $first */
                 $first = $items->first();

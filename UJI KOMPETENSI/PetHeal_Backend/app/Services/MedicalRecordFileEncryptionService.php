@@ -20,8 +20,11 @@ use RuntimeException;
 class MedicalRecordFileEncryptionService
 {
     public const VERSION = 1;
+
     public const MAGIC = "PHRM1\0";
+
     private const IV_LENGTH = 12;
+
     private const TAG_LENGTH = 16;
 
     private ?string $cachedKey = null;
@@ -60,7 +63,7 @@ class MedicalRecordFileEncryptionService
             throw new RuntimeException('Gagal mengenkripsi lampiran rekam medis.');
         }
 
-        return self::MAGIC . $iv . $tag . $ciphertext;
+        return self::MAGIC.$iv.$tag.$ciphertext;
     }
 
     public function decrypt(string $contents): string
@@ -128,7 +131,7 @@ class MedicalRecordFileEncryptionService
         $configured = (string) config('medical_records.attachment_encryption_key', '');
 
         if ($configured !== '') {
-            return $this->cachedKey = hash('sha256', $configured . '|petheal-medical-records', true);
+            return $this->cachedKey = hash('sha256', $configured.'|petheal-medical-records', true);
         }
 
         $appKey = (string) config('app.key', '');
@@ -147,6 +150,6 @@ class MedicalRecordFileEncryptionService
             throw new RuntimeException('APP_KEY kosong; enkripsi lampiran tidak dapat dijalankan.');
         }
 
-        return $this->cachedKey = hash('sha256', $appKey . '|petheal-medical-records-attachments-v1', true);
+        return $this->cachedKey = hash('sha256', $appKey.'|petheal-medical-records-attachments-v1', true);
     }
 }

@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Exceptions\MedicalRecordLifecycleException;
 use App\Models\ClinicalEncounter;
 use App\Models\MedicalRecord;
-use App\Models\Pet;
 use App\Models\User;
 use App\Models\VitalMeasurement;
 use Illuminate\Support\Carbon;

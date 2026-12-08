@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Admin\PaymentController;
 use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\BookingRefund;
@@ -12,6 +13,7 @@ use App\Models\Service;
 use App\Models\User;
 use App\Services\PaymentStatusService;
 use App\Services\RefundService;
+use App\Support\AdminStatus;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -39,12 +41,19 @@ class BookingRefundLifecycleTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $admin;
+
     private User $patient;
+
     private User $doctorUser;
+
     private Doctor $doctor;
+
     private Service $service;
+
     private Pet $pet;
+
     private Booking $booking;
 
     protected function setUp(): void
@@ -55,39 +64,39 @@ class BookingRefundLifecycleTest extends TestCase
         $suffix = Str::lower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'Refund Lifecycle ' . $suffix,
-            'slug' => 'refund-life-' . $suffix,
+            'name' => 'Refund Lifecycle '.$suffix,
+            'slug' => 'refund-life-'.$suffix,
             'address' => 'Jl. Refund No. 1',
             'is_active' => true,
         ]);
 
         $this->admin = User::create([
-            'name' => 'refundadmin' . $suffix,
-            'email' => 'refundadmin' . $suffix . '@refundlife.test',
-            'password' => Hash::make('password123'),
+            'name' => 'refundadmin'.$suffix,
+            'email' => 'refundadmin'.$suffix.'@refundlife.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->patient = User::create([
-            'name' => 'refundpatient' . $suffix,
-            'email' => 'refundpatient' . $suffix . '@refundlife.test',
-            'password' => Hash::make('password123'),
+            'name' => 'refundpatient'.$suffix,
+            'email' => 'refundpatient'.$suffix.'@refundlife.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => null,
         ]);
 
         $this->doctorUser = User::create([
-            'name' => 'refunddoctor' . $suffix,
-            'email' => 'refunddoctor' . $suffix . '@refundlife.test',
-            'password' => Hash::make('password123'),
+            'name' => 'refunddoctor'.$suffix,
+            'email' => 'refunddoctor'.$suffix.'@refundlife.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->doctor = Doctor::create([
             'user_id' => $this->doctorUser->id,
-            'name' => 'Dr Refund ' . $suffix,
+            'name' => 'Dr Refund '.$suffix,
             'email' => $this->doctorUser->email,
             'specialization' => 'Umum',
             'is_active' => true,
@@ -98,7 +107,7 @@ class BookingRefundLifecycleTest extends TestCase
         ]);
 
         $this->service = Service::create([
-            'name' => 'Konsultasi Refund ' . $suffix,
+            'name' => 'Konsultasi Refund '.$suffix,
             'price' => 100000,
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -144,7 +153,7 @@ class BookingRefundLifecycleTest extends TestCase
         auth()->forgetGuards();
 
         return $this->withHeaders([
-            'Authorization' => 'Bearer ' . $user->createToken('refund-lifecycle')->plainTextToken,
+            'Authorization' => 'Bearer '.$user->createToken('refund-lifecycle')->plainTextToken,
             'Accept' => 'application/json',
         ]);
     }
@@ -154,7 +163,7 @@ class BookingRefundLifecycleTest extends TestCase
     public function test_admin_cancellation_marks_paid_booking_as_refund_pending(): void
     {
         $this->actingAs($this->admin)
-            ->post('/admin/bookings/' . $this->booking->id . '/cancel', ['reason' => 'Dokter sakit'])
+            ->post('/admin/bookings/'.$this->booking->id.'/cancel', ['reason' => 'Dokter sakit'])
             ->assertRedirect();
 
         $this->assertSame('cancelled', $this->booking->fresh()->status);
@@ -173,7 +182,7 @@ class BookingRefundLifecycleTest extends TestCase
     public function test_patient_cancellation_returns_refund_due_and_marks_refund_pending(): void
     {
         $response = $this->apiAs($this->patient)
-            ->postJson('/api/bookings/' . $this->booking->id . '/cancel', ['reason' => 'Berubah rencana'])
+            ->postJson('/api/bookings/'.$this->booking->id.'/cancel', ['reason' => 'Berubah rencana'])
             ->assertOk()
             ->assertJsonPath('refund_due', 100000);
 
@@ -189,7 +198,7 @@ class BookingRefundLifecycleTest extends TestCase
         // Jalur pembatalan ketiga (portal dokter) harus berakhir pada status yang
         // sama dengan admin & pasien. Dulu jalur ini hanya menulis `status`.
         $this->actingAs($this->doctorUser)
-            ->post('/doctor/bookings/' . $this->booking->id . '/cancel', ['reason' => 'Emergency'])
+            ->post('/doctor/bookings/'.$this->booking->id.'/cancel', ['reason' => 'Emergency'])
             ->assertRedirect();
 
         $this->assertSame('cancelled', $this->booking->fresh()->status);
@@ -212,7 +221,7 @@ class BookingRefundLifecycleTest extends TestCase
         ]);
 
         $this->actingAs($this->admin)
-            ->post('/admin/bookings/' . $unpaid->id . '/cancel', ['reason' => 'Tidak jadi'])
+            ->post('/admin/bookings/'.$unpaid->id.'/cancel', ['reason' => 'Tidak jadi'])
             ->assertRedirect();
 
         // Tidak ada uang masuk -> tidak ada kewajiban refund, status bayar tidak
@@ -268,7 +277,7 @@ class BookingRefundLifecycleTest extends TestCase
         ]);
 
         $this->actingAs($this->admin)
-            ->post('/admin/payments/' . $this->booking->id . '/confirm', ['amount' => 50000])
+            ->post('/admin/payments/'.$this->booking->id.'/confirm', ['amount' => 50000])
             ->assertSessionHasErrors('amount');
 
         $fresh = $this->booking->fresh();
@@ -289,7 +298,7 @@ class BookingRefundLifecycleTest extends TestCase
 
         $result = app(PaymentStatusService::class)->applyTransactionStatus(
             $this->booking->fresh(),
-            'BOOKING-' . $this->booking->id . '-1',
+            'BOOKING-'.$this->booking->id.'-1',
             'settlement',
             'qris',
             100000,
@@ -314,7 +323,7 @@ class BookingRefundLifecycleTest extends TestCase
 
         $result = app(PaymentStatusService::class)->applyTransactionStatus(
             $this->booking->fresh(),
-            'BOOKING-' . $this->booking->id . '-2',
+            'BOOKING-'.$this->booking->id.'-2',
             'pending',
             'qris',
             50000,
@@ -356,10 +365,10 @@ class BookingRefundLifecycleTest extends TestCase
         $this->actingAs($this->admin)
             ->get('/admin/payments?status=refund_pending')
             ->assertOk()
-            ->assertSee('INV-' . $this->booking->id, false);
+            ->assertSee('INV-'.$this->booking->id, false);
 
-        $this->assertSame(__('common.refund_pending'), \App\Support\AdminStatus::paymentLabel('refund_pending'));
-        $this->assertSame(__('common.refunded'), \App\Support\AdminStatus::paymentLabel('refunded'));
+        $this->assertSame(__('common.refund_pending'), AdminStatus::paymentLabel('refund_pending'));
+        $this->assertSame(__('common.refunded'), AdminStatus::paymentLabel('refunded'));
     }
 
     /**
@@ -368,7 +377,7 @@ class BookingRefundLifecycleTest extends TestCase
      */
     private function paymentStats($query): array
     {
-        $controller = app(\App\Http\Controllers\Admin\PaymentController::class);
+        $controller = app(PaymentController::class);
         $method = new \ReflectionMethod($controller, 'paymentStats');
         $method->setAccessible(true);
 

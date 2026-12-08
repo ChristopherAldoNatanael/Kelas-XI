@@ -6,6 +6,7 @@ use App\Exceptions\MedicalRecordLifecycleException;
 use App\Models\MedicalRecord;
 use App\Models\Referral;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -37,7 +38,7 @@ class ReferralService
             );
         }
 
-        return DB::transaction(function () use ($record, $data, $actor, $direction, $to, $summary) {
+        return DB::transaction(function () use ($record, $data, $direction, $to, $summary) {
             $number = $direction === Referral::DIRECTION_OUTGOING
                 ? $this->number($record->clinic_id)
                 : null;
@@ -54,7 +55,7 @@ class ReferralService
                 'summary' => $summary === '' ? null : $summary,
                 'status' => Referral::STATUS_SENT,
                 'referred_at' => ! empty($data['referred_at'])
-                    ? \Illuminate\Support\Carbon::parse($data['referred_at'])
+                    ? Carbon::parse($data['referred_at'])
                     : now(),
             ];
 
@@ -145,7 +146,7 @@ class ReferralService
     private function number(int $clinicId): string
     {
         do {
-            $candidate = 'RJ-' . $clinicId . '-' . now()->format('Ymd') . '-' . strtoupper(Str::random(6));
+            $candidate = 'RJ-'.$clinicId.'-'.now()->format('Ymd').'-'.strtoupper(Str::random(6));
         } while (Referral::where('clinic_id', $clinicId)->where('referral_number', $candidate)->exists());
 
         return $candidate;

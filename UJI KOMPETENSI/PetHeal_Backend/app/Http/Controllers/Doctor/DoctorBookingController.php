@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Doctor;
 
 use App\Models\AuditLog;
 use App\Models\Booking;
+use App\Services\ChatService;
 use App\Services\FCMService;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -18,9 +18,7 @@ use Illuminate\Support\Facades\DB;
  */
 class DoctorBookingController extends DoctorPortalController
 {
-    public function __construct(private readonly FCMService $fcmService)
-    {
-    }
+    public function __construct(private readonly FCMService $fcmService) {}
 
     public function index(Request $request)
     {
@@ -47,8 +45,8 @@ class DoctorBookingController extends DoctorPortalController
             ->when($status, fn ($q) => $q->where('status', $status))
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($inner) use ($search) {
-                    $inner->whereHas('pet', fn ($pet) => $pet->where('name', 'like', '%' . $search . '%'))
-                        ->orWhereHas('user', fn ($owner) => $owner->where('name', 'like', '%' . $search . '%'));
+                    $inner->whereHas('pet', fn ($pet) => $pet->where('name', 'like', '%'.$search.'%'))
+                        ->orWhereHas('user', fn ($owner) => $owner->where('name', 'like', '%'.$search.'%'));
                 });
             });
 
@@ -97,7 +95,7 @@ class DoctorBookingController extends DoctorPortalController
      * sehingga tindak lanjut proaktif (mis. hasil lab sudah keluar) tidak
      * punya pintu masuk dari halaman booking.
      */
-    public function chat($id, \App\Services\ChatService $chat)
+    public function chat($id, ChatService $chat)
     {
         $doctor = $this->doctor();
 
@@ -178,8 +176,8 @@ class DoctorBookingController extends DoctorPortalController
         AuditLog::log(
             'doctor.booking.complete',
             "Dokter menyelesaikan booking #{$booking->id} untuk {$booking->pet->name}"
-                . ($booking->medicalRecord()->exists() ? '' : ' (tanpa rekam medis, disetujui dokter)')
-                . ($settled ? '' : ' (belum lunas, disetujui dokter)') . '.',
+                .($booking->medicalRecord()->exists() ? '' : ' (tanpa rekam medis, disetujui dokter)')
+                .($settled ? '' : ' (belum lunas, disetujui dokter)').'.',
             $booking
         );
 
@@ -230,8 +228,8 @@ class DoctorBookingController extends DoctorPortalController
             : 'Booking dibatalkan, tetapi notifikasi push gagal dikirim.';
 
         if ($refundDue > 0) {
-            $message .= ' Dana masuk Rp' . number_format($refundDue, 0, ',', '.')
-                . ' masih perlu direfund melalui halaman pembayaran.';
+            $message .= ' Dana masuk Rp'.number_format($refundDue, 0, ',', '.')
+                .' masih perlu direfund melalui halaman pembayaran.';
         }
 
         return redirect()->back()->with(

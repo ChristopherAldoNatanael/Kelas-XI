@@ -46,7 +46,7 @@ class MedicalRecordPolicy
     {
         $petId = $record->pet_id;
 
-        if (!$petId) {
+        if (! $petId) {
             return false;
         }
 

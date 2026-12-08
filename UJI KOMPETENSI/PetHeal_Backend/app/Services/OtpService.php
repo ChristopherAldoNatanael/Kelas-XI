@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Mail\OtpMail;
 use App\Support\VerificationMailer;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\Hash;
 class OtpService
 {
     public const PURPOSE_REGISTER = 'register';
+
     public const PURPOSE_RESET = 'reset';
 
     /**
@@ -26,6 +28,7 @@ class OtpService
      * `register`/`reset` supaya kode tidak bisa dipakai silang alur.
      */
     public const PURPOSE_DELETE_ACCOUNT = 'delete_account';
+
     public const PURPOSE_EMAIL_CHANGE = 'email_change';
 
     /**
@@ -34,6 +37,7 @@ class OtpService
      * dan teks sendiri, serta tidak bisa dipakai di alur aplikasi (dan sebaliknya).
      */
     public const PURPOSE_ADMIN_REGISTER = 'admin_register';
+
     public const PURPOSE_ADMIN_PASSWORD = 'admin_password';
 
     /**
@@ -184,7 +188,7 @@ class OtpService
             ->where('purpose', $purpose)
             ->first();
 
-        if (!$record) {
+        if (! $record) {
             return $this->fail("{$label} tidak ditemukan. Silakan minta kode baru.");
         }
 
@@ -192,7 +196,7 @@ class OtpService
             return $this->fail("{$label} sudah dipakai. Silakan minta kode baru.");
         }
 
-        if (now()->greaterThan(\Carbon\Carbon::parse($record->expires_at))) {
+        if (now()->greaterThan(Carbon::parse($record->expires_at))) {
             return $this->fail("{$label} sudah kedaluwarsa. Silakan minta kode baru.");
         }
 
@@ -200,7 +204,7 @@ class OtpService
             return $this->fail('Terlalu banyak percobaan salah. Silakan minta kode baru.', 429);
         }
 
-        if (!Hash::check($code, $record->code_hash)) {
+        if (! Hash::check($code, $record->code_hash)) {
             DB::table('otp_codes')->where('id', $record->id)->increment('attempts');
             $remaining = self::MAX_ATTEMPTS - ((int) $record->attempts + 1);
 
@@ -224,7 +228,7 @@ class OtpService
      * kedaluwarsa). Dipakai halaman admin untuk memutuskan menampilkan form
      * kode atau tombol "kirim kode" tanpa membocorkan isi kode.
      */
-    public function activeUntil(string $email, string $purpose): ?\Carbon\Carbon
+    public function activeUntil(string $email, string $purpose): ?Carbon
     {
         $record = DB::table('otp_codes')
             ->where('email', $this->normalize($email))
@@ -232,11 +236,11 @@ class OtpService
             ->whereNull('consumed_at')
             ->first();
 
-        if (!$record) {
+        if (! $record) {
             return null;
         }
 
-        $expiresAt = \Carbon\Carbon::parse($record->expires_at);
+        $expiresAt = Carbon::parse($record->expires_at);
 
         return $expiresAt->isFuture() ? $expiresAt : null;
     }
@@ -262,7 +266,7 @@ class OtpService
 
     private function decodePayload($raw): array
     {
-        if (!$raw) {
+        if (! $raw) {
             return [];
         }
 

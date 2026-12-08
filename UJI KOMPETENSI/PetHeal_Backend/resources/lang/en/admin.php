@@ -670,9 +670,9 @@ return [
     'medicine_quantity_min' => 'Quantity must be at least 0.01.',
     'medicine_reason' => 'Note',
     'medicine_reason_placeholder_in' => 'Purchase from supplier',
-    'medicine_stock_actions_title' => "Record a stock movement",
-    'medicine_stock_actions_hint' => "Pick the step that matches what happened: goods arrived, physical count, or disposal.",
-    'medicine_mutations_link_hint' => "Need several medicines at once?",
+    'medicine_stock_actions_title' => 'Record a stock movement',
+    'medicine_stock_actions_hint' => 'Pick the step that matches what happened: goods arrived, physical count, or disposal.',
+    'medicine_mutations_link_hint' => 'Need several medicines at once?',
     'medicine_adjust' => 'Adjust stock (stock take)',
     'medicine_adjust_hint' => 'Enter the physically counted quantity. The difference is recorded as an adjustment with a mandatory reason.',
     'medicine_stock_target' => 'Counted stock',
@@ -920,8 +920,8 @@ return [
     'choose_clinic' => 'Choose clinic',
     'validation_failed' => 'Please check the following:',
     'saved_by' => 'Last updated',
-    'search_booking_placeholder' => "Search owner, pet, or booking number",
-    'search_doctor_placeholder' => "Search doctor name, specialisation, or email",
+    'search_booking_placeholder' => 'Search owner, pet, or booking number',
+    'search_doctor_placeholder' => 'Search doctor name, specialisation, or email',
     'search_placeholder' => 'Search…',
     'confirm_type_to_continue' => 'Type :word to continue',
     'confirm_title' => 'Confirm action',
@@ -1051,7 +1051,6 @@ return [
     'email_change_pending' => 'Waiting to verify :email. The code is valid for :minutes minutes.',
     'email_change_cancel' => 'Cancel the change',
     'email_change_cancelled' => 'The email change was cancelled.',
-
 
     'email_verified_badge' => 'Verified',
 

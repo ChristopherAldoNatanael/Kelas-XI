@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Models\VitalMeasurement;
 use App\Services\ClinicalNoteService;
 use App\Services\VitalMeasurementService;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -27,11 +28,17 @@ class P13VitalsAndClinicalNotesTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $doctorUser;
+
     private User $adminUser;
+
     private Doctor $doctor;
+
     private Pet $pet;
+
     private ClinicalEncounter $encounter;
+
     private MedicalRecord $record;
 
     protected function setUp(): void
@@ -41,31 +48,31 @@ class P13VitalsAndClinicalNotesTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'P13 ' . $suffix,
-            'slug' => 'p13-' . $suffix,
+            'name' => 'P13 '.$suffix,
+            'slug' => 'p13-'.$suffix,
             'address' => 'Jl. P13',
             'is_active' => true,
         ]);
 
         $this->doctorUser = User::create([
             'name' => 'Dokter P13',
-            'email' => 'doctor' . $suffix . '@p13.test',
-            'password' => Hash::make('password123'),
+            'email' => 'doctor'.$suffix.'@p13.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->adminUser = User::create([
             'name' => 'Admin P13',
-            'email' => 'admin' . $suffix . '@p13.test',
-            'password' => Hash::make('password123'),
+            'email' => 'admin'.$suffix.'@p13.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->doctor = Doctor::create([
             'user_id' => $this->doctorUser->id,
-            'name' => 'Dr P13 ' . $suffix,
+            'name' => 'Dr P13 '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -76,8 +83,8 @@ class P13VitalsAndClinicalNotesTest extends TestCase
 
         $owner = User::create([
             'name' => 'Owner P13',
-            'email' => 'owner' . $suffix . '@p13.test',
-            'password' => Hash::make('password123'),
+            'email' => 'owner'.$suffix.'@p13.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
 
@@ -274,7 +281,7 @@ class P13VitalsAndClinicalNotesTest extends TestCase
             'assessment' => 'Tidak boleh berubah.',
         ], $this->doctorUser), $this->doctorUser);
 
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
 
         DB::table('clinical_notes')->where('id', $signed->id)->update([
             'assessment' => 'Diubah lewat SQL.',
@@ -291,9 +298,9 @@ class P13VitalsAndClinicalNotesTest extends TestCase
         $token = $owner->createToken('p13')->plainTextToken;
 
         $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
-        ])->getJson('/api/medical-records/' . $this->record->id);
+        ])->getJson('/api/medical-records/'.$this->record->id);
 
         $response->assertOk();
 

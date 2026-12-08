@@ -11,7 +11,9 @@ namespace App\Services;
 final class ResolvedPaymentAccount
 {
     public const SOURCE_CLINIC = 'clinic_account';
+
     public const SOURCE_CENTRAL_FALLBACK = 'central_fallback';
+
     public const SOURCE_LEGACY_CENTRAL = 'legacy_central';
 
     public function __construct(

@@ -10,19 +10,19 @@ return new class extends Migration
         // 1. Insert default clinic if not exists
         $defaultClinicId = DB::table('clinics')->where('slug', 'petheal-pusat')->value('id');
 
-        if (!$defaultClinicId) {
+        if (! $defaultClinicId) {
             $defaultClinicId = DB::table('clinics')->insertGetId([
-                'name'         => 'Klinik PetHeal Pusat',
-                'slug'         => 'petheal-pusat',
-                'address'      => 'Jl. Sudirman No. 123, Jakarta Pusat, DKI Jakarta 10220',
-                'phone'        => '021-5551234',
-                'email'        => 'pusat@petheal.com',
-                'logo_path'    => null,
+                'name' => 'Klinik PetHeal Pusat',
+                'slug' => 'petheal-pusat',
+                'address' => 'Jl. Sudirman No. 123, Jakarta Pusat, DKI Jakarta 10220',
+                'phone' => '021-5551234',
+                'email' => 'pusat@petheal.com',
+                'logo_path' => null,
                 'primary_color' => '#18C964',
-                'description'  => 'Klinik hewan pusat PetHeal — melayani konsultasi, vaksinasi, grooming, dan operasi.',
-                'is_active'    => true,
-                'created_at'   => now(),
-                'updated_at'   => now(),
+                'description' => 'Klinik hewan pusat PetHeal — melayani konsultasi, vaksinasi, grooming, dan operasi.',
+                'is_active' => true,
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
         }
 

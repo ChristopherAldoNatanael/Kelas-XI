@@ -6,6 +6,7 @@ use App\Models\Clinic;
 use App\Models\Medicine;
 use App\Models\MedicineStockMovement;
 use App\Models\User;
+use App\Services\MedicineStockService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
@@ -31,7 +32,9 @@ class MedicineImportTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $adminA;
 
     protected function setUp(): void
@@ -41,22 +44,22 @@ class MedicineImportTest extends TestCase
         $suffix = Str::lower(Str::random(6));
 
         $this->clinicA = Clinic::create([
-            'name' => 'Import A ' . $suffix,
-            'slug' => 'import-a-' . $suffix,
+            'name' => 'Import A '.$suffix,
+            'slug' => 'import-a-'.$suffix,
             'address' => 'Jl. A',
             'is_active' => true,
         ]);
         $this->clinicB = Clinic::create([
-            'name' => 'Import B ' . $suffix,
-            'slug' => 'import-b-' . $suffix,
+            'name' => 'Import B '.$suffix,
+            'slug' => 'import-b-'.$suffix,
             'address' => 'Jl. B',
             'is_active' => true,
         ]);
 
         $this->adminA = User::create([
             'name' => 'Admin Import A',
-            'email' => 'admin-import-' . $suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'admin-import-'.$suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinicA->id,
         ]);
@@ -64,7 +67,7 @@ class MedicineImportTest extends TestCase
 
     private function csv(string $content): UploadedFile
     {
-        $path = tempnam(sys_get_temp_dir(), 'obat') . '.csv';
+        $path = tempnam(sys_get_temp_dir(), 'obat').'.csv';
         file_put_contents($path, $content);
 
         return new UploadedFile($path, 'obat.csv', 'text/csv', null, true);
@@ -72,11 +75,11 @@ class MedicineImportTest extends TestCase
 
     private function xlsx(array $rows): UploadedFile
     {
-        $spreadsheet = new Spreadsheet();
+        $spreadsheet = new Spreadsheet;
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->fromArray($rows, null, 'A1');
 
-        $path = tempnam(sys_get_temp_dir(), 'obat') . '.xlsx';
+        $path = tempnam(sys_get_temp_dir(), 'obat').'.xlsx';
         (new Xlsx($spreadsheet))->save($path);
         $spreadsheet->disconnectWorksheets();
 
@@ -193,7 +196,7 @@ class MedicineImportTest extends TestCase
             'min_stock' => 20,
             'is_active' => true,
         ]);
-        app(\App\Services\MedicineStockService::class)->setOpeningStock($medicine, 50);
+        app(MedicineStockService::class)->setOpeningStock($medicine, 50);
 
         // Hanya harga & nama yang diisi; stock sengaja 999 untuk membuktikan
         // kolom stok diabaikan untuk obat yang sudah ada.
@@ -264,8 +267,8 @@ class MedicineImportTest extends TestCase
     {
         $superAdmin = User::create([
             'name' => 'Super',
-            'email' => 'super-import-' . Str::lower(Str::random(6)) . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'super-import-'.Str::lower(Str::random(6)).'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'super_admin',
             'clinic_id' => null,
         ]);
@@ -477,7 +480,7 @@ class MedicineImportTest extends TestCase
     public function test_tab_separated_txt_file_is_imported(): void
     {
         // Hasil copy-paste dari Excel ke Notepad memakai tab.
-        $path = tempnam(sys_get_temp_dir(), 'obat') . '.txt';
+        $path = tempnam(sys_get_temp_dir(), 'obat').'.txt';
         file_put_contents($path, "name\tunit\tprice\tstock\nParacetamol\ttablet\t1500\t20\n");
 
         $file = new UploadedFile($path, 'obat.txt', 'text/plain', null, true);

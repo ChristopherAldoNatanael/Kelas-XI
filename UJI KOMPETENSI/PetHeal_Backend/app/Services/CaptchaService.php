@@ -45,7 +45,7 @@ class CaptchaService
 
         $id = Str::random(48);
 
-        Cache::put(self::PREFIX . $id, [
+        Cache::put(self::PREFIX.$id, [
             'answer' => $answer,
             'attempts' => 0,
             'purpose' => $purpose,
@@ -63,19 +63,20 @@ class CaptchaService
      */
     public function verify(?string $id, mixed $answer, string $purpose = 'generic'): array
     {
-        if (!is_string($id) || $id === '' || !is_numeric($answer)) {
+        if (! is_string($id) || $id === '' || ! is_numeric($answer)) {
             return ['ok' => false, 'reason' => 'expired'];
         }
 
-        $key = self::PREFIX . $id;
+        $key = self::PREFIX.$id;
         $record = Cache::get($key);
 
-        if (!is_array($record) || ($record['purpose'] ?? null) !== $purpose) {
+        if (! is_array($record) || ($record['purpose'] ?? null) !== $purpose) {
             return ['ok' => false, 'reason' => 'expired'];
         }
 
         if ((int) $record['answer'] === (int) $answer) {
             Cache::forget($key);
+
             return ['ok' => true, 'reason' => null];
         }
 

@@ -19,7 +19,7 @@ class DoctorAuth
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             return redirect()->route('doctor.login');
         }
 
@@ -48,11 +48,11 @@ class DoctorAuth
                 ->withErrors(['email' => 'Akun ini dinonaktifkan oleh admin klinik.']);
         }
 
-        if (!$user->clinic_id || !$clinic || !$clinic->is_active || !$doctor) {
+        if (! $user->clinic_id || ! $clinic || ! $clinic->is_active || ! $doctor) {
             Auth::logout();
 
             return redirect()->route('doctor.login')
-                ->withErrors(['email' => !$doctor
+                ->withErrors(['email' => ! $doctor
                     ? 'Akun dokter belum terhubung ke profil praktik. Hubungi admin klinik Anda.'
                     : __('auth.inactive_clinic')]);
         }

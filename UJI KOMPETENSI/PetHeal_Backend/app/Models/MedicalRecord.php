@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Exceptions\MedicalRecordLifecycleException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Log;
 
@@ -95,20 +96,20 @@ class MedicalRecord extends Model
     protected $casts = [
         'next_visit_date' => 'date:Y-m-d',
         'next_visit_time' => 'string',
-        'reminder_sent'   => 'boolean',
-        'finalized_at'    => 'datetime',
-        'voided_at'       => 'datetime',
+        'reminder_sent' => 'boolean',
+        'finalized_at' => 'datetime',
+        'voided_at' => 'datetime',
         'void_requested_at' => 'datetime',
-        'archived_at'     => 'datetime',
-        'in_review_at'    => 'datetime',
+        'archived_at' => 'datetime',
+        'in_review_at' => 'datetime',
         'last_amended_at' => 'datetime',
         'retention_until' => 'date',
-        'legal_hold'      => 'boolean',
+        'legal_hold' => 'boolean',
         'legal_hold_set_at' => 'datetime',
         'legal_hold_release_requested_at' => 'datetime',
         'legal_hold_release_approved_at' => 'datetime',
-        'version'         => 'integer',
-        'template_version'=> 'integer',
+        'version' => 'integer',
+        'template_version' => 'integer',
         'cost' => 'decimal:2',
         'treatment_cost' => 'decimal:2',
         'medicine_cost' => 'decimal:2',
@@ -192,7 +193,7 @@ class MedicalRecord extends Model
      */
     public function getCanViewFullRecordAttribute(): bool
     {
-        if (!config('medical_records.gate_clinical_content', false)) {
+        if (! config('medical_records.gate_clinical_content', false)) {
             return true;
         }
 
@@ -390,7 +391,7 @@ class MedicalRecord extends Model
         if (config('medical_records.lifecycle_enforcement_enabled', false)
             && auth()->check()
             && auth()->user()->role !== 'doctor') {
-            throw new \App\Exceptions\MedicalRecordLifecycleException(
+            throw new MedicalRecordLifecycleException(
                 'ADMIN_CANNOT_FINALIZE',
                 'Hanya dokter hewan berwenang yang dapat memfinalkan rekam medis.',
                 403

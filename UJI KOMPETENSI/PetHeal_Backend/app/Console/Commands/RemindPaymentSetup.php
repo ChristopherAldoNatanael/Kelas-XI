@@ -8,6 +8,7 @@ use App\Models\Booking;
 use App\Models\Clinic;
 use App\Models\ClinicPaymentAccount;
 use App\Models\User;
+use App\Services\PaymentAccountResolver;
 use App\Support\VerificationMailer;
 use Illuminate\Console\Command;
 
@@ -55,8 +56,9 @@ class RemindPaymentSetup extends Command
             // dikejar untuk setup. Pengingat hanya untuk klinik yang benar-benar
             // tidak punya jalur pembayaran online.
             if ($status !== ClinicPaymentAccount::STATUS_PENDING_VERIFICATION
-                && app(\App\Services\PaymentAccountResolver::class)->centralFallbackUsable()) {
+                && app(PaymentAccountResolver::class)->centralFallbackUsable()) {
                 $skipped++;
+
                 continue;
             }
 
@@ -68,11 +70,13 @@ class RemindPaymentSetup extends Command
 
             if ($history->count() >= self::MAX_REMINDERS) {
                 $skipped++;
+
                 continue;
             }
 
             if ($history->isNotEmpty() && $history->first()->created_at->gt(now()->subDays(self::MIN_DAYS_BETWEEN))) {
                 $skipped++;
+
                 continue;
             }
 
@@ -83,6 +87,7 @@ class RemindPaymentSetup extends Command
 
             if ($recentBookings === 0) {
                 $skipped++;
+
                 continue;
             }
 
@@ -94,11 +99,13 @@ class RemindPaymentSetup extends Command
 
             if ($recipients->isEmpty()) {
                 $skipped++;
+
                 continue;
             }
 
             if ($this->option('dry-run')) {
                 $this->line("[dry-run] {$clinic->name} → {$recipients->count()} admin, {$clinic->bookings_count} booking.");
+
                 continue;
             }
 

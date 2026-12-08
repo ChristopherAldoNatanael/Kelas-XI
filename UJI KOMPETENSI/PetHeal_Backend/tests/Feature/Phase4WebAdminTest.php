@@ -9,11 +9,13 @@ use App\Models\MedicalRecord;
 use App\Models\Pet;
 use App\Models\Service;
 use App\Models\User;
+use App\Rules\StrongPassword;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Tests\Concerns\LogsInAsStaff;
 use Tests\TestCase;
 
 /**
@@ -24,17 +26,28 @@ use Tests\TestCase;
 class Phase4WebAdminTest extends TestCase
 {
     use DatabaseTransactions;
+    use LogsInAsStaff;
 
     private string $suffix;
+
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $adminA;
+
     private User $adminB;
+
     private User $superAdmin;
+
     private Doctor $doctorA;
+
     private Doctor $doctorB;
+
     private Service $serviceA;
+
     private Booking $bookingA;
+
     private Booking $bookingB;
 
     protected function setUp(): void
@@ -46,8 +59,8 @@ class Phase4WebAdminTest extends TestCase
 
         $mkClinic = function (string $tag) {
             return Clinic::create([
-                'name' => 'WA ' . $tag . ' ' . $this->suffix,
-                'slug' => 'wa-' . strtolower($tag) . '-' . $this->suffix,
+                'name' => 'WA '.$tag.' '.$this->suffix,
+                'slug' => 'wa-'.strtolower($tag).'-'.$this->suffix,
                 'address' => 'Jl. WA',
                 'is_active' => true,
             ]);
@@ -56,23 +69,25 @@ class Phase4WebAdminTest extends TestCase
         $this->clinicB = $mkClinic('B');
 
         $mkAdmin = function (string $tag, int $clinicId, string $role = 'clinic_admin') {
-            return User::create([
-                'name' => $tag, 'email' => $tag . $this->suffix . '@wa.test',
-                'password' => Hash::make('password123'),
+            return User::forceCreate([
+                'name' => $tag, 'email' => $tag.$this->suffix.'@wa.test',
+                'password' => Hash::make('UjiKuat2026'),
                 'role' => $role, 'clinic_id' => $clinicId,
+                'password_policy_version' => StrongPassword::POLICY_VERSION,
             ]);
         };
         $this->adminA = $mkAdmin('wadmina', $this->clinicA->id);
         $this->adminB = $mkAdmin('wadminb', $this->clinicB->id);
-        $this->superAdmin = User::create([
-            'name' => 'wsuper', 'email' => 'wsuper' . $this->suffix . '@wa.test',
-            'password' => Hash::make('password123'),
+        $this->superAdmin = User::forceCreate([
+            'name' => 'wsuper', 'email' => 'wsuper'.$this->suffix.'@wa.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'super_admin', 'clinic_id' => null,
+            'password_policy_version' => StrongPassword::POLICY_VERSION,
         ]);
 
         $mkDoctor = function (int $clinicId, string $tag) {
             return Doctor::create([
-                'name' => 'Dr WA ' . $tag, 'specialization' => 'Umum',
+                'name' => 'Dr WA '.$tag, 'specialization' => 'Umum',
                 'is_active' => true, 'clinic_id' => $clinicId,
                 'available_days' => ['monday'],
                 'start_time' => '08:00:00', 'end_time' => '17:00:00',
@@ -82,13 +97,13 @@ class Phase4WebAdminTest extends TestCase
         $this->doctorB = $mkDoctor($this->clinicB->id, 'B');
 
         $this->serviceA = Service::create([
-            'name' => 'Layanan WA ' . $this->suffix, 'price' => 50000,
+            'name' => 'Layanan WA '.$this->suffix, 'price' => 50000,
             'is_active' => true, 'clinic_id' => $this->clinicA->id,
         ]);
 
         $ownerA = User::create([
-            'name' => 'ownerA', 'email' => 'ownera' . $this->suffix . '@wa.test',
-            'password' => Hash::make('password123'),
+            'name' => 'ownerA', 'email' => 'ownera'.$this->suffix.'@wa.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user', 'clinic_id' => $this->clinicA->id,
         ]);
         $petA = Pet::create([
@@ -96,8 +111,8 @@ class Phase4WebAdminTest extends TestCase
             'species' => 'Cat', 'gender' => 'male',
         ]);
         $ownerB = User::create([
-            'name' => 'ownerB', 'email' => 'ownerb' . $this->suffix . '@wa.test',
-            'password' => Hash::make('password123'),
+            'name' => 'ownerB', 'email' => 'ownerb'.$this->suffix.'@wa.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user', 'clinic_id' => $this->clinicB->id,
         ]);
         $petB = Pet::create([
@@ -124,9 +139,8 @@ class Phase4WebAdminTest extends TestCase
 
     public function test_admin_login_logout_and_invalid(): void
     {
-        $this->post('/admin/login', [
-            'email' => $this->adminA->email, 'password' => 'password123',
-        ])->assertRedirect(route('admin.dashboard'));
+        $this->loginStaff($this->adminA->email)
+            ->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticatedAs($this->adminA);
 
         $this->actingAs($this->adminA)->post('/admin/logout')
@@ -140,15 +154,13 @@ class Phase4WebAdminTest extends TestCase
 
     public function test_remember_me_sets_cookie(): void
     {
-        $res = $this->post('/admin/login', [
-            'email' => $this->adminA->email, 'password' => 'password123',
-            'remember' => '1',
-        ])->assertRedirect(route('admin.dashboard'));
+        $res = $this->loginStaff($this->adminA->email, 'UjiKuat2026', true)
+            ->assertRedirect(route('admin.dashboard'));
 
         $names = collect($res->headers->getCookies())->map(fn ($c) => $c->getName())->all();
         $this->assertNotEmpty(
             array_filter($names, fn ($n) => str_starts_with($n, 'remember_')),
-            'remember-me cookie missing: ' . json_encode($names)
+            'remember-me cookie missing: '.json_encode($names)
         );
     }
 
@@ -157,7 +169,7 @@ class Phase4WebAdminTest extends TestCase
         $this->clinicA->update(['is_active' => false]);
 
         $this->post('/admin/login', [
-            'email' => $this->adminA->email, 'password' => 'password123',
+            'email' => $this->adminA->email, 'password' => 'UjiKuat2026',
         ])->assertSessionHasErrors('email');
         $this->assertGuest();
     }
@@ -170,23 +182,23 @@ class Phase4WebAdminTest extends TestCase
             return $this->actingAs($this->adminA);
         };
 
-        $asA()->get('/admin/doctors/' . $this->doctorA->id . '/edit')->assertOk();
-        $asA()->get('/admin/doctors/' . $this->doctorB->id . '/edit')->assertNotFound();
+        $asA()->get('/admin/doctors/'.$this->doctorA->id.'/edit')->assertOk();
+        $asA()->get('/admin/doctors/'.$this->doctorB->id.'/edit')->assertNotFound();
 
-        $asA()->get('/admin/bookings/' . $this->bookingA->id)->assertOk();
-        $asA()->get('/admin/bookings/' . $this->bookingB->id)->assertNotFound();
+        $asA()->get('/admin/bookings/'.$this->bookingA->id)->assertOk();
+        $asA()->get('/admin/bookings/'.$this->bookingB->id)->assertNotFound();
 
-        $asA()->get('/admin/services/' . $this->serviceA->id . '/edit')->assertOk();
+        $asA()->get('/admin/services/'.$this->serviceA->id.'/edit')->assertOk();
 
-        $asA()->post('/admin/bookings/' . $this->bookingB->id . '/confirm')->assertNotFound();
-        $asA()->post('/admin/payments/' . $this->bookingB->id . '/confirm', ['amount' => 1000])
+        $asA()->post('/admin/bookings/'.$this->bookingB->id.'/confirm')->assertNotFound();
+        $asA()->post('/admin/payments/'.$this->bookingB->id.'/confirm', ['amount' => 1000])
             ->assertNotFound();
     }
 
     public function test_admin_b_can_use_own_resources(): void
     {
-        $this->actingAs($this->adminB)->get('/admin/doctors/' . $this->doctorB->id . '/edit')->assertOk();
-        $this->actingAs($this->adminB)->get('/admin/bookings/' . $this->bookingB->id)->assertOk();
+        $this->actingAs($this->adminB)->get('/admin/doctors/'.$this->doctorB->id.'/edit')->assertOk();
+        $this->actingAs($this->adminB)->get('/admin/bookings/'.$this->bookingB->id)->assertOk();
     }
 
     // ---------- super_admin boundary ----------
@@ -218,12 +230,12 @@ class Phase4WebAdminTest extends TestCase
     public function test_role_and_clinic_cannot_be_smuggled(): void
     {
         $this->actingAs($this->adminA)->post('/admin/users', [
-            'name' => 'Sneaky', 'email' => 'sneaky' . $this->suffix . '@wa.test',
-            'password' => 'password123', 'role' => 'super_admin',
+            'name' => 'Sneaky', 'email' => 'sneaky'.$this->suffix.'@wa.test',
+            'password' => 'UjiKuat2026', 'role' => 'super_admin',
             'clinic_id' => $this->clinicB->id,
         ])->assertRedirect(route('admin.users.index'));
 
-        $created = User::where('email', 'sneaky' . $this->suffix . '@wa.test')->firstOrFail();
+        $created = User::where('email', 'sneaky'.$this->suffix.'@wa.test')->firstOrFail();
         $this->assertEquals('user', $created->role);
         $this->assertEquals($this->clinicA->id, $created->clinic_id);
     }
@@ -242,11 +254,11 @@ class Phase4WebAdminTest extends TestCase
         $doctor = Doctor::where('clinic_id', $this->clinicA->id)
             ->where('name', 'Dr WA New')->firstOrFail();
 
-        $this->actingAs($this->adminA)->put('/admin/doctors/' . $doctor->id, array_merge($payload, ['name' => 'Dr WA Renamed']))
+        $this->actingAs($this->adminA)->put('/admin/doctors/'.$doctor->id, array_merge($payload, ['name' => 'Dr WA Renamed']))
             ->assertRedirect(route('admin.doctors.index'));
         $this->assertEquals('Dr WA Renamed', $doctor->fresh()->name);
 
-        $this->actingAs($this->adminA)->delete('/admin/doctors/' . $doctor->id)
+        $this->actingAs($this->adminA)->delete('/admin/doctors/'.$doctor->id)
             ->assertRedirect(route('admin.doctors.index'));
         $this->assertNull(Doctor::find($doctor->id));
     }
@@ -259,7 +271,7 @@ class Phase4WebAdminTest extends TestCase
         $service = Service::where('clinic_id', $this->clinicA->id)
             ->where('name', 'Grooming WA')->firstOrFail();
 
-        $this->actingAs($this->adminA)->put('/admin/services/' . $service->id, [
+        $this->actingAs($this->adminA)->put('/admin/services/'.$service->id, [
             'name' => 'Grooming WA', 'price' => 90000, 'duration' => 60,
         ])->assertRedirect(route('admin.services.index'));
         $this->assertEquals(90000, (float) $service->fresh()->price);
@@ -273,20 +285,20 @@ class Phase4WebAdminTest extends TestCase
     public function test_booking_confirm_complete_flow(): void
     {
         $this->actingAs($this->adminA)
-            ->post('/admin/bookings/' . $this->bookingA->id . '/confirm')
+            ->post('/admin/bookings/'.$this->bookingA->id.'/confirm')
             ->assertRedirect();
         $this->assertEquals('confirmed', $this->bookingA->fresh()->status);
 
         // Double confirm rejected (no longer pending).
         $this->actingAs($this->adminA)
-            ->post('/admin/bookings/' . $this->bookingA->id . '/confirm')
+            ->post('/admin/bookings/'.$this->bookingA->id.'/confirm')
             ->assertNotFound();
 
         // Booking contoh belum lunas. Sejak aturan penyelesaian disamakan
         // dengan Pet Shop, "Selesaikan" tanpa pelunasan ditolak dengan pesan —
         // bukan diam-diam menutup tagihan.
         $this->actingAs($this->adminA)
-            ->post('/admin/bookings/' . $this->bookingA->id . '/complete')
+            ->post('/admin/bookings/'.$this->bookingA->id.'/complete')
             ->assertRedirect()
             ->assertSessionHas('error');
         $this->assertEquals('confirmed', $this->bookingA->fresh()->status);
@@ -294,7 +306,7 @@ class Phase4WebAdminTest extends TestCase
         // Klinik tetap boleh menyelesaikan tanpa pelunasan, tetapi harus
         // menyatakannya secara eksplisit.
         $this->actingAs($this->adminA)
-            ->post('/admin/bookings/' . $this->bookingA->id . '/complete', ['confirm_unpaid' => 1, 'confirm_no_record' => 1])
+            ->post('/admin/bookings/'.$this->bookingA->id.'/complete', ['confirm_unpaid' => 1, 'confirm_no_record' => 1])
             ->assertRedirect();
         $this->assertEquals('completed', $this->bookingA->fresh()->status);
     }
@@ -311,7 +323,7 @@ class Phase4WebAdminTest extends TestCase
         // Lunas: tidak perlu centang pelunasan. Tetap perlu konfirmasi bila
         // kunjungan belum punya rekam medis (audit P1-9).
         $this->actingAs($this->adminA)
-            ->post('/admin/bookings/' . $this->bookingA->id . '/complete', ['confirm_no_record' => 1])
+            ->post('/admin/bookings/'.$this->bookingA->id.'/complete', ['confirm_no_record' => 1])
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
@@ -321,11 +333,11 @@ class Phase4WebAdminTest extends TestCase
     public function test_booking_cancel_requires_reason(): void
     {
         $this->actingAs($this->adminA)
-            ->post('/admin/bookings/' . $this->bookingA->id . '/cancel', [])
+            ->post('/admin/bookings/'.$this->bookingA->id.'/cancel', [])
             ->assertSessionHasErrors('reason');
 
         $this->actingAs($this->adminA)
-            ->post('/admin/bookings/' . $this->bookingA->id . '/cancel', ['reason' => 'Pasien sakit'])
+            ->post('/admin/bookings/'.$this->bookingA->id.'/cancel', ['reason' => 'Pasien sakit'])
             ->assertRedirect();
         $this->assertEquals('cancelled', $this->bookingA->fresh()->status);
         $this->assertEquals('Pasien sakit', $this->bookingA->fresh()->cancellation_reason);
@@ -336,7 +348,7 @@ class Phase4WebAdminTest extends TestCase
     public function test_payment_confirm_updates_and_audits(): void
     {
         $this->actingAs($this->adminA)
-            ->post('/admin/payments/' . $this->bookingA->id . '/confirm', [
+            ->post('/admin/payments/'.$this->bookingA->id.'/confirm', [
                 'amount' => 20000, 'notes' => 'DP tunai',
             ])->assertRedirect();
 
@@ -353,9 +365,9 @@ class Phase4WebAdminTest extends TestCase
 
     public function test_medical_create_and_exports(): void
     {
-        $this->actingAs($this->adminA)->get('/admin/medical-records/create/' . $this->bookingA->id)->assertOk();
+        $this->actingAs($this->adminA)->get('/admin/medical-records/create/'.$this->bookingA->id)->assertOk();
         // Foreign booking id must not render the form.
-        $this->actingAs($this->adminA)->get('/admin/medical-records/create/' . $this->bookingB->id)->assertNotFound();
+        $this->actingAs($this->adminA)->get('/admin/medical-records/create/'.$this->bookingB->id)->assertNotFound();
 
         $this->actingAs($this->adminA)->post('/admin/medical-records', [
             'booking_id' => $this->bookingA->id,

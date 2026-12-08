@@ -18,13 +18,12 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
  * admin bisa mengunduh katalog, mengubah harga/stok minimum massal, lalu
  * mengunggahnya kembali tanpa mempelajari format baru.
  */
-class PetShopProductsTemplateExport implements FromCollection, WithHeadings, WithColumnWidths, ShouldAutoSize, WithStyles
+class PetShopProductsTemplateExport implements FromCollection, ShouldAutoSize, WithColumnWidths, WithHeadings, WithStyles
 {
     public function __construct(
         private readonly bool $withExisting = false,
         private readonly ?int $clinicId = null,
-    ) {
-    }
+    ) {}
 
     public function headings(): array
     {
@@ -45,7 +44,7 @@ class PetShopProductsTemplateExport implements FromCollection, WithHeadings, Wit
 
     public function collection()
     {
-        if (!$this->withExisting) {
+        if (! $this->withExisting) {
             // Contoh memakai nama kategori yang benar-benar ada supaya file
             // bisa langsung diuji. SKU sengaja berawalan CONTOH- agar tidak
             // bentrok dengan SKU nyata saat template diunggah percobaan.

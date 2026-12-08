@@ -8,11 +8,17 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ProductStockMovement extends Model
 {
     public const TYPE_PURCHASE = 'purchase';
+
     public const TYPE_ADJUSTMENT = 'adjustment';
+
     public const TYPE_RESERVATION = 'reservation';
+
     public const TYPE_RELEASE = 'release';
+
     public const TYPE_SALE = 'sale';
+
     public const TYPE_CANCELLATION = 'cancellation';
+
     public const TYPE_RETURN = 'return';
 
     protected $fillable = [

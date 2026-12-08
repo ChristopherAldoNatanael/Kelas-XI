@@ -6,7 +6,6 @@ use App\Models\LabReferenceRange;
 use App\Models\LabResult;
 use App\Models\Pet;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
 
 /**
  * Pencocokan rentang rujukan laboratorium.
@@ -248,11 +247,11 @@ class LabReferenceService
         $format = fn (float $value) => rtrim(rtrim(number_format($value, 4, '.', ''), '0'), '.');
 
         $text = match (true) {
-            $low !== null && $high !== null => $format($low) . ' - ' . $format($high),
-            $low !== null => '>= ' . $format($low),
-            default => '<= ' . $format((float) $high),
+            $low !== null && $high !== null => $format($low).' - '.$format($high),
+            $low !== null => '>= '.$format($low),
+            default => '<= '.$format((float) $high),
         };
 
-        return trim($text . ' ' . $unit);
+        return trim($text.' '.$unit);
     }
 }

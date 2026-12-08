@@ -119,7 +119,7 @@ return [
          */
         'central_fallback' => [
             'enabled' => filter_var(
-                env('MIDTRANS_CENTRAL_FALLBACK_ENABLED', !$midtransIsProduction),
+                env('MIDTRANS_CENTRAL_FALLBACK_ENABLED', ! $midtransIsProduction),
                 FILTER_VALIDATE_BOOLEAN
             ),
             'production_approved' => filter_var(

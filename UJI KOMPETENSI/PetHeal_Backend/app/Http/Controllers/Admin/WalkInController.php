@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\Doctor;
+use App\Models\PatientActivationToken;
 use App\Models\Pet;
+use App\Models\Service;
 use App\Models\User;
 use App\Services\QueueService;
 use Illuminate\Http\Request;
@@ -23,9 +25,7 @@ use Illuminate\Support\Str;
  */
 class WalkInController extends Controller
 {
-    public function __construct(private readonly QueueService $queue)
-    {
-    }
+    public function __construct(private readonly QueueService $queue) {}
 
     public function index(Request $request)
     {
@@ -64,7 +64,7 @@ class WalkInController extends Controller
         if ($ownerQuery !== '' && ! $owner) {
             $ownerResults = User::where('role', 'user')
                 ->where(function ($query) use ($ownerQuery) {
-                    $like = '%' . $ownerQuery . '%';
+                    $like = '%'.$ownerQuery.'%';
                     $query->where('name', 'like', $like)
                         ->orWhere('email', 'like', $like)
                         ->orWhere('phone', 'like', $like);
@@ -74,7 +74,7 @@ class WalkInController extends Controller
                 ->get(['id', 'name', 'email', 'phone']);
         }
 
-        $services = \App\Models\Service::where('clinic_id', $clinicId)
+        $services = Service::where('clinic_id', $clinicId)
             ->where('is_active', true)
             ->orderBy('name')
             ->get(['id', 'name', 'price']);
@@ -104,7 +104,7 @@ class WalkInController extends Controller
         $owners = User::with(['pets:id,user_id,name,species'])
             ->where('role', 'user')
             ->where(function ($builder) use ($query) {
-                $like = '%' . $query . '%';
+                $like = '%'.$query.'%';
                 $builder->where('name', 'like', $like)
                     ->orWhere('email', 'like', $like)
                     ->orWhere('phone', 'like', $like);
@@ -167,8 +167,8 @@ class WalkInController extends Controller
             ->firstOrFail();
 
         $selectedService = null;
-        if (!empty($validated['service_id'])) {
-            $selectedService = \App\Models\Service::where('clinic_id', $clinicId)
+        if (! empty($validated['service_id'])) {
+            $selectedService = Service::where('clinic_id', $clinicId)
                 ->where('is_active', true)
                 ->find($validated['service_id']);
         }
@@ -197,7 +197,7 @@ class WalkInController extends Controller
                 if (! $owner) {
                     $owner = User::forceCreate([
                         'name' => $validated['owner_name'],
-                        'email' => $email !== '' ? $email : 'walkin.' . Str::lower(Str::random(10)) . '@petheal.local',
+                        'email' => $email !== '' ? $email : 'walkin.'.Str::lower(Str::random(10)).'@petheal.local',
                         'phone' => $validated['owner_phone'] ?? null,
                         'password' => Hash::make(Str::random(32)),
                         'role' => 'user',
@@ -237,7 +237,7 @@ class WalkInController extends Controller
                     ? $validated['triage_level']
                     : null,
                 'notes' => mb_substr(
-                    '[' . $typeLabel . '] ' . ($complaint !== '' ? 'Keluhan: ' . $complaint : 'Kunjungan langsung'),
+                    '['.$typeLabel.'] '.($complaint !== '' ? 'Keluhan: '.$complaint : 'Kunjungan langsung'),
                     0,
                     2000
                 ),
@@ -250,7 +250,7 @@ class WalkInController extends Controller
             ]);
 
             AuditLog::log(
-                'booking.' . $validated['visit_type'] . '.created',
+                'booking.'.$validated['visit_type'].'.created',
                 "Pendaftaran {$typeLabel} booking #{$booking->id} untuk {$pet->name}",
                 $booking
             );
@@ -263,7 +263,7 @@ class WalkInController extends Controller
         } catch (\RuntimeException $e) {
             return redirect()
                 ->route('admin.walk-ins.index')
-                ->with('error', 'Kunjungan tersimpan, tetapi nomor antrian gagal dibuat: ' . $e->getMessage());
+                ->with('error', 'Kunjungan tersimpan, tetapi nomor antrian gagal dibuat: '.$e->getMessage());
         }
 
         // Akun pasien baru tanpa email asli tidak bisa dipakai login. Terbitkan
@@ -272,12 +272,12 @@ class WalkInController extends Controller
         $activationUrl = null;
 
         if ($owner && str_ends_with((string) $owner->email, '@petheal.local')) {
-            $token = \App\Models\PatientActivationToken::newToken();
+            $token = PatientActivationToken::newToken();
 
-            \App\Models\PatientActivationToken::create([
+            PatientActivationToken::create([
                 'user_id' => $owner->id,
                 'clinic_id' => $clinicId,
-                'token_hash' => \App\Models\PatientActivationToken::hashToken($token),
+                'token_hash' => PatientActivationToken::hashToken($token),
                 'expires_at' => now()->addDays(14),
             ]);
 
@@ -286,8 +286,8 @@ class WalkInController extends Controller
 
         $redirect = redirect()
             ->route('admin.walk-ins.index')
-            ->with('success', 'Kunjungan ' . $booking->pet->name . ' terdaftar dengan nomor '
-                . QueueService::label($booking->queue_number) . '.');
+            ->with('success', 'Kunjungan '.$booking->pet->name.' terdaftar dengan nomor '
+                .QueueService::label($booking->queue_number).'.');
 
         if ($activationUrl) {
             $redirect->with('activation_url', $activationUrl)

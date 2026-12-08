@@ -2,40 +2,49 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Concerns\ManagesEmergencyRecord;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\MedicalRecord;
 use App\Models\MedicalRecordAttachment;
 use App\Models\Medicine;
-use App\Models\Payment;
 use App\Services\FCMService;
 use App\Services\MedicalRecordAttachmentService;
+use App\Services\MedicalRecordLifecycleService;
 use App\Services\MedicalRecordRevisionService;
 use App\Services\PrescriptionService;
-use App\Services\MedicalRecordLifecycleService;
+use App\Services\QueueService;
 use App\Services\RecordLinkService;
 use App\Services\VitalMeasurementService;
 use Dompdf\Dompdf;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
-use App\Http\Controllers\Concerns\ManagesEmergencyRecord;
+use Illuminate\Validation\Rule;
 
 class MedicalRecordController extends Controller
 {
     use ManagesEmergencyRecord;
 
     protected FCMService $fcmService;
+
     protected MedicalRecordAttachmentService $attachments;
+
     protected PrescriptionService $prescriptions;
+
     protected MedicalRecordRevisionService $revisions;
+
     protected RecordLinkService $recordLinks;
+
     protected MedicalRecordLifecycleService $lifecycle;
+
     protected VitalMeasurementService $vitals;
 
     public function __construct(
@@ -66,8 +75,8 @@ class MedicalRecordController extends Controller
     private function forgetDashboardCaches(?int $clinicId): void
     {
         $suffix = $clinicId ?: 'all';
-        Cache::forget('payment_stats_c' . $suffix);
-        Cache::forget('dashboard_stats_v4_c' . $suffix . '_all');
+        Cache::forget('payment_stats_c'.$suffix);
+        Cache::forget('dashboard_stats_v4_c'.$suffix.'_all');
     }
 
     private function normalizeMoneyInput(Request $request, string $key, float $fallback = 0): float
@@ -138,14 +147,14 @@ class MedicalRecordController extends Controller
 
         $clinicId = currentClinicId();
         $query = MedicalRecord::with(['pet', 'doctor', 'booking.user'])
-            ->when($clinicId, fn($q) => $q->where('clinic_id', $clinicId));
+            ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId));
 
         if ($request->filled('from')) {
-            $query->where('created_at', '>=', \Illuminate\Support\Carbon::parse($request->input('from'))->startOfDay());
+            $query->where('created_at', '>=', Carbon::parse($request->input('from'))->startOfDay());
         }
 
         if ($request->filled('to')) {
-            $query->where('created_at', '<=', \Illuminate\Support\Carbon::parse($request->input('to'))->endOfDay());
+            $query->where('created_at', '<=', Carbon::parse($request->input('to'))->endOfDay());
         }
 
         if ($request->filled('doctor_id')) {
@@ -210,8 +219,8 @@ class MedicalRecordController extends Controller
             // Lampiran hasil pemeriksaan. Validasi sejak awal — bukan hanya
             // mengandalkan ekstensi nama file.
             'attachments' => 'nullable|array|max:10',
-            'attachments.*' => 'file|mimes:' . implode(',', MedicalRecordAttachmentService::ALLOWED_MIMES)
-                . '|max:' . MedicalRecordAttachmentService::MAX_KB,
+            'attachments.*' => 'file|mimes:'.implode(',', MedicalRecordAttachmentService::ALLOWED_MIMES)
+                .'|max:'.MedicalRecordAttachmentService::MAX_KB,
             // Tanda vital tidak wajib; diisi bila pemeriksaan memang mencatatnya.
             'vitals' => 'nullable|array',
             'vitals.temperature_c' => 'nullable|numeric|between:20,50',
@@ -232,7 +241,7 @@ class MedicalRecordController extends Controller
                 'nullable',
                 'integer',
                 $clinicId
-                    ? \Illuminate\Validation\Rule::exists('medicines', 'id')->where('clinic_id', $clinicId)
+                    ? Rule::exists('medicines', 'id')->where('clinic_id', $clinicId)
                     : 'integer',
             ],
             'prescription.*.quantity' => 'nullable|numeric|min:0',
@@ -261,7 +270,7 @@ class MedicalRecordController extends Controller
 
     private function bookingRule(?int $clinicId)
     {
-        $rule = \Illuminate\Validation\Rule::exists('bookings', 'id');
+        $rule = Rule::exists('bookings', 'id');
 
         if ($clinicId) {
             $rule->where('clinic_id', $clinicId);
@@ -330,7 +339,7 @@ class MedicalRecordController extends Controller
         // PHASE 3 (D-08): record + booking completion must be atomic — a
         // crash between the two left orphan records on pending bookings.
         try {
-            \Illuminate\Support\Facades\DB::transaction(function () use ($record, $booking, $request) {
+            DB::transaction(function () use ($record, $booking, $request) {
                 // Rekam medis WAJIB punya id sebelum item resep ditulis:
                 // `prescription_items.medical_record_id` NOT NULL, sehingga
                 // syncForRecord() pada record yang belum disimpan dulu selalu
@@ -413,12 +422,12 @@ class MedicalRecordController extends Controller
         try {
             $freshBooking = $booking->fresh();
             if ($freshBooking && $freshBooking->queue_number
-                && in_array($freshBooking->queue_status, \App\Services\QueueService::ACTIVE_STATUSES, true)) {
-                app(\App\Services\QueueService::class)
-                    ->transition($freshBooking, \App\Services\QueueService::STATUS_DONE);
+                && in_array($freshBooking->queue_status, QueueService::ACTIVE_STATUSES, true)) {
+                app(QueueService::class)
+                    ->transition($freshBooking, QueueService::STATUS_DONE);
             }
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Queue completion sync failed', [
+            Log::warning('Queue completion sync failed', [
                 'booking_id' => $booking->id,
                 'message' => $e->getMessage(),
             ]);
@@ -516,7 +525,7 @@ class MedicalRecordController extends Controller
             'next_visit_date' => [
                 'nullable',
                 'date',
-                \Illuminate\Validation\Rule::when(
+                Rule::when(
                     $request->filled('next_visit_date')
                         && $request->input('next_visit_date') !== $record->next_visit_date?->toDateString(),
                     ['after:today']
@@ -620,7 +629,7 @@ class MedicalRecordController extends Controller
         // keeps Dompdf from OOM-ing on unbounded ranges.
         $records = $this->filteredRecordsQuery($request)->latest()->limit(200)->get();
         $html = view('admin.exports.medical_records_pdf', compact('records'))->render();
-        $dompdf = new Dompdf();
+        $dompdf = new Dompdf;
         $dompdf->loadHtml($html);
         $dompdf->setPaper('A4', 'landscape');
         $dompdf->render();
@@ -629,7 +638,7 @@ class MedicalRecordController extends Controller
 
         return response($dompdf->output(), 200)
             ->header('Content-Type', 'application/pdf')
-            ->header('Content-Disposition', 'attachment; filename="medical-records-' . now()->format('Y-m-d') . '.pdf"');
+            ->header('Content-Disposition', 'attachment; filename="medical-records-'.now()->format('Y-m-d').'.pdf"');
     }
 
     public function exportCsv(Request $request)
@@ -684,7 +693,7 @@ class MedicalRecordController extends Controller
 
         $this->auditExport('csv', null);
 
-        return Response::streamDownload($callback, 'medical-records-' . now()->format('Y-m-d') . '.csv', [
+        return Response::streamDownload($callback, 'medical-records-'.now()->format('Y-m-d').'.csv', [
             'Content-Type' => 'text/csv',
         ]);
     }
@@ -699,7 +708,7 @@ class MedicalRecordController extends Controller
         $text = (string) ($value ?? '');
 
         if ($text !== '' && in_array($text[0], ['=', '+', '-', '@', "\t", "\r"], true)) {
-            return "'" . $text;
+            return "'".$text;
         }
 
         return $text;
@@ -741,7 +750,7 @@ class MedicalRecordController extends Controller
         if ($record->legal_hold) {
             return redirect()->route('admin.medical-records.show', $record->id)
                 ->with('error', 'Rekam medis ini dalam status legal hold sehingga tidak bisa dibatalkan. Alasan hold: '
-                    . ($record->legal_hold_reason ?: 'tidak dicatat') . '. Lepaskan legal hold terlebih dahulu melalui jalur yang berwenang.');
+                    .($record->legal_hold_reason ?: 'tidak dicatat').'. Lepaskan legal hold terlebih dahulu melalui jalur yang berwenang.');
         }
 
         $request->validate([
@@ -773,13 +782,13 @@ class MedicalRecordController extends Controller
                 $record->void($reason, auth()->id());
             });
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('Gagal membatalkan rekam medis', [
+            Log::error('Gagal membatalkan rekam medis', [
                 'medical_record_id' => $record->id,
                 'message' => $e->getMessage(),
             ]);
 
             return redirect()->route('admin.medical-records.show', $record->id)
-                ->with('error', 'Rekam medis gagal dibatalkan: ' . $e->getMessage());
+                ->with('error', 'Rekam medis gagal dibatalkan: '.$e->getMessage());
         }
 
         $this->revisions->record(
@@ -841,7 +850,7 @@ class MedicalRecordController extends Controller
             'contentHash' => $record->content_hash ?: $record->computeContentHash(),
         ])->render();
 
-        $dompdf = new Dompdf();
+        $dompdf = new Dompdf;
         $dompdf->loadHtml($html);
         $dompdf->setPaper('A4');
         $dompdf->render();
@@ -850,7 +859,7 @@ class MedicalRecordController extends Controller
 
         return response($dompdf->output(), 200)
             ->header('Content-Type', 'application/pdf')
-            ->header('Content-Disposition', 'attachment; filename="resume-medis-' . $record->id . '.pdf"');
+            ->header('Content-Disposition', 'attachment; filename="resume-medis-'.$record->id.'.pdf"');
     }
 
     /**
@@ -877,7 +886,7 @@ class MedicalRecordController extends Controller
     {
         $model = MedicalRecordAttachment::where('medical_record_id', $record)->findOrFail($attachment);
 
-        if (!Storage::disk(MedicalRecordAttachment::DISK)->exists($model->path)) {
+        if (! Storage::disk(MedicalRecordAttachment::DISK)->exists($model->path)) {
             abort(404, 'Berkas lampiran tidak ditemukan.');
         }
 
@@ -892,7 +901,7 @@ class MedicalRecordController extends Controller
 
         return response($contents, 200, [
             'Content-Type' => $model->mime_type ?: 'application/octet-stream',
-            'Content-Disposition' => 'attachment; filename="' . addslashes($fileName) . '"',
+            'Content-Disposition' => 'attachment; filename="'.addslashes($fileName).'"',
         ]);
     }
 
@@ -967,7 +976,7 @@ class MedicalRecordController extends Controller
         $input = (array) $request->input('vitals', []);
         $hasValue = collect($input)->contains(fn ($value) => $value !== null && $value !== '');
 
-        if (!$hasValue) {
+        if (! $hasValue) {
             return;
         }
 

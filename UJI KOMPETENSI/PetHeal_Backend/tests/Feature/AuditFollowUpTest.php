@@ -7,8 +7,8 @@ use App\Models\Clinic;
 use App\Models\Doctor;
 use App\Models\MedicalRecord;
 use App\Models\Notification;
-use App\Models\ProductOrder;
 use App\Models\Pet;
+use App\Models\ProductOrder;
 use App\Models\Service;
 use App\Models\User;
 use App\Services\ClinicDeletionService;
@@ -33,11 +33,17 @@ class AuditFollowUpTest extends TestCase
     use RefreshDatabase;
 
     private string $suffix;
+
     private Clinic $clinic;
+
     private User $admin;
+
     private User $patient;
+
     private Doctor $doctor;
+
     private Service $service;
+
     private Pet $pet;
 
     protected function setUp(): void
@@ -48,8 +54,8 @@ class AuditFollowUpTest extends TestCase
         $this->suffix = Str::random(6);
 
         $this->clinic = Clinic::create([
-            'name' => 'Audit Clinic ' . $this->suffix,
-            'slug' => 'audit-' . strtolower($this->suffix),
+            'name' => 'Audit Clinic '.$this->suffix,
+            'slug' => 'audit-'.strtolower($this->suffix),
             'address' => 'Jl. Audit 1',
             'is_active' => true,
             'opening_time' => '07:00',
@@ -59,9 +65,9 @@ class AuditFollowUpTest extends TestCase
         ]);
 
         $makeUser = fn (string $tag, string $role, ?int $clinicId) => User::create([
-            'name' => $tag . ' ' . $this->suffix,
-            'email' => strtolower($tag) . '-' . $this->suffix . '@audit.test',
-            'password' => Hash::make('password123'),
+            'name' => $tag.' '.$this->suffix,
+            'email' => strtolower($tag).'-'.$this->suffix.'@audit.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => $role,
             'clinic_id' => $clinicId,
         ]);
@@ -71,7 +77,7 @@ class AuditFollowUpTest extends TestCase
         $this->patient = $makeUser('patient', 'user', null);
 
         $this->doctor = Doctor::create([
-            'name' => 'dr Audit ' . $this->suffix,
+            'name' => 'dr Audit '.$this->suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -81,7 +87,7 @@ class AuditFollowUpTest extends TestCase
         ]);
 
         $this->service = Service::create([
-            'name' => 'Konsultasi Audit ' . $this->suffix,
+            'name' => 'Konsultasi Audit '.$this->suffix,
             'price' => 150000,
             'duration' => 30,
             'is_active' => true,
@@ -90,7 +96,7 @@ class AuditFollowUpTest extends TestCase
 
         $this->pet = Pet::create([
             'user_id' => $this->patient->id,
-            'name' => 'Audit Pet ' . $this->suffix,
+            'name' => 'Audit Pet '.$this->suffix,
             'species' => 'Dog',
             'gender' => 'Male',
         ]);
@@ -101,7 +107,7 @@ class AuditFollowUpTest extends TestCase
         auth()->forgetGuards();
 
         return $this->withHeaders([
-            'Authorization' => 'Bearer ' . $user->createToken('audit-test')->plainTextToken,
+            'Authorization' => 'Bearer '.$user->createToken('audit-test')->plainTextToken,
             'Accept' => 'application/json',
         ]);
     }
@@ -152,14 +158,14 @@ class AuditFollowUpTest extends TestCase
         $this->makeBooking();
 
         $otherClinic = Clinic::create([
-            'name' => 'Audit Clinic Lain ' . $this->suffix,
-            'slug' => 'audit-lain-' . strtolower($this->suffix),
+            'name' => 'Audit Clinic Lain '.$this->suffix,
+            'slug' => 'audit-lain-'.strtolower($this->suffix),
             'address' => 'Jl. Lain 2',
             'is_active' => true,
             'primary_color' => '#18C964',
         ]);
         $otherDoctor = Doctor::create([
-            'name' => 'dr Lain ' . $this->suffix,
+            'name' => 'dr Lain '.$this->suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $otherClinic->id,
@@ -182,9 +188,9 @@ class AuditFollowUpTest extends TestCase
         ]);
 
         $this->actingAs($this->admin)
-            ->get('/admin/users/' . $this->patient->id)
+            ->get('/admin/users/'.$this->patient->id)
             ->assertOk()
-            ->assertDontSee('dr Lain ' . $this->suffix, false);
+            ->assertDontSee('dr Lain '.$this->suffix, false);
     }
 
     public function test_f01_dashboard_counts_patient_accounts_not_pets(): void
@@ -192,7 +198,7 @@ class AuditFollowUpTest extends TestCase
         // Satu pasien dengan dua hewan + satu booking di klinik ini.
         Pet::create([
             'user_id' => $this->patient->id,
-            'name' => 'Audit Pet Dua ' . $this->suffix,
+            'name' => 'Audit Pet Dua '.$this->suffix,
             'species' => 'Cat',
             'gender' => 'Female',
         ]);
@@ -220,7 +226,7 @@ class AuditFollowUpTest extends TestCase
         ]);
         // Pesanan Pet Shop selesai: 50.000 masuk.
         ProductOrder::create([
-            'order_number' => 'ORD-' . strtoupper($this->suffix),
+            'order_number' => 'ORD-'.strtoupper($this->suffix),
             'user_id' => $this->patient->id,
             'clinic_id' => $this->clinic->id,
             'status' => 'completed',
@@ -264,7 +270,7 @@ class AuditFollowUpTest extends TestCase
         ]);
 
         $this->apiAs($this->patient)
-            ->postJson('/api/bookings/' . $booking->id . '/cancel', ['reason' => 'Berubah rencana'])
+            ->postJson('/api/bookings/'.$booking->id.'/cancel', ['reason' => 'Berubah rencana'])
             ->assertOk();
 
         $fresh = $booking->fresh();

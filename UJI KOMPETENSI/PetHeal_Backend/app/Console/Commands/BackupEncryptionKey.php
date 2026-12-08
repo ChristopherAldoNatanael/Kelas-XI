@@ -52,8 +52,8 @@ class BackupEncryptionKey extends Command
             return self::FAILURE;
         }
 
-        $fullPath = rtrim($realDirectory, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . basename($output);
-        $projectRoot = rtrim((string) realpath(base_path()), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+        $fullPath = rtrim($realDirectory, DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.basename($output);
+        $projectRoot = rtrim((string) realpath(base_path()), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR;
 
         if (str_starts_with(strtolower($fullPath), strtolower($projectRoot))) {
             $this->error('Backup tidak boleh ditulis di dalam folder proyek. Gunakan media offline.');
@@ -85,8 +85,8 @@ class BackupEncryptionKey extends Command
         @chmod($fullPath, 0600);
 
         $this->info('Backup kunci ditulis.');
-        $this->line('Path: ' . $fullPath);
-        $this->line('Sidik jari: ' . $encryption->keyFingerprint());
+        $this->line('Path: '.$fullPath);
+        $this->line('Sidik jari: '.$encryption->keyFingerprint());
         $this->warn('Simpan berkas ini di media terenkripsi/offline. Jangan commit atau unggah.');
 
         return self::SUCCESS;

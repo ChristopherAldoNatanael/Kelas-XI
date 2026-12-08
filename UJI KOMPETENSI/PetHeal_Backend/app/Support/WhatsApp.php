@@ -32,9 +32,9 @@ class WhatsApp
         $digits = preg_replace('/^62?0/', '62', $digits, 1) ?? $digits;
 
         if (str_starts_with($digits, '0')) {
-            $digits = '62' . substr($digits, 1);
+            $digits = '62'.substr($digits, 1);
         } elseif (str_starts_with($digits, '8')) {
-            $digits = '62' . $digits;
+            $digits = '62'.$digits;
         } elseif (! str_starts_with($digits, '62')) {
             // Nomor luar negeri: biarkan apa adanya bila panjangnya wajar.
             if (strlen($digits) < 9 || strlen($digits) > 15) {
@@ -59,9 +59,9 @@ class WhatsApp
             return null;
         }
 
-        $url = 'https://wa.me/' . $normalized;
+        $url = 'https://wa.me/'.$normalized;
         $message = trim((string) $message);
 
-        return $message === '' ? $url : $url . '?text=' . rawurlencode($message);
+        return $message === '' ? $url : $url.'?text='.rawurlencode($message);
     }
 }

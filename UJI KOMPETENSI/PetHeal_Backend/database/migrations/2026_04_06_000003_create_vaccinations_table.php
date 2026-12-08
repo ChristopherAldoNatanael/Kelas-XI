@@ -23,7 +23,7 @@ return new class extends Migration
             $table->text('notes')->nullable()->comment('Side effects, reactions, etc.');
             $table->boolean('reminder_sent')->default(false)->comment('Whether reminder was sent');
             $table->timestamps();
-            
+
             $table->index(['pet_id', 'next_due_date'], 'idx_pet_vaccination_due');
             $table->index(['next_due_date', 'reminder_sent'], 'idx_upcoming_vaccinations');
         });

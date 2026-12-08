@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\Booking;
 use App\Models\Clinic;
 use App\Models\Doctor;
 use App\Models\Service;
 use App\Models\ServiceRequest;
-use App\Services\ServiceRequestService;
 use App\Services\DoctorScheduleService;
+use App\Services\ServiceRequestService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -26,14 +28,13 @@ class ServiceRequestController extends Controller
     public function __construct(
         private readonly ServiceRequestService $service,
         private readonly DoctorScheduleService $schedule
-    ) {
-    }
+    ) {}
 
     public function index(Request $request)
     {
         $clinicId = currentClinicId();
 
-        if (!$clinicId) {
+        if (! $clinicId) {
             return view('admin.service-requests.select_clinic', [
                 'clinics' => Clinic::where('is_active', true)->orderBy('name')->get(),
             ]);
@@ -52,10 +53,10 @@ class ServiceRequestController extends Controller
             ->when($status, fn ($q) => $q->where('status', $status))
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($inner) use ($search) {
-                    $inner->where('code', 'like', '%' . $search . '%')
-                        ->orWhere('complaint', 'like', '%' . $search . '%')
-                        ->orWhereHas('pet', fn ($pet) => $pet->where('name', 'like', '%' . $search . '%'))
-                        ->orWhereHas('user', fn ($owner) => $owner->where('name', 'like', '%' . $search . '%'));
+                    $inner->where('code', 'like', '%'.$search.'%')
+                        ->orWhere('complaint', 'like', '%'.$search.'%')
+                        ->orWhereHas('pet', fn ($pet) => $pet->where('name', 'like', '%'.$search.'%'))
+                        ->orWhereHas('user', fn ($owner) => $owner->where('name', 'like', '%'.$search.'%'));
                 });
             })
             ->orderByRaw("FIELD(status, 'submitted', 'under_review', 'waiting_doctor_review', 'waiting_offer', 'offered', 'accepted', 'converted_to_booking', 'expired', 'rejected', 'cancelled')")
@@ -130,7 +131,7 @@ class ServiceRequestController extends Controller
     {
         $clinicId = currentClinicId();
 
-        if (!$clinicId) {
+        if (! $clinicId) {
             abort(403, 'Pilih klinik terlebih dahulu.');
         }
 
@@ -228,7 +229,7 @@ class ServiceRequestController extends Controller
 
                 case 'offer':
                     $offerService = null;
-                    if (!empty($validated['offer_service_id'])) {
+                    if (! empty($validated['offer_service_id'])) {
                         $offerService = Service::where('id', $validated['offer_service_id'])
                             ->where('clinic_id', $serviceRequest->clinic_id)
                             ->first();
@@ -237,7 +238,7 @@ class ServiceRequestController extends Controller
                     $name = trim((string) ($validated['offer_service_name'] ?? ''))
                         ?: $offerService?->name;
 
-                    if (!$name) {
+                    if (! $name) {
                         throw new RuntimeException('Nama layanan penawaran wajib diisi.');
                     }
 
@@ -247,7 +248,7 @@ class ServiceRequestController extends Controller
 
                     // Harga adalah keputusan admin klinik. Katalog hanya
                     // mengisi nilai awal, jadi harga tetap wajib dikirim eksplisit.
-                    if (!isset($validated['offer_price']) || $validated['offer_price'] === null) {
+                    if (! isset($validated['offer_price']) || $validated['offer_price'] === null) {
                         throw new RuntimeException('Harga penawaran wajib diisi oleh admin.');
                     }
 
@@ -259,7 +260,7 @@ class ServiceRequestController extends Controller
                         ->where('is_active', true)
                         ->first();
 
-                    if (!$offerDoctor) {
+                    if (! $offerDoctor) {
                         throw new RuntimeException('Dokter yang dipilih tidak aktif di klinik ini.');
                     }
 
@@ -273,7 +274,7 @@ class ServiceRequestController extends Controller
                         throw new RuntimeException($slotIssue);
                     }
 
-                    $slotTaken = \App\Models\Booking::where('doctor_id', $offerDoctor->id)
+                    $slotTaken = Booking::where('doctor_id', $offerDoctor->id)
                         ->where('clinic_id', $serviceRequest->clinic_id)
                         ->where('booking_date', $validated['offer_schedule_date'])
                         ->where('booking_time', $validated['offer_schedule_time'])
@@ -322,8 +323,8 @@ class ServiceRequestController extends Controller
             return back()->withInput()->with('error', $e->getMessage());
         }
 
-        \App\Models\AuditLog::log(
-            'service_request.' . $validated['action'],
+        AuditLog::log(
+            'service_request.'.$validated['action'],
             "Admin memproses permintaan {$serviceRequest->code} ({$validated['action']}).",
             $serviceRequest
         );
@@ -416,11 +417,12 @@ class ServiceRequestController extends Controller
             // mengirim notifikasi bila diminta, jadi tidak perlu jalur kedua
             // yang menyalin logika itu.
             $this->service->advance($serviceRequest, $target, $attributes, $notifyEvent, $forceNotify);
+
             return;
         }
 
         // Jalur aman untuk status yang harus lewat review dulu.
-        if (!in_array($target, ServiceRequest::TRANSITIONS[$serviceRequest->status] ?? [], true)) {
+        if (! in_array($target, ServiceRequest::TRANSITIONS[$serviceRequest->status] ?? [], true)) {
             $this->service->advance($serviceRequest, ServiceRequest::STATUS_UNDER_REVIEW, []);
         }
 
@@ -436,7 +438,7 @@ class ServiceRequestController extends Controller
         $request = $this->findScoped((int) $id);
         $attachment = $request->attachments()->find($attachmentId);
 
-        if (!$attachment || !Storage::disk('local')->exists($attachment->path)) {
+        if (! $attachment || ! Storage::disk('local')->exists($attachment->path)) {
             abort(404);
         }
 

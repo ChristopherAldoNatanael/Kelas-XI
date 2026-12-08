@@ -8,6 +8,7 @@ use App\Models\MedicalRecordVersion;
 use App\Models\PetCaregiver;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Satu jalur finalisasi dan transisi status.
@@ -22,8 +23,7 @@ class MedicalRecordLifecycleService
         private readonly MedicalRecordVersionService $versions,
         private readonly ProfessionalCredentialService $credentials,
         private readonly FCMService $fcm
-    ) {
-    }
+    ) {}
 
     public function finalize(MedicalRecord $record, User $actor): MedicalRecordVersion
     {
@@ -78,7 +78,7 @@ class MedicalRecordLifecycleService
             // notifikasi tidak mendahului data yang belum tersimpan.
             DB::afterCommit(function () use ($locked) {
                 $userId = $locked->pet?->user_id;
-                if (!$userId) {
+                if (! $userId) {
                     return;
                 }
 
@@ -90,7 +90,7 @@ class MedicalRecordLifecycleService
                         $locked->clinic_id ? (int) $locked->clinic_id : null
                     );
                 } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning('Medical record ready notification failed', [
+                    Log::warning('Medical record ready notification failed', [
                         'record_id' => $locked->id,
                         'message' => $e->getMessage(),
                     ]);
@@ -122,7 +122,7 @@ class MedicalRecordLifecycleService
                         );
                     }
                 } catch (\Throwable $e) {
-                    \Illuminate\Support\Facades\Log::warning('Caregiver care plan notification failed', [
+                    Log::warning('Caregiver care plan notification failed', [
                         'record_id' => $locked->id,
                         'message' => $e->getMessage(),
                     ]);

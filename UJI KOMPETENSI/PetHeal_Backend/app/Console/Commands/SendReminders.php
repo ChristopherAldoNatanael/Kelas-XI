@@ -35,13 +35,13 @@ class SendReminders extends Command
     public function handle(): int
     {
         $this->info('Starting reminder job...');
-        
+
         $bookingRemindersSent = $this->sendBookingReminders();
         $vaccinationRemindersSent = $this->sendVaccinationReminders();
         $medicalRemindersSent = $this->sendMedicalRecordReminders();
-        
+
         $this->info("Reminders sent: {$bookingRemindersSent} bookings, {$vaccinationRemindersSent} vaccinations, {$medicalRemindersSent} follow-ups");
-        
+
         return Command::SUCCESS;
     }
 
@@ -72,7 +72,7 @@ class SendReminders extends Command
 
         foreach ($records as $record) {
             try {
-                if (!$record->pet?->user_id) {
+                if (! $record->pet?->user_id) {
                     continue;
                 }
 
@@ -103,7 +103,7 @@ class SendReminders extends Command
     {
         $tomorrow = Carbon::tomorrow();
         $today = Carbon::today();
-        
+
         // PHASE 4: jangan kirim dua kali pada hari yang sama. Scheduler bisa
         // terpanggil ulang manual, dan tanpa filter ini pasien menerima
         // reminder ganda. `last_reminder_at` diisi saat pengiriman berhasil.
@@ -115,7 +115,7 @@ class SendReminders extends Command
                     ->orWhereDate('last_reminder_at', '<', $today->toDateString());
             })
             ->get();
-        
+
         $sent = 0;
         foreach ($bookings as $booking) {
             // PHASE 3 (J-02): per-item isolation — one bad row must not abort
@@ -153,14 +153,14 @@ class SendReminders extends Command
         $upcomingVaccinations = Vaccination::with(['pet'])
             ->upcomingDue(7)
             ->get();
-        
+
         // Overdue vaccinations
         $overdueVaccinations = Vaccination::with(['pet'])
             ->overdue()
             ->get();
-        
+
         $sent = 0;
-        
+
         foreach ($upcomingVaccinations as $vaccination) {
             // PHASE 3 (J-02): see booking loop above.
             try {

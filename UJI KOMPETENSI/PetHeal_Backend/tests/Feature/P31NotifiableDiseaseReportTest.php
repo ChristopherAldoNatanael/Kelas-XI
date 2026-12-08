@@ -24,11 +24,17 @@ class P31NotifiableDiseaseReportTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $doctorUser;
+
     private User $adminUser;
+
     private Doctor $doctor;
+
     private Pet $pet;
+
     private MedicalRecord $record;
+
     private NotifiableDiseaseService $service;
 
     protected function setUp(): void
@@ -38,31 +44,31 @@ class P31NotifiableDiseaseReportTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'P31 ' . $suffix,
-            'slug' => 'p31-' . $suffix,
+            'name' => 'P31 '.$suffix,
+            'slug' => 'p31-'.$suffix,
             'address' => 'Jl. P31',
             'is_active' => true,
         ]);
 
         $this->doctorUser = User::create([
             'name' => 'Dokter P31',
-            'email' => 'doctor' . $suffix . '@p31.test',
-            'password' => Hash::make('password123'),
+            'email' => 'doctor'.$suffix.'@p31.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->adminUser = User::create([
             'name' => 'Admin P31',
-            'email' => 'admin' . $suffix . '@p31.test',
-            'password' => Hash::make('password123'),
+            'email' => 'admin'.$suffix.'@p31.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->doctor = Doctor::create([
             'user_id' => $this->doctorUser->id,
-            'name' => 'Dr P31 ' . $suffix,
+            'name' => 'Dr P31 '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -73,8 +79,8 @@ class P31NotifiableDiseaseReportTest extends TestCase
 
         $owner = User::create([
             'name' => 'Owner P31',
-            'email' => 'owner' . $suffix . '@p31.test',
-            'password' => Hash::make('password123'),
+            'email' => 'owner'.$suffix.'@p31.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
 

@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Model;
 class Medicine extends Model
 {
     public const DISPOSAL_DESTROYED = 'destroyed';
+
     public const DISPOSAL_RETURNED = 'returned_supplier';
 
     public const DISPOSAL_METHODS = [
@@ -65,8 +66,11 @@ class Medicine extends Model
     ];
 
     public const REGISTRATION_REGISTERED = 'registered';
+
     public const REGISTRATION_NOT_REGISTERED = 'not_registered';
+
     public const REGISTRATION_EXPIRED = 'expired';
+
     public const REGISTRATION_UNKNOWN = 'unknown';
 
     public function clinic()

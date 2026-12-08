@@ -32,13 +32,21 @@ class PayloadGateAndPermissionFixesTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private Clinic $clinic;
+
     private User $owner;
+
     private User $clinicAdmin;
+
     private User $staffAdmin;
+
     private Doctor $doctor;
+
     private Service $service;
+
     private Pet $pet;
+
     private Booking $booking;
 
     protected function setUp(): void
@@ -49,8 +57,8 @@ class PayloadGateAndPermissionFixesTest extends TestCase
         $this->suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'PG ' . $this->suffix,
-            'slug' => 'pg-' . $this->suffix,
+            'name' => 'PG '.$this->suffix,
+            'slug' => 'pg-'.$this->suffix,
             'address' => 'Jl. PG',
             'is_active' => true,
         ]);
@@ -58,8 +66,8 @@ class PayloadGateAndPermissionFixesTest extends TestCase
         $mkUser = function (string $tag, string $role = 'user') {
             return User::create([
                 'name' => $tag,
-                'email' => $tag . $this->suffix . '@pg.test',
-                'password' => Hash::make('password123'),
+                'email' => $tag.$this->suffix.'@pg.test',
+                'password' => Hash::make('UjiKuat2026'),
                 'role' => $role,
                 'clinic_id' => $this->clinic->id,
             ]);
@@ -116,7 +124,7 @@ class PayloadGateAndPermissionFixesTest extends TestCase
         $token = $user->createToken('payload-gate-test')->plainTextToken;
 
         return $this->withHeaders([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
         ]);
     }
@@ -147,7 +155,7 @@ class PayloadGateAndPermissionFixesTest extends TestCase
         $list->assertOk();
         $this->assertSame($this->service->name, $list->json('data.0.service.name'));
 
-        $detail = $this->apiAs($this->owner)->getJson('/api/bookings/' . $this->booking->id);
+        $detail = $this->apiAs($this->owner)->getJson('/api/bookings/'.$this->booking->id);
         $detail->assertOk();
         $this->assertSame($this->service->name, $detail->json('data.service.name'));
         $this->assertSame((float) $this->service->price, (float) $detail->json('data.service.price'));
@@ -193,11 +201,11 @@ class PayloadGateAndPermissionFixesTest extends TestCase
     {
         $this->lockedRecord();
 
-        $booking = $this->apiAs($this->owner)->getJson('/api/bookings/' . $this->booking->id);
+        $booking = $this->apiAs($this->owner)->getJson('/api/bookings/'.$this->booking->id);
         $booking->assertOk();
         $this->assertSame('Diagnosis terkunci', $booking->json('data.medical_record.diagnosis'));
 
-        $pet = $this->apiAs($this->owner)->getJson('/api/pets/' . $this->pet->id);
+        $pet = $this->apiAs($this->owner)->getJson('/api/pets/'.$this->pet->id);
         $pet->assertOk();
         $this->assertSame('Diagnosis terkunci', $pet->json('data.medical_records.0.diagnosis'));
     }
@@ -207,14 +215,14 @@ class PayloadGateAndPermissionFixesTest extends TestCase
         $originalEmail = $this->staffAdmin->email;
 
         $this->actingAs($this->clinicAdmin)
-            ->get('/admin/users/' . $this->staffAdmin->id . '/edit')
+            ->get('/admin/users/'.$this->staffAdmin->id.'/edit')
             ->assertRedirect(route('admin.users.index'))
             ->assertSessionHas('error');
 
         $this->actingAs($this->clinicAdmin)
-            ->put('/admin/users/' . $this->staffAdmin->id, [
+            ->put('/admin/users/'.$this->staffAdmin->id, [
                 'name' => 'Dibajak',
-                'email' => 'hijacked' . $this->suffix . '@pg.test',
+                'email' => 'hijacked'.$this->suffix.'@pg.test',
             ])
             ->assertRedirect(route('admin.users.index'))
             ->assertSessionHas('error');
@@ -226,7 +234,7 @@ class PayloadGateAndPermissionFixesTest extends TestCase
     public function test_clinic_admin_can_still_edit_patient_account(): void
     {
         $this->actingAs($this->clinicAdmin)
-            ->put('/admin/users/' . $this->owner->id, [
+            ->put('/admin/users/'.$this->owner->id, [
                 'name' => 'Nama Pasien Baru',
                 'email' => $this->owner->email,
             ])
@@ -238,8 +246,8 @@ class PayloadGateAndPermissionFixesTest extends TestCase
 
     public function test_medical_record_writes_invalidate_dashboard_cache(): void
     {
-        $dashboardKey = 'dashboard_stats_v4_c' . $this->clinic->id . '_all';
-        $paymentKey = 'payment_stats_c' . $this->clinic->id;
+        $dashboardKey = 'dashboard_stats_v4_c'.$this->clinic->id.'_all';
+        $paymentKey = 'payment_stats_c'.$this->clinic->id;
 
         Cache::put($dashboardKey, ['revenue' => 1], 300);
         Cache::put($paymentKey, ['total' => 1], 300);
@@ -262,7 +270,7 @@ class PayloadGateAndPermissionFixesTest extends TestCase
         Cache::put($paymentKey, ['total' => 2], 300);
 
         $this->actingAs($this->clinicAdmin)
-            ->delete('/admin/medical-records/' . $record->id, [
+            ->delete('/admin/medical-records/'.$record->id, [
                 'void_reason' => 'Salah input data pemeriksaan',
             ])
             ->assertRedirect(route('admin.medical-records.index'));
@@ -286,7 +294,7 @@ class PayloadGateAndPermissionFixesTest extends TestCase
 
         // Unchanged past date is allowed — the record stays editable.
         $this->actingAs($this->clinicAdmin)
-            ->put('/admin/medical-records/' . $record->id, [
+            ->put('/admin/medical-records/'.$record->id, [
                 'diagnosis' => 'Kontrol lama (revisi)',
                 'treatment' => 'Terapi',
                 'next_visit_date' => '2020-01-05',
@@ -296,7 +304,7 @@ class PayloadGateAndPermissionFixesTest extends TestCase
 
         // A newly chosen past date is rejected.
         $this->actingAs($this->clinicAdmin)
-            ->put('/admin/medical-records/' . $record->id, [
+            ->put('/admin/medical-records/'.$record->id, [
                 'diagnosis' => 'Kontrol lama (revisi)',
                 'treatment' => 'Terapi',
                 'next_visit_date' => '2020-02-02',
@@ -309,7 +317,7 @@ class PayloadGateAndPermissionFixesTest extends TestCase
         $this->actingAs($this->clinicAdmin)
             ->post('/admin/users', [
                 'name' => 'Pasien Pendek',
-                'email' => 'short' . $this->suffix . '@pg.test',
+                'email' => 'short'.$this->suffix.'@pg.test',
                 'password' => '1234567',
             ])
             ->assertSessionHasErrors('password');
@@ -317,13 +325,13 @@ class PayloadGateAndPermissionFixesTest extends TestCase
         $this->actingAs($this->clinicAdmin)
             ->post('/admin/users', [
                 'name' => 'Pasien Cukup',
-                'email' => 'ok' . $this->suffix . '@pg.test',
-                'password' => '12345678',
+                'email' => 'ok'.$this->suffix.'@pg.test',
+                'password' => 'UjiKuat2026',
             ])
             ->assertRedirect(route('admin.users.index'));
 
         $this->assertDatabaseHas('users', [
-            'email' => 'ok' . $this->suffix . '@pg.test',
+            'email' => 'ok'.$this->suffix.'@pg.test',
         ]);
     }
 }

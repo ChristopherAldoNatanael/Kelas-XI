@@ -40,7 +40,7 @@ class P42KeyBackupAndAlertTest extends TestCase
 
     public function test_backup_command_requires_confirmation_and_writes_offline_file(): void
     {
-        $file = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'petheal-p42-' . Str::random(8) . '.json';
+        $file = sys_get_temp_dir().DIRECTORY_SEPARATOR.'petheal-p42-'.Str::random(8).'.json';
         $this->tempPaths[] = $file;
 
         $this->artisan('medical-records:backup-encryption-key', [
@@ -107,8 +107,8 @@ class P42KeyBackupAndAlertTest extends TestCase
                 && ($data['ok'] ?? null) === false
                 && ($data['checks']['triggers']['ok'] ?? null) === false
                 && in_array('p42_missing_trigger', $data['checks']['triggers']['missing'] ?? [], true)
-                && !array_key_exists('diagnosis', $data)
-                && !array_key_exists('patients', $data);
+                && ! array_key_exists('diagnosis', $data)
+                && ! array_key_exists('patients', $data);
         });
     }
 }

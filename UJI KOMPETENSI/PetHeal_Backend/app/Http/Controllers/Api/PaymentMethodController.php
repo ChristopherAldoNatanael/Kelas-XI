@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\PaymentMethod;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 
 class PaymentMethodController extends Controller

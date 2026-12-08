@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Doctor;
 
 use App\Models\AuditLog;
 use App\Models\Booking;
+use App\Models\Doctor;
 use App\Models\DoctorScheduleException;
 use App\Services\DoctorScheduleService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Cuti & jam khusus milik dokter sendiri.
@@ -18,9 +21,7 @@ use Illuminate\Http\Request;
  */
 class DoctorScheduleController extends DoctorPortalController
 {
-    public function __construct(private readonly DoctorScheduleService $schedule)
-    {
-    }
+    public function __construct(private readonly DoctorScheduleService $schedule) {}
 
     public function index(Request $request)
     {
@@ -125,15 +126,15 @@ class DoctorScheduleController extends DoctorPortalController
             ->with(
                 'success',
                 $isClosed
-                    ? 'Cuti tersimpan untuk ' . Carbon::parse($date)->isoFormat('D MMMM YYYY') . '.'
-                    : 'Jam khusus tersimpan: ' . $exception->start_time . ' - ' . $exception->end_time . '.'
+                    ? 'Cuti tersimpan untuk '.Carbon::parse($date)->isoFormat('D MMMM YYYY').'.'
+                    : 'Jam khusus tersimpan: '.$exception->start_time.' - '.$exception->end_time.'.'
             );
 
         if ($conflicts->isNotEmpty()) {
             $redirect->with(
                 'warning',
-                $conflicts->count() . ' booking aktif pada tanggal tersebut berada di luar jadwal baru. '
-                . 'Booking tidak dibatalkan otomatis — koordinasikan dengan admin klinik.'
+                $conflicts->count().' booking aktif pada tanggal tersebut berada di luar jadwal baru. '
+                .'Booking tidak dibatalkan otomatis — koordinasikan dengan admin klinik.'
             );
         }
 
@@ -173,10 +174,10 @@ class DoctorScheduleController extends DoctorPortalController
      * sebulan penuh). Sekarang satu query untuk semua tanggal, lalu difilter
      * di memori memakai jadwal efektif masing-masing tanggal.
      *
-     * @param  \Illuminate\Support\Collection<int, DoctorScheduleException>  $exceptions
-     * @return \Illuminate\Support\Collection<string, int>
+     * @param  Collection<int, DoctorScheduleException>  $exceptions
+     * @return Collection<string, int>
      */
-    private function conflictCounts(\App\Models\Doctor $doctor, $exceptions)
+    private function conflictCounts(Doctor $doctor, $exceptions)
     {
         if ($exceptions->isEmpty()) {
             return collect();
@@ -191,7 +192,7 @@ class DoctorScheduleController extends DoctorPortalController
             ->where('doctor_id', $doctor->id)
             ->where('clinic_id', $doctor->clinic_id)
             ->whereIn('status', ['pending', 'confirmed'])
-            ->whereIn(\Illuminate\Support\Facades\DB::raw('DATE(booking_date)'), $dates->all())
+            ->whereIn(DB::raw('DATE(booking_date)'), $dates->all())
             ->get(['booking_date', 'booking_time'])
             ->groupBy(fn (Booking $booking) => Carbon::parse($booking->booking_date)->toDateString());
 

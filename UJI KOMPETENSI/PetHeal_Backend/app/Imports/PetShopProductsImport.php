@@ -53,7 +53,7 @@ use Maatwebsite\Excel\Concerns\WithLimit;
  * pesan "File tidak bisa dibaca". Dengan penanda ini semua sheet baru
  * diputus setelah seluruh sheet selesai dibaca.
  */
-class PetShopProductsImport implements ToCollection, WithLimit, WithCalculatedFormulas, HasReferencesToOtherSheets, WithCustomCsvSettings
+class PetShopProductsImport implements HasReferencesToOtherSheets, ToCollection, WithCalculatedFormulas, WithCustomCsvSettings, WithLimit
 {
     private const MAX_HEADER_SCAN = 20;
 
@@ -134,8 +134,7 @@ class PetShopProductsImport implements ToCollection, WithLimit, WithCalculatedFo
         private readonly string $duplicateStrategy = 'update',
         private readonly ?int $clinicId = null,
         private readonly ?string $csvDelimiter = null,
-    ) {
-    }
+    ) {}
 
     public function getCsvSettings(): array
     {
@@ -216,7 +215,7 @@ class PetShopProductsImport implements ToCollection, WithLimit, WithCalculatedFo
             }
         }
 
-        if (!$this->headerFound) {
+        if (! $this->headerFound) {
             return;
         }
 
@@ -300,21 +299,25 @@ class PetShopProductsImport implements ToCollection, WithLimit, WithCalculatedFo
 
             if ($validator->fails()) {
                 $this->fail($rowNumber, $payload, implode(' ', $validator->errors()->all()));
+
                 continue;
             }
 
             if ($discount !== null && $discount >= $price) {
                 $this->fail($rowNumber, $payload, 'Harga diskon harus lebih rendah dari harga normal.');
+
                 continue;
             }
 
-            if (!$this->clinicId) {
+            if (! $this->clinicId) {
                 $this->fail($rowNumber, $payload, 'Import membutuhkan konteks klinik. Pilih klinik terlebih dahulu.');
+
                 continue;
             }
 
             if (isset($this->seenSkus[$sku])) {
                 $this->fail($rowNumber, $payload, "SKU {$sku} muncul lebih dari sekali di file ini.");
+
                 continue;
             }
             $this->seenSkus[$sku] = true;
@@ -327,6 +330,7 @@ class PetShopProductsImport implements ToCollection, WithLimit, WithCalculatedFo
             // yang sudah ada tidak boleh berpindah produk lewat file.
             if ($existingVariant && (int) $existingVariant->product?->clinic_id !== (int) $this->clinicId) {
                 $this->fail($rowNumber, $payload, "SKU {$sku} sudah dipakai produk klinik lain.");
+
                 continue;
             }
 
@@ -337,11 +341,13 @@ class PetShopProductsImport implements ToCollection, WithLimit, WithCalculatedFo
                     $payload,
                     "SKU {$sku} sudah terdaftar pada produk \"{$existingVariant->product?->name}\". Gunakan SKU lain atau samakan nama produknya."
                 );
+
                 continue;
             }
 
             if ($existingVariant && $this->duplicateStrategy === 'skip') {
                 $this->summary['skipped']++;
+
                 continue;
             }
 
@@ -408,7 +414,8 @@ class PetShopProductsImport implements ToCollection, WithLimit, WithCalculatedFo
                     $this->summary['success']++;
                 });
             } catch (\Throwable $e) {
-                $this->fail($rowNumber, $payload, 'Baris tidak bisa disimpan: ' . $e->getMessage());
+                $this->fail($rowNumber, $payload, 'Baris tidak bisa disimpan: '.$e->getMessage());
+
                 continue;
             }
         }
@@ -698,7 +705,7 @@ class PetShopProductsImport implements ToCollection, WithLimit, WithCalculatedFo
 
         // Buang "Rp", spasi, dan notasi "185.000,-" yang umum di Indonesia.
         $raw = preg_replace('/[^0-9,.]/', '', $text) ?? '';
-        if ($raw === '' || !preg_match('/\d/', $raw)) {
+        if ($raw === '' || ! preg_match('/\d/', $raw)) {
             return null;
         }
 
@@ -722,7 +729,7 @@ class PetShopProductsImport implements ToCollection, WithLimit, WithCalculatedFo
             $raw = str_replace([',', '.'], '', $raw);
         }
 
-        if (!is_numeric($raw)) {
+        if (! is_numeric($raw)) {
             return null;
         }
 

@@ -177,7 +177,7 @@ class OtpMailDeliveryTest extends TestCase
     {
         Mail::fake();
 
-        $email = 'status.' . strtolower(Str::random(6)) . '@petheal.test';
+        $email = 'status.'.strtolower(Str::random(6)).'@petheal.test';
 
         /** @var OtpService $otp */
         $otp = app(OtpService::class);
@@ -193,7 +193,7 @@ class OtpMailDeliveryTest extends TestCase
 
     public function test_otp_status_command_says_when_no_code_exists(): void
     {
-        $this->artisan('petheal:otp-status', ['email' => 'kosong.' . strtolower(Str::random(6)) . '@petheal.test'])
+        $this->artisan('petheal:otp-status', ['email' => 'kosong.'.strtolower(Str::random(6)).'@petheal.test'])
             ->expectsOutputToContain('Tidak ada kode OTP')
             ->assertSuccessful();
     }
@@ -205,12 +205,12 @@ class OtpMailDeliveryTest extends TestCase
         Mail::shouldReceive('to')->andReturnSelf();
         Mail::shouldReceive('send')->andThrow(new \RuntimeException('535 auth failed'));
 
-        $email = 'gagal.' . strtolower(Str::random(6)) . '@petheal.test';
+        $email = 'gagal.'.strtolower(Str::random(6)).'@petheal.test';
 
         $response = $this->postJson('/api/auth/register/request-otp', [
             'name' => 'Calon Pemilik',
             'email' => $email,
-            'password' => 'rahasia12345',
+            'password' => 'KuatSekali2026',
         ]);
 
         $response->assertOk()
@@ -229,12 +229,12 @@ class OtpMailDeliveryTest extends TestCase
     {
         Mail::fake();
 
-        $email = 'sukses.' . strtolower(Str::random(6)) . '@petheal.test';
+        $email = 'sukses.'.strtolower(Str::random(6)).'@petheal.test';
 
         $this->postJson('/api/auth/register/request-otp', [
             'name' => 'Calon Pemilik',
             'email' => $email,
-            'password' => 'rahasia12345',
+            'password' => 'KuatSekali2026',
         ])
             ->assertOk()
             ->assertJsonPath('mail_sent', true);

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\Admin\PaymentController;
 use App\Models\Booking;
 use App\Models\Clinic;
 use App\Models\Doctor;
@@ -32,11 +33,17 @@ class DataIntegrityGuardsTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private Clinic $clinic;
+
     private User $admin;
+
     private User $patient;
+
     private Doctor $doctor;
+
     private Service $service;
+
     private Pet $pet;
 
     protected function setUp(): void
@@ -47,8 +54,8 @@ class DataIntegrityGuardsTest extends TestCase
         $this->suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'Guard Clinic ' . $this->suffix,
-            'slug' => 'guard-' . $this->suffix,
+            'name' => 'Guard Clinic '.$this->suffix,
+            'slug' => 'guard-'.$this->suffix,
             'address' => 'Jl. Guard No. 1',
             'is_active' => true,
         ]);
@@ -56,8 +63,8 @@ class DataIntegrityGuardsTest extends TestCase
         $mkUser = function (string $tag, string $role) {
             return User::create([
                 'name' => $tag,
-                'email' => $tag . $this->suffix . '@guard.test',
-                'password' => Hash::make('password123'),
+                'email' => $tag.$this->suffix.'@guard.test',
+                'password' => Hash::make('UjiKuat2026'),
                 'role' => $role,
                 'clinic_id' => $role === 'user' ? null : $this->clinic->id,
             ]);
@@ -67,7 +74,7 @@ class DataIntegrityGuardsTest extends TestCase
         $this->patient = $mkUser('gpatient', 'user');
 
         $this->doctor = Doctor::create([
-            'name' => 'Dr Guard ' . $this->suffix,
+            'name' => 'Dr Guard '.$this->suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -77,7 +84,7 @@ class DataIntegrityGuardsTest extends TestCase
         ]);
 
         $this->service = Service::create([
-            'name' => 'Konsultasi Guard ' . $this->suffix,
+            'name' => 'Konsultasi Guard '.$this->suffix,
             'price' => 100000,
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -115,7 +122,7 @@ class DataIntegrityGuardsTest extends TestCase
         $token = $user->createToken('guard-test')->plainTextToken;
 
         return $this->withHeaders([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
             'X-Clinic-Slug' => $this->clinic->slug,
         ]);
@@ -137,7 +144,7 @@ class DataIntegrityGuardsTest extends TestCase
         ]);
 
         $this->actingAs($this->admin)
-            ->delete('/admin/doctors/' . $this->doctor->id)
+            ->delete('/admin/doctors/'.$this->doctor->id)
             ->assertRedirect(route('admin.doctors.index'));
 
         // Profil tetap ada tetapi nonaktif, dan riwayat klinis utuh.
@@ -152,7 +159,7 @@ class DataIntegrityGuardsTest extends TestCase
     public function test_deleting_doctor_without_history_removes_profile(): void
     {
         $spare = Doctor::create([
-            'name' => 'Dr Tanpa Riwayat ' . $this->suffix,
+            'name' => 'Dr Tanpa Riwayat '.$this->suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -162,7 +169,7 @@ class DataIntegrityGuardsTest extends TestCase
         ]);
 
         $this->actingAs($this->admin)
-            ->delete('/admin/doctors/' . $spare->id)
+            ->delete('/admin/doctors/'.$spare->id)
             ->assertRedirect(route('admin.doctors.index'));
 
         $this->assertDatabaseMissing('doctors', ['id' => $spare->id]);
@@ -224,7 +231,7 @@ class DataIntegrityGuardsTest extends TestCase
     private function collectedTotal(): float
     {
         // Constructor butuh FCMService; bisa diselesaikan container.
-        $controller = app(\App\Http\Controllers\Admin\PaymentController::class);
+        $controller = app(PaymentController::class);
         $method = new \ReflectionMethod($controller, 'paymentStats');
         $method->setAccessible(true);
 

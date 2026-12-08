@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
+use Tests\Concerns\LogsInAsStaff;
 use Tests\TestCase;
 
 /**
@@ -28,17 +29,28 @@ use Tests\TestCase;
 class Phase6IntegrationWorkflowsTest extends TestCase
 {
     use DatabaseTransactions;
+    use LogsInAsStaff;
 
     private string $suffix;
+
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $superAdmin;
+
     private User $adminA;
+
     private User $adminB;
+
     private User $ownerA;
+
     private Doctor $doctorA;
+
     private Doctor $doctorB;
+
     private Service $serviceA;
+
     private Pet $petA;
 
     protected function setUp(): void
@@ -50,8 +62,8 @@ class Phase6IntegrationWorkflowsTest extends TestCase
 
         $mkClinic = function (string $tag) {
             return Clinic::create([
-                'name' => 'INT ' . $tag . ' ' . $this->suffix,
-                'slug' => 'int-' . strtolower($tag) . '-' . $this->suffix,
+                'name' => 'INT '.$tag.' '.$this->suffix,
+                'slug' => 'int-'.strtolower($tag).'-'.$this->suffix,
                 'address' => 'Jl. INT',
                 'is_active' => true,
             ]);
@@ -60,14 +72,14 @@ class Phase6IntegrationWorkflowsTest extends TestCase
         $this->clinicB = $mkClinic('B');
 
         $this->superAdmin = User::create([
-            'name' => 'intsuper', 'email' => 'intsuper' . $this->suffix . '@int.test',
-            'password' => Hash::make('password123'),
+            'name' => 'intsuper', 'email' => 'intsuper'.$this->suffix.'@int.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'super_admin', 'clinic_id' => null,
         ]);
         $mkAdmin = function (string $tag, int $clinicId) {
             return User::create([
-                'name' => $tag, 'email' => $tag . $this->suffix . '@int.test',
-                'password' => Hash::make('password123'),
+                'name' => $tag, 'email' => $tag.$this->suffix.'@int.test',
+                'password' => Hash::make('UjiKuat2026'),
                 'role' => 'clinic_admin', 'clinic_id' => $clinicId,
             ]);
         };
@@ -75,8 +87,8 @@ class Phase6IntegrationWorkflowsTest extends TestCase
         $this->adminB = $mkAdmin('intadminb', $this->clinicB->id);
 
         $this->ownerA = User::create([
-            'name' => 'intownera', 'email' => 'intownera' . $this->suffix . '@int.test',
-            'password' => Hash::make('password123'),
+            'name' => 'intownera', 'email' => 'intownera'.$this->suffix.'@int.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user', 'clinic_id' => $this->clinicA->id,
         ]);
         $this->petA = Pet::create([
@@ -86,7 +98,7 @@ class Phase6IntegrationWorkflowsTest extends TestCase
 
         $mkDoctor = function (int $clinicId, string $tag) {
             return Doctor::create([
-                'name' => 'Dr INT ' . $tag, 'specialization' => 'Umum',
+                'name' => 'Dr INT '.$tag, 'specialization' => 'Umum',
                 'is_active' => true, 'clinic_id' => $clinicId,
                 'available_days' => ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
                 'start_time' => '08:00:00', 'end_time' => '17:00:00',
@@ -96,7 +108,7 @@ class Phase6IntegrationWorkflowsTest extends TestCase
         $this->doctorB = $mkDoctor($this->clinicB->id, 'B');
 
         $this->serviceA = Service::create([
-            'name' => 'Layanan INT ' . $this->suffix, 'price' => 120000,
+            'name' => 'Layanan INT '.$this->suffix, 'price' => 120000,
             'is_active' => true, 'clinic_id' => $this->clinicA->id,
         ]);
     }
@@ -107,7 +119,7 @@ class Phase6IntegrationWorkflowsTest extends TestCase
         $token = $user->createToken('phase6-test')->plainTextToken;
 
         return $this->withHeaders(array_merge([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
         ], $headers));
     }
@@ -121,7 +133,7 @@ class Phase6IntegrationWorkflowsTest extends TestCase
 
     public function test_clinic_lifecycle_end_to_end(): void
     {
-        $slug = 'int-life-' . $this->suffix;
+        $slug = 'int-life-'.$this->suffix;
 
         // Create -> admin provisioned with correct binding.
         $this->actingAs($this->superAdmin)->post('/admin/clinics', [
@@ -130,7 +142,7 @@ class Phase6IntegrationWorkflowsTest extends TestCase
         ])->assertRedirect(route('admin.clinics.index'));
 
         $clinic = Clinic::where('slug', $slug)->firstOrFail();
-        $admin = User::where('email', 'admin@' . $slug . '.com')->firstOrFail();
+        $admin = User::where('email', 'admin@'.$slug.'.com')->firstOrFail();
         $this->assertEquals('clinic_admin', $admin->role);
         $this->assertEquals($clinic->id, $admin->clinic_id);
 
@@ -138,7 +150,7 @@ class Phase6IntegrationWorkflowsTest extends TestCase
         // actingAs(superAdmin) persists in-test; drop it first.
         auth()->logout();
         $this->post('/admin/login', [
-            'email' => $admin->email, 'password' => 'password123',
+            'email' => $admin->email, 'password' => 'UjiKuat2026',
         ]);
         // Password is random now; login with known password fails -> prove
         // provisioning does NOT use a guessable password.
@@ -157,7 +169,7 @@ class Phase6IntegrationWorkflowsTest extends TestCase
 
         // Deactivate -> tenant locked out, data preserved.
         $this->actingAs($this->superAdmin)
-            ->post('/admin/clinics/' . $clinic->id . '/toggle-active')
+            ->post('/admin/clinics/'.$clinic->id.'/toggle-active')
             ->assertRedirect();
         $this->assertFalse((bool) $clinic->fresh()->is_active);
         $this->assertEquals(1, Doctor::where('clinic_id', $clinic->id)->count());
@@ -165,12 +177,12 @@ class Phase6IntegrationWorkflowsTest extends TestCase
         auth()->logout();
         auth()->logout();
         $this->post('/admin/login', [
-            'email' => $admin->email, 'password' => 'password123',
+            'email' => $admin->email, 'password' => 'UjiKuat2026',
         ])->assertSessionHasErrors('email');
 
         // Reactivate ->:x access restored, ownership intact.
         $this->actingAs($this->superAdmin)
-            ->post('/admin/clinics/' . $clinic->id . '/toggle-active')
+            ->post('/admin/clinics/'.$clinic->id.'/toggle-active')
             ->assertRedirect();
         $this->assertTrue((bool) $clinic->fresh()->is_active);
         $this->assertEquals($clinic->id, Doctor::where('name', 'Dr Life')->first()->clinic_id);
@@ -180,7 +192,7 @@ class Phase6IntegrationWorkflowsTest extends TestCase
 
     public function test_join_request_end_to_end(): void
     {
-        $email = 'joiner' . $this->suffix . '@int.test';
+        $email = 'joiner'.$this->suffix.'@int.test';
 
         Mail::fake();
 
@@ -188,7 +200,7 @@ class Phase6IntegrationWorkflowsTest extends TestCase
         $this->post('/admin/register', [
             'clinic_id' => $this->clinicA->id,
             'name' => 'Joiner', 'email' => $email,
-            'password' => 'password123', 'password_confirmation' => 'password123',
+            'password' => 'UjiKuat2026', 'password_confirmation' => 'UjiKuat2026',
         ])->assertRedirect(route('admin.register'));
 
         $this->assertDatabaseMissing('clinic_join_requests', ['email' => $email]);
@@ -208,7 +220,7 @@ class Phase6IntegrationWorkflowsTest extends TestCase
         // Sejak audit P0-3, akses gabung klinik wajib disetujui PEMILIK klinik.
         // Super admin tidak bisa memberi akses sendirian.
         $this->actingAs($this->superAdmin)
-            ->post('/admin/join-requests/' . $req->id . '/approve')
+            ->post('/admin/join-requests/'.$req->id.'/approve')
             ->assertSessionHasErrors('email');
         $this->assertEquals('pending', $req->fresh()->status);
 
@@ -222,7 +234,7 @@ class Phase6IntegrationWorkflowsTest extends TestCase
         $this->assertEquals($this->clinicA->id, $user->clinic_id);
 
         auth()->logout();
-        $this->post('/admin/login', ['email' => $email, 'password' => 'password123'])
+        $this->loginStaff($email)
             ->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticatedAs($user);
     }
@@ -245,12 +257,12 @@ class Phase6IntegrationWorkflowsTest extends TestCase
         $this->assertEquals(120000, (float) $booking->remaining_amount);
 
         // 2. Web: admin confirms.
-        $this->actingAs($this->adminA)->post('/admin/bookings/' . $bookingId . '/confirm')->assertRedirect();
+        $this->actingAs($this->adminA)->post('/admin/bookings/'.$bookingId.'/confirm')->assertRedirect();
         $this->assertEquals('confirmed', $booking->fresh()->status);
 
         // 3. Payment: settlement via service (webhook-equivalent) -> paid.
         $svc = app(PaymentStatusService::class);
-        $order = 'BOOKING-' . $bookingId . '-' . (int) (microtime(true) * 1000);
+        $order = 'BOOKING-'.$bookingId.'-'.(int) (microtime(true) * 1000);
         $r = $svc->applyTransactionStatus($booking, $order, 'settlement', 'qris', 120000, []);
         $this->assertTrue($r['updated']);
         $this->assertEquals('paid', $r['booking']->payment_status);
@@ -259,7 +271,7 @@ class Phase6IntegrationWorkflowsTest extends TestCase
         // Late duplicate/pending/stale-failed events cannot downgrade.
         $dup = $svc->applyTransactionStatus($booking->fresh(), $order, 'settlement', 'qris', 120000, []);
         $this->assertTrue($dup['duplicate']);
-        $late = $svc->applyTransactionStatus($booking->fresh(), $order . '-x', 'expire', 'qris', 120000, []);
+        $late = $svc->applyTransactionStatus($booking->fresh(), $order.'-x', 'expire', 'qris', 120000, []);
         $this->assertFalse($late['updated']);
         $this->assertEquals('paid', $late['booking']->payment_status);
 
@@ -275,14 +287,14 @@ class Phase6IntegrationWorkflowsTest extends TestCase
         $this->assertEquals($this->clinicA->id, $record->clinic_id);
 
         // 5. API: owner reads the record; tenant B cannot.
-        $this->apiAs($this->ownerA)->getJson('/api/medical-records/' . $record->id)->assertOk();
+        $this->apiAs($this->ownerA)->getJson('/api/medical-records/'.$record->id)->assertOk();
 
         $ownerB = User::create([
-            'name' => 'intownerb', 'email' => 'intownerb' . $this->suffix . '@int.test',
-            'password' => Hash::make('password123'),
+            'name' => 'intownerb', 'email' => 'intownerb'.$this->suffix.'@int.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user', 'clinic_id' => $this->clinicB->id,
         ]);
-        $this->apiAs($ownerB)->getJson('/api/medical-records/' . $record->id)->assertStatus(404);
+        $this->apiAs($ownerB)->getJson('/api/medical-records/'.$record->id)->assertStatus(404);
     }
 
     public function test_double_booking_same_slot_rejected(): void
@@ -332,10 +344,10 @@ class Phase6IntegrationWorkflowsTest extends TestCase
     {
         $mkRecord = function ($ownerEmail, $pet, $doctor, $clinicId, $diag) {
             $owner = User::where('email', $ownerEmail)->first();
-            if (!$owner) {
+            if (! $owner) {
                 $owner = User::create([
                     'name' => $ownerEmail, 'email' => $ownerEmail,
-                    'password' => Hash::make('password123'),
+                    'password' => Hash::make('UjiKuat2026'),
                     'role' => 'user', 'clinic_id' => $clinicId,
                 ]);
             }
@@ -358,19 +370,19 @@ class Phase6IntegrationWorkflowsTest extends TestCase
 
         $petB = Pet::create([
             'user_id' => User::create([
-                'name' => 'intownerb2', 'email' => 'intownerb2' . $this->suffix . '@int.test',
-                'password' => Hash::make('password123'),
+                'name' => 'intownerb2', 'email' => 'intownerb2'.$this->suffix.'@int.test',
+                'password' => Hash::make('UjiKuat2026'),
                 'role' => 'user', 'clinic_id' => $this->clinicB->id,
             ])->id,
             'name' => 'IntPetB', 'species' => 'Dog', 'gender' => 'female',
         ]);
 
-        $mkRecord('intownera' . $this->suffix . '@int.test', $this->petA, $this->doctorA, $this->clinicA->id, 'DiagA-UNIQUE-' . $this->suffix);
-        $mkRecord('intownerb2' . $this->suffix . '@int.test', $petB, $this->doctorB, $this->clinicB->id, 'DiagB-UNIQUE-' . $this->suffix);
+        $mkRecord('intownera'.$this->suffix.'@int.test', $this->petA, $this->doctorA, $this->clinicA->id, 'DiagA-UNIQUE-'.$this->suffix);
+        $mkRecord('intownerb2'.$this->suffix.'@int.test', $petB, $this->doctorB, $this->clinicB->id, 'DiagB-UNIQUE-'.$this->suffix);
 
         $csv = $this->actingAs($this->adminA)->get('/admin/medical-records/export/csv')->assertOk()->streamedContent();
-        $this->assertStringContainsString('DiagA-UNIQUE-' . $this->suffix, $csv);
-        $this->assertStringNotContainsString('DiagB-UNIQUE-' . $this->suffix, $csv);
+        $this->assertStringContainsString('DiagA-UNIQUE-'.$this->suffix, $csv);
+        $this->assertStringNotContainsString('DiagB-UNIQUE-'.$this->suffix, $csv);
     }
 
     // ---------- UI walk: no broken pages ----------
@@ -398,7 +410,7 @@ class Phase6IntegrationWorkflowsTest extends TestCase
         $asS()->get('/admin')->assertOk();
         $asS()->get('/admin/clinics')->assertOk();
         $asS()->get('/admin/clinics/create')->assertOk();
-        $asS()->get('/admin/clinics/' . $this->clinicA->id . '/edit')->assertOk();
+        $asS()->get('/admin/clinics/'.$this->clinicA->id.'/edit')->assertOk();
         $asS()->get('/admin/join-requests')->assertOk();
         $asS()->get('/admin/notification-settings')->assertOk();
         $asS()->get('/admin/audit-logs')->assertOk();
@@ -412,7 +424,7 @@ class Phase6IntegrationWorkflowsTest extends TestCase
         $before = $this->apiAs($this->ownerA)->getJson('/api/services')->assertOk();
         $this->assertContains(120000.0, collect($before->json('data'))->pluck('price')->map(fn ($p) => (float) $p)->all());
 
-        $this->actingAs($this->adminA)->put('/admin/services/' . $this->serviceA->id, [
+        $this->actingAs($this->adminA)->put('/admin/services/'.$this->serviceA->id, [
             'name' => $this->serviceA->name, 'price' => 135000,
         ])->assertRedirect(route('admin.services.index'));
 

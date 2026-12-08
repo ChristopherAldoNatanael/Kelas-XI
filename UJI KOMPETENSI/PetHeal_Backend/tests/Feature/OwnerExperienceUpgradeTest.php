@@ -6,6 +6,7 @@ use App\Mail\StaffInviteMail;
 use App\Models\AuditLog;
 use App\Models\Booking;
 use App\Models\Clinic;
+use App\Models\ClinicClosure;
 use App\Models\ClinicExperienceReview;
 use App\Models\Doctor;
 use App\Models\MedicalRecord;
@@ -13,7 +14,7 @@ use App\Models\Notification;
 use App\Models\PatientActivationToken;
 use App\Models\Pet;
 use App\Models\Service;
-use App\Models\StaffInvitation;
+use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Services\ClinicReadinessService;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
@@ -45,10 +46,15 @@ class OwnerExperienceUpgradeTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private Clinic $clinic;
+
     private User $admin;
+
     private User $owner;
+
     private Pet $pet;
+
     private Doctor $doctor;
 
     protected function setUp(): void
@@ -61,11 +67,11 @@ class OwnerExperienceUpgradeTest extends TestCase
         $this->suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'Klinik Upgrade ' . $this->suffix,
-            'slug' => 'klinik-upgrade-' . $this->suffix,
+            'name' => 'Klinik Upgrade '.$this->suffix,
+            'slug' => 'klinik-upgrade-'.$this->suffix,
             'address' => 'Jl. Upgrade 1',
             'phone' => '021-100',
-            'email' => 'upgrade-' . $this->suffix . '@test.local',
+            'email' => 'upgrade-'.$this->suffix.'@test.local',
             'city' => 'Bandung',
             'primary_color' => '#18C964',
             'is_active' => true,
@@ -74,21 +80,21 @@ class OwnerExperienceUpgradeTest extends TestCase
             'operating_days' => ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'],
             'latitude' => -6.9,
             'longitude' => 107.6,
-            'license_number' => 'IZIN-' . $this->suffix,
+            'license_number' => 'IZIN-'.$this->suffix,
         ]);
 
         $this->admin = User::create([
             'name' => 'Admin Upgrade',
-            'email' => 'admin-upgrade-' . $this->suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'admin-upgrade-'.$this->suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->owner = User::create([
             'name' => 'Pemilik Upgrade',
-            'email' => 'owner-upgrade-' . $this->suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'owner-upgrade-'.$this->suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
 
@@ -135,7 +141,7 @@ class OwnerExperienceUpgradeTest extends TestCase
 
     public function test_owner_can_invite_staff_and_staff_activates_own_password(): void
     {
-        $email = 'staff-' . $this->suffix . '@test.local';
+        $email = 'staff-'.$this->suffix.'@test.local';
 
         $response = $this->actingAs($this->admin)->post(route('admin.staff.store'), [
             'name' => 'Resepsionis Baru',
@@ -160,20 +166,20 @@ class OwnerExperienceUpgradeTest extends TestCase
         $this->assertNotNull($token);
 
         $this->post(route('admin.staff.activate', ['token' => $token]), [
-            'password' => 'sandi-baru-123',
-            'password_confirmation' => 'sandi-baru-123',
+            'password' => 'SandiBaru2026',
+            'password_confirmation' => 'SandiBaru2026',
         ])->assertRedirect(route('admin.login'));
 
         $staff = User::where('email', $email)->first();
         $this->assertNotNull($staff);
         $this->assertSame($this->clinic->id, $staff->clinic_id);
         $this->assertSame('admin', $staff->role);
-        $this->assertTrue(Hash::check('sandi-baru-123', $staff->password));
+        $this->assertTrue(Hash::check('SandiBaru2026', $staff->password));
 
         // Tautan yang sama tidak boleh membuat akun kedua.
         $this->post(route('admin.staff.activate', ['token' => $token]), [
-            'password' => 'sandi-baru-456',
-            'password_confirmation' => 'sandi-baru-456',
+            'password' => 'SandiBaru2026',
+            'password_confirmation' => 'SandiBaru2026',
         ])->assertRedirect(route('admin.login'));
 
         $this->assertSame(1, User::where('email', $email)->count());
@@ -183,8 +189,8 @@ class OwnerExperienceUpgradeTest extends TestCase
     {
         $staff = User::create([
             'name' => 'Staf Nonaktif',
-            'email' => 'nonaktif-' . $this->suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'nonaktif-'.$this->suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'admin',
             'clinic_id' => $this->clinic->id,
             'disabled_at' => now(),
@@ -211,8 +217,8 @@ class OwnerExperienceUpgradeTest extends TestCase
         $service = app(ClinicReadinessService::class);
 
         $fresh = Clinic::create([
-            'name' => 'Klinik Kosong ' . $this->suffix,
-            'slug' => 'klinik-kosong-' . $this->suffix,
+            'name' => 'Klinik Kosong '.$this->suffix,
+            'slug' => 'klinik-kosong-'.$this->suffix,
             'address' => 'Jl. Kosong',
             'is_active' => true,
             'is_published' => false,
@@ -263,8 +269,8 @@ class OwnerExperienceUpgradeTest extends TestCase
         Cache::flush();
 
         $clinic = Clinic::create([
-            'name' => 'Klinik Demo ' . $this->suffix,
-            'slug' => 'klinik-demo-' . $this->suffix,
+            'name' => 'Klinik Demo '.$this->suffix,
+            'slug' => 'klinik-demo-'.$this->suffix,
             'address' => 'Jl. Demo',
             'is_active' => true,
             'is_published' => true,
@@ -279,8 +285,8 @@ class OwnerExperienceUpgradeTest extends TestCase
 
         $demoAdmin = User::create([
             'name' => 'Admin Demo',
-            'email' => 'demo-' . $this->suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'demo-'.$this->suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $clinic->id,
         ]);
@@ -311,8 +317,8 @@ class OwnerExperienceUpgradeTest extends TestCase
     public function test_publishing_requires_services_and_rejects_empty_clinic(): void
     {
         $empty = Clinic::create([
-            'name' => 'Klinik Belum Siap ' . $this->suffix,
-            'slug' => 'klinik-belum-siap-' . $this->suffix,
+            'name' => 'Klinik Belum Siap '.$this->suffix,
+            'slug' => 'klinik-belum-siap-'.$this->suffix,
             'address' => 'Jl. Belum Siap',
             'is_active' => true,
             'is_published' => false,
@@ -322,8 +328,8 @@ class OwnerExperienceUpgradeTest extends TestCase
 
         $emptyAdmin = User::create([
             'name' => 'Admin Belum Siap',
-            'email' => 'belumsiap-' . $this->suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'belumsiap-'.$this->suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $empty->id,
         ]);
@@ -468,7 +474,7 @@ class OwnerExperienceUpgradeTest extends TestCase
 
     public function test_clinic_closure_removes_available_slots(): void
     {
-        \App\Models\ClinicClosure::create([
+        ClinicClosure::create([
             'clinic_id' => $this->clinic->id,
             'start_date' => $this->tomorrow(),
             'end_date' => $this->tomorrow(),
@@ -540,7 +546,7 @@ class OwnerExperienceUpgradeTest extends TestCase
     {
         $patient = User::create([
             'name' => 'Pasien Walkin',
-            'email' => 'walkin.' . $this->suffix . '@petheal.local',
+            'email' => 'walkin.'.$this->suffix.'@petheal.local',
             'password' => Hash::make(Str::random(32)),
             'role' => 'user',
         ]);
@@ -553,12 +559,12 @@ class OwnerExperienceUpgradeTest extends TestCase
             'expires_at' => now()->addDays(7),
         ]);
 
-        $email = 'pasien-asli-' . $this->suffix . '@test.local';
+        $email = 'pasien-asli-'.$this->suffix.'@test.local';
 
         $this->post(route('patient.activate', ['token' => $token]), [
             'email' => $email,
-            'password' => 'sandi-pasien-1',
-            'password_confirmation' => 'sandi-pasien-1',
+            'password' => 'PasienKuat2026',
+            'password_confirmation' => 'PasienKuat2026',
         ])->assertOk();
 
         $this->assertSame($email, $patient->fresh()->email);
@@ -633,21 +639,21 @@ class OwnerExperienceUpgradeTest extends TestCase
 
     public function test_service_offer_expiry_command_marks_expired_offers(): void
     {
-        $request = \App\Models\ServiceRequest::create([
-            'code' => 'SR-' . strtoupper(Str::random(6)),
+        $request = ServiceRequest::create([
+            'code' => 'SR-'.strtoupper(Str::random(6)),
             'user_id' => $this->owner->id,
             'clinic_id' => $this->clinic->id,
             'pet_id' => $this->pet->id,
             'need_type' => 'consultation',
             'complaint' => 'Kontrol rutin',
-            'status' => \App\Models\ServiceRequest::STATUS_OFFERED,
+            'status' => ServiceRequest::STATUS_OFFERED,
             'offer_valid_until' => Carbon::now()->subHour(),
         ]);
 
         $this->artisan('service-requests:expire-offers')->assertSuccessful();
 
         $this->assertSame(
-            \App\Models\ServiceRequest::STATUS_EXPIRED,
+            ServiceRequest::STATUS_EXPIRED,
             $request->fresh()->status
         );
     }

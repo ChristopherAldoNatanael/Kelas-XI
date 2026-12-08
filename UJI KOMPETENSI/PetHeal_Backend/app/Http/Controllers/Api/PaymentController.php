@@ -3,19 +3,21 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
 use App\Models\Booking;
 use App\Models\MedicalRecord;
 use App\Models\Payment;
-use App\Services\MidtransService;
 use App\Services\MidtransAccountGateway;
+use App\Services\MidtransService;
 use App\Services\PaymentAccountResolver;
 use App\Services\PaymentGatewayException;
 use App\Services\PaymentRoutingException;
 use App\Services\PaymentService;
 use App\Services\PaymentStatusService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class PaymentController extends Controller
 {
@@ -107,7 +109,7 @@ class PaymentController extends Controller
                 ],
             ];
 
-            if (!$availability['available']) {
+            if (! $availability['available']) {
                 return response()->json([
                     'success' => false,
                     'message' => __('payments.routing_unavailable'),
@@ -136,7 +138,7 @@ class PaymentController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal memeriksa kesiapan pembayaran. Kode kesalahan: ' . $reference,
+                'message' => 'Gagal memeriksa kesiapan pembayaran. Kode kesalahan: '.$reference,
                 'code' => 'server_error',
                 'reference' => $reference,
                 'data' => [
@@ -151,19 +153,19 @@ class PaymentController extends Controller
     /**
      * Create a Midtrans Snap token for a booking payment.
      *
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function createSnapToken(Request $request)
     {
         try {
             $user = Auth::user();
 
-            if (!$user) {
+            if (! $user) {
                 Log::warning('Unauthenticated attempt to create snap token');
+
                 return response()->json([
                     'success' => false,
-                    'message' => 'Unauthenticated.'
+                    'message' => 'Unauthenticated.',
                 ], 401);
             }
 
@@ -180,7 +182,7 @@ class PaymentController extends Controller
             ]);
 
             $parsedOrder = $this->parsePaymentOrderId($validated['transaction_details']['order_id']);
-            if (!$parsedOrder || $parsedOrder['prefix'] !== 'BOOKING') {
+            if (! $parsedOrder || $parsedOrder['prefix'] !== 'BOOKING') {
                 return response()->json([
                     'success' => false,
                     'message' => 'Invalid booking order ID',
@@ -190,7 +192,7 @@ class PaymentController extends Controller
             $bookingId = $parsedOrder['target_id'];
             $booking = $user->bookings()->find($bookingId);
 
-            if (!$booking) {
+            if (! $booking) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Booking not found',
@@ -261,17 +263,18 @@ class PaymentController extends Controller
         } catch (PaymentGatewayException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to create snap token: ' . $e->getMessage(),
+                'message' => 'Failed to create snap token: '.$e->getMessage(),
             ], 502);
         } catch (\RuntimeException $e) {
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage(),
             ], 422);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             Log::warning('Validation error in createSnapToken', [
                 'errors' => $e->errors(),
             ]);
+
             return response()->json([
                 'success' => false,
                 'message' => 'Invalid request data',
@@ -282,7 +285,7 @@ class PaymentController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal membuat transaksi pembayaran. Kode kesalahan: ' . $reference,
+                'message' => 'Gagal membuat transaksi pembayaran. Kode kesalahan: '.$reference,
                 'code' => 'server_error',
                 'reference' => $reference,
             ], 500);
@@ -291,7 +294,7 @@ class PaymentController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal membuat transaksi pembayaran. Kode kesalahan: ' . $reference,
+                'message' => 'Gagal membuat transaksi pembayaran. Kode kesalahan: '.$reference,
                 'code' => 'server_error',
                 'reference' => $reference,
             ], 500);
@@ -301,23 +304,22 @@ class PaymentController extends Controller
     /**
      * Get transaction status from Midtrans.
      *
-     * @param string $orderId
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function getTransactionStatus(string $orderId)
     {
         try {
             $user = Auth::user();
 
-            if (!$user) {
+            if (! $user) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Unauthenticated.'
+                    'message' => 'Unauthenticated.',
                 ], 401);
             }
 
             $parsedOrder = $this->parsePaymentOrderId($orderId);
-            if (!$parsedOrder) {
+            if (! $parsedOrder) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Invalid order ID',
@@ -332,7 +334,7 @@ class PaymentController extends Controller
                     ->first();
             }
 
-            if (!$owned) {
+            if (! $owned) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Payment target not found',
@@ -364,11 +366,11 @@ class PaymentController extends Controller
                 'errors' => ['upstream_status' => $result['status']],
             ], $result['status']);
         } catch (\Exception $e) {
-            $reference = $this->logServerError($e, 'getTransactionStatus order ' . $orderId);
+            $reference = $this->logServerError($e, 'getTransactionStatus order '.$orderId);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal mengambil status transaksi. Kode kesalahan: ' . $reference,
+                'message' => 'Gagal mengambil status transaksi. Kode kesalahan: '.$reference,
                 'code' => 'server_error',
                 'reference' => $reference,
             ], 500);
@@ -387,7 +389,7 @@ class PaymentController extends Controller
             ]);
 
             $user = Auth::user();
-            if (!$user) {
+            if (! $user) {
                 return response()->json([
                     'success' => false,
                     'message' => 'User not authenticated',
@@ -401,7 +403,7 @@ class PaymentController extends Controller
             ]);
 
             $parsedOrder = $this->parsePaymentOrderId($orderId);
-            if (!$parsedOrder) {
+            if (! $parsedOrder) {
                 Log::warning('Payment sync invalid order id format', [
                     'order_id' => $orderId,
                     'user_id' => $user->id,
@@ -442,7 +444,7 @@ class PaymentController extends Controller
                     ->first();
             }
 
-            if (!$paymentTarget) {
+            if (! $paymentTarget) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Payment target not found',
@@ -451,7 +453,7 @@ class PaymentController extends Controller
 
             $result = $this->fetchProviderStatus($orderId);
 
-            if (!$result['success']) {
+            if (! $result['success']) {
                 return response()->json([
                     'success' => false,
                     'message' => $result['message'],
@@ -542,12 +544,12 @@ class PaymentController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => ($paymentRowChanged || !($updateResult['duplicate'] ?? false))
+                'message' => ($paymentRowChanged || ! ($updateResult['duplicate'] ?? false))
                     ? 'Payment status synchronized successfully'
                     : 'Payment status already synchronized',
                 'data' => $responseData,
             ]);
-        } catch (\Illuminate\Validation\ValidationException $e) {
+        } catch (ValidationException $e) {
             return response()->json([
                 'success' => false,
                 'message' => 'Invalid request data',
@@ -558,7 +560,7 @@ class PaymentController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal menyinkronkan status pembayaran. Kode kesalahan: ' . $reference,
+                'message' => 'Gagal menyinkronkan status pembayaran. Kode kesalahan: '.$reference,
                 'code' => 'server_error',
                 'reference' => $reference,
             ], 500);
@@ -568,9 +570,7 @@ class PaymentController extends Controller
     /**
      * Create a Snap token for remaining payment (after DP).
      *
-     * @param Request $request
-     * @param int $bookingId
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function createRemainingPaymentSnapToken(Request $request, int $bookingId)
     {
@@ -588,20 +588,20 @@ class PaymentController extends Controller
 
             $user = Auth::user();
 
-            if (!$user) {
+            if (! $user) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'User not authenticated'
+                    'message' => 'User not authenticated',
                 ], 401);
             }
 
             // Find booking
             $booking = $user->bookings()->find($bookingId);
 
-            if (!$booking) {
+            if (! $booking) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Booking not found'
+                    'message' => 'Booking not found',
                 ], 404);
             }
 
@@ -613,7 +613,7 @@ class PaymentController extends Controller
             if ($booking->payment_status === 'paid') {
                 return response()->json([
                     'success' => false,
-                    'message' => 'This booking is already fully paid'
+                    'message' => 'This booking is already fully paid',
                 ], 400);
             }
 
@@ -625,14 +625,14 @@ class PaymentController extends Controller
             if (in_array($booking->status, ['cancelled', 'completed'], true)) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Remaining payment is not available for this booking'
+                    'message' => 'Remaining payment is not available for this booking',
                 ], 400);
             }
 
             if ((float) $booking->paid_amount <= 0) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Complete the first payment before paying the remainder'
+                    'message' => 'Complete the first payment before paying the remainder',
                 ], 400);
             }
 
@@ -643,7 +643,7 @@ class PaymentController extends Controller
             if ($remainingAmount <= 0) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'No remaining amount to pay'
+                    'message' => 'No remaining amount to pay',
                 ], 400);
             }
 
@@ -689,7 +689,7 @@ class PaymentController extends Controller
         } catch (PaymentGatewayException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to create snap token: ' . $e->getMessage(),
+                'message' => 'Failed to create snap token: '.$e->getMessage(),
             ], 502);
         } catch (\RuntimeException $e) {
             return response()->json([
@@ -697,11 +697,11 @@ class PaymentController extends Controller
                 'message' => $e->getMessage(),
             ], 422);
         } catch (\Throwable $e) {
-            $reference = $this->logServerError($e, 'createRemainingPaymentSnapToken booking ' . $bookingId);
+            $reference = $this->logServerError($e, 'createRemainingPaymentSnapToken booking '.$bookingId);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal membuat transaksi pelunasan. Kode kesalahan: ' . $reference,
+                'message' => 'Gagal membuat transaksi pelunasan. Kode kesalahan: '.$reference,
                 'code' => 'server_error',
                 'reference' => $reference,
             ], 500);
@@ -762,28 +762,27 @@ class PaymentController extends Controller
     /**
      * Get booking payment status.
      *
-     * @param int $bookingId
-     * @return \Illuminate\Http\JsonResponse
+     * @return JsonResponse
      */
     public function getBookingPaymentStatus(int $bookingId)
     {
         try {
             $user = Auth::user();
 
-            if (!$user) {
+            if (! $user) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Unauthenticated.'
+                    'message' => 'Unauthenticated.',
                 ], 401);
             }
 
             // Find booking
             $booking = $user->bookings()->find($bookingId);
 
-            if (!$booking) {
+            if (! $booking) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Booking not found'
+                    'message' => 'Booking not found',
                 ], 404);
             }
 
@@ -801,11 +800,11 @@ class PaymentController extends Controller
                 ],
             ]);
         } catch (\Exception $e) {
-            $reference = $this->logServerError($e, 'getBookingPaymentStatus booking ' . $bookingId);
+            $reference = $this->logServerError($e, 'getBookingPaymentStatus booking '.$bookingId);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal mengambil status pembayaran booking. Kode kesalahan: ' . $reference,
+                'message' => 'Gagal mengambil status pembayaran booking. Kode kesalahan: '.$reference,
                 'code' => 'server_error',
                 'reference' => $reference,
             ], 500);
@@ -822,7 +821,7 @@ class PaymentController extends Controller
      */
     private function logServerError(\Throwable $e, string $context): string
     {
-        $reference = 'ERR-' . strtoupper(substr(bin2hex(random_bytes(6)), 0, 8));
+        $reference = 'ERR-'.strtoupper(substr(bin2hex(random_bytes(6)), 0, 8));
 
         Log::error("Payment API failure [{$reference}] {$context}", [
             'exception' => $e::class,

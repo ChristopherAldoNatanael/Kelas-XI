@@ -13,9 +13,7 @@ class MedicalRecordExportService
 {
     public const MAX_TTL_MINUTES = 1440;
 
-    public function __construct(private AuditTrailService $audit)
-    {
-    }
+    public function __construct(private AuditTrailService $audit) {}
 
     /**
      * @return array{export: MedicalRecordExport, token: string}

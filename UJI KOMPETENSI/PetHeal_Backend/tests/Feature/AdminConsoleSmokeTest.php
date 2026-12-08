@@ -37,45 +37,45 @@ class AdminConsoleSmokeTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $clinic = Clinic::create([
-            'name' => 'Smoke ' . $suffix,
-            'slug' => 'smoke-' . $suffix,
+            'name' => 'Smoke '.$suffix,
+            'slug' => 'smoke-'.$suffix,
             'address' => 'Jl. Smoke',
             'is_active' => true,
         ]);
 
         $admin = User::create([
-            'name' => 'smokeadmin' . $suffix,
-            'email' => 'smokeadmin' . $suffix . '@smoke.test',
-            'password' => Hash::make('password123'),
+            'name' => 'smokeadmin'.$suffix,
+            'email' => 'smokeadmin'.$suffix.'@smoke.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $clinic->id,
         ]);
 
         $super = User::create([
-            'name' => 'smokesuper' . $suffix,
-            'email' => 'smokesuper' . $suffix . '@smoke.test',
-            'password' => Hash::make('password123'),
+            'name' => 'smokesuper'.$suffix,
+            'email' => 'smokesuper'.$suffix.'@smoke.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'super_admin',
             'clinic_id' => null,
         ]);
 
         $owner = User::create([
-            'name' => 'Smoke Owner ' . $suffix,
-            'email' => 'smokeowner' . $suffix . '@smoke.test',
-            'password' => Hash::make('password123'),
+            'name' => 'Smoke Owner '.$suffix,
+            'email' => 'smokeowner'.$suffix.'@smoke.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => $clinic->id,
         ]);
 
         $pet = Pet::create([
             'user_id' => $owner->id,
-            'name' => 'Smoke Pet ' . $suffix,
+            'name' => 'Smoke Pet '.$suffix,
             'species' => 'Cat',
             'gender' => 'male',
         ]);
 
         $doctor = Doctor::create([
-            'name' => 'Dr Smoke ' . $suffix,
+            'name' => 'Dr Smoke '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $clinic->id,
@@ -85,7 +85,7 @@ class AdminConsoleSmokeTest extends TestCase
         ]);
 
         $service = Service::create([
-            'name' => 'Smoke Service ' . $suffix,
+            'name' => 'Smoke Service '.$suffix,
             'description' => 'x',
             'price' => 50000,
             'duration_minutes' => 30,
@@ -125,23 +125,23 @@ class AdminConsoleSmokeTest extends TestCase
             '/admin',
             '/admin/schedule',
             '/admin/bookings',
-            '/admin/bookings/' . $booking->id,
+            '/admin/bookings/'.$booking->id,
             '/admin/doctors',
             '/admin/doctors/create',
-            '/admin/doctors/' . $doctor->id,
-            '/admin/doctors/' . $doctor->id . '/edit',
-            '/admin/doctors/' . $doctor->id . '/schedule',
+            '/admin/doctors/'.$doctor->id,
+            '/admin/doctors/'.$doctor->id.'/edit',
+            '/admin/doctors/'.$doctor->id.'/schedule',
             '/admin/services',
             '/admin/services/create',
-            '/admin/services/' . $service->id . '/edit',
+            '/admin/services/'.$service->id.'/edit',
             '/admin/medical-records',
-            '/admin/medical-records/' . $record->id,
-            '/admin/medical-records/' . $record->id . '/edit',
-            '/admin/medical-records/create/' . $booking->id,
+            '/admin/medical-records/'.$record->id,
+            '/admin/medical-records/'.$record->id.'/edit',
+            '/admin/medical-records/create/'.$booking->id,
             '/admin/users',
             '/admin/users/create',
-            '/admin/users/' . $owner->id,
-            '/admin/users/' . $owner->id . '/edit',
+            '/admin/users/'.$owner->id,
+            '/admin/users/'.$owner->id.'/edit',
             '/admin/payments',
             '/admin/audit-logs',
             '/admin/settings',
@@ -154,7 +154,7 @@ class AdminConsoleSmokeTest extends TestCase
                 $response = $this->actingAs($admin)
                     ->withSession(['app_locale' => $locale])
                     ->get($page);
-                $this->assertSame(200, $response->getStatusCode(), "FAILED PAGE [{$locale}]: {$page} -> " . $response->headers->get('Location'));
+                $this->assertSame(200, $response->getStatusCode(), "FAILED PAGE [{$locale}]: {$page} -> ".$response->headers->get('Location'));
             }
         }
 
@@ -162,7 +162,7 @@ class AdminConsoleSmokeTest extends TestCase
             '/admin',
             '/admin/clinics',
             '/admin/clinics/create',
-            '/admin/clinics/' . $clinic->id . '/edit',
+            '/admin/clinics/'.$clinic->id.'/edit',
             '/admin/join-requests',
             '/admin/notification-settings',
             '/admin/schedule',
@@ -174,8 +174,8 @@ class AdminConsoleSmokeTest extends TestCase
 
         // payments/{id} diarahkan ke detail booking (perilaku lama).
         $this->actingAs($admin)
-            ->get('/admin/payments/' . $booking->id)
-            ->assertRedirect(route('admin.bookings.show', $booking->id) . '#pembayaran');
+            ->get('/admin/payments/'.$booking->id)
+            ->assertRedirect(route('admin.bookings.show', $booking->id).'#pembayaran');
 
         // Profil klinik sudah dikonsolidasikan ke tab Pengaturan.
         $this->actingAs($admin)
@@ -194,7 +194,7 @@ class AdminConsoleSmokeTest extends TestCase
                 $response = $this->actingAs($super)
                     ->withSession(['app_locale' => $locale])
                     ->get($page);
-                $this->assertSame(200, $response->getStatusCode(), "FAILED PAGE [{$locale}]: {$page} -> " . $response->headers->get('Location'));
+                $this->assertSame(200, $response->getStatusCode(), "FAILED PAGE [{$locale}]: {$page} -> ".$response->headers->get('Location'));
             }
         }
     }
@@ -212,37 +212,37 @@ class AdminConsoleSmokeTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $clinic = Clinic::create([
-            'name' => 'Smoke Page ' . $suffix,
-            'slug' => 'smoke-page-' . $suffix,
+            'name' => 'Smoke Page '.$suffix,
+            'slug' => 'smoke-page-'.$suffix,
             'address' => 'Jl. Smoke',
             'is_active' => true,
         ]);
 
         $admin = User::create([
-            'name' => 'smokepage' . $suffix,
-            'email' => 'smokepage' . $suffix . '@smoke.test',
-            'password' => Hash::make('password123'),
+            'name' => 'smokepage'.$suffix,
+            'email' => 'smokepage'.$suffix.'@smoke.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $clinic->id,
         ]);
 
         $owner = User::create([
-            'name' => 'Smoke Page Owner ' . $suffix,
-            'email' => 'smokepageowner' . $suffix . '@smoke.test',
-            'password' => Hash::make('password123'),
+            'name' => 'Smoke Page Owner '.$suffix,
+            'email' => 'smokepageowner'.$suffix.'@smoke.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => $clinic->id,
         ]);
 
         $pet = Pet::create([
             'user_id' => $owner->id,
-            'name' => 'Smoke Page Pet ' . $suffix,
+            'name' => 'Smoke Page Pet '.$suffix,
             'species' => 'Cat',
             'gender' => 'male',
         ]);
 
         $doctor = Doctor::create([
-            'name' => 'Dr Smoke Page ' . $suffix,
+            'name' => 'Dr Smoke Page '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $clinic->id,
@@ -282,40 +282,41 @@ class AdminConsoleSmokeTest extends TestCase
      * di daftar pembayaran. Test ini mengunci label yang benar.
      */
     public function test_dp_pending_bookings_show_a_translated_label(): void
-    {        $suffix = strtolower(Str::random(6));
+    {
+        $suffix = strtolower(Str::random(6));
 
         $clinic = Clinic::create([
-            'name' => 'Smoke DP ' . $suffix,
-            'slug' => 'smoke-dp-' . $suffix,
+            'name' => 'Smoke DP '.$suffix,
+            'slug' => 'smoke-dp-'.$suffix,
             'address' => 'Jl. Smoke DP',
             'is_active' => true,
         ]);
 
         $admin = User::create([
-            'name' => 'smokedp' . $suffix,
-            'email' => 'smokedp' . $suffix . '@smoke.test',
-            'password' => Hash::make('password123'),
+            'name' => 'smokedp'.$suffix,
+            'email' => 'smokedp'.$suffix.'@smoke.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $clinic->id,
         ]);
 
         $owner = User::create([
-            'name' => 'Smoke DP Owner ' . $suffix,
-            'email' => 'smokedpowner' . $suffix . '@smoke.test',
-            'password' => Hash::make('password123'),
+            'name' => 'Smoke DP Owner '.$suffix,
+            'email' => 'smokedpowner'.$suffix.'@smoke.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => $clinic->id,
         ]);
 
         $pet = Pet::create([
             'user_id' => $owner->id,
-            'name' => 'Smoke DP Pet ' . $suffix,
+            'name' => 'Smoke DP Pet '.$suffix,
             'species' => 'Cat',
             'gender' => 'male',
         ]);
 
         $doctor = Doctor::create([
-            'name' => 'Dr Smoke DP ' . $suffix,
+            'name' => 'Dr Smoke DP '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $clinic->id,
@@ -341,7 +342,7 @@ class AdminConsoleSmokeTest extends TestCase
         ]);
 
         foreach (['id', 'en'] as $locale) {
-            foreach (['/admin/payments', '/admin/bookings', '/admin/bookings/' . $booking->id] as $page) {
+            foreach (['/admin/payments', '/admin/bookings', '/admin/bookings/'.$booking->id] as $page) {
                 $response = $this->actingAs($admin)
                     ->withSession(['app_locale' => $locale])
                     ->get($page);
@@ -363,53 +364,53 @@ class AdminConsoleSmokeTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $clinic = Clinic::create([
-            'name' => 'Smoke Delete ' . $suffix,
-            'slug' => 'smoke-delete-' . $suffix,
+            'name' => 'Smoke Delete '.$suffix,
+            'slug' => 'smoke-delete-'.$suffix,
             'address' => 'Jl. Smoke Delete',
             'is_active' => true,
         ]);
 
         $admin = User::create([
-            'name' => 'smokedelete' . $suffix,
-            'email' => 'smokedelete' . $suffix . '@smoke.test',
-            'password' => Hash::make('password123'),
+            'name' => 'smokedelete'.$suffix,
+            'email' => 'smokedelete'.$suffix.'@smoke.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $clinic->id,
         ]);
 
         $otherAdmin = User::create([
-            'name' => 'smokedeleteother' . $suffix,
-            'email' => 'smokedeleteother' . $suffix . '@smoke.test',
-            'password' => Hash::make('password123'),
+            'name' => 'smokedeleteother'.$suffix,
+            'email' => 'smokedeleteother'.$suffix.'@smoke.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $clinic->id,
         ]);
 
         $patientWithHistory = User::create([
-            'name' => 'Smoke History ' . $suffix,
-            'email' => 'smokehistory' . $suffix . '@smoke.test',
-            'password' => Hash::make('password123'),
+            'name' => 'Smoke History '.$suffix,
+            'email' => 'smokehistory'.$suffix.'@smoke.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => $clinic->id,
         ]);
 
         $patientWithoutHistory = User::create([
-            'name' => 'Smoke Empty ' . $suffix,
-            'email' => 'smokeempty' . $suffix . '@smoke.test',
-            'password' => Hash::make('password123'),
+            'name' => 'Smoke Empty '.$suffix,
+            'email' => 'smokeempty'.$suffix.'@smoke.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => $clinic->id,
         ]);
 
         $pet = Pet::create([
             'user_id' => $patientWithHistory->id,
-            'name' => 'Smoke Delete Pet ' . $suffix,
+            'name' => 'Smoke Delete Pet '.$suffix,
             'species' => 'Cat',
             'gender' => 'male',
         ]);
 
         $doctor = Doctor::create([
-            'name' => 'Dr Smoke Delete ' . $suffix,
+            'name' => 'Dr Smoke Delete '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $clinic->id,
@@ -467,37 +468,37 @@ class AdminConsoleSmokeTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $clinic = Clinic::create([
-            'name' => 'Smoke Pay ' . $suffix,
-            'slug' => 'smoke-pay-' . $suffix,
+            'name' => 'Smoke Pay '.$suffix,
+            'slug' => 'smoke-pay-'.$suffix,
             'address' => 'Jl. Smoke Pay',
             'is_active' => true,
         ]);
 
         $admin = User::create([
-            'name' => 'smokepay' . $suffix,
-            'email' => 'smokepay' . $suffix . '@smoke.test',
-            'password' => Hash::make('password123'),
+            'name' => 'smokepay'.$suffix,
+            'email' => 'smokepay'.$suffix.'@smoke.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $clinic->id,
         ]);
 
         $owner = User::create([
-            'name' => 'Smoke Pay Owner ' . $suffix,
-            'email' => 'smokepayowner' . $suffix . '@smoke.test',
-            'password' => Hash::make('password123'),
+            'name' => 'Smoke Pay Owner '.$suffix,
+            'email' => 'smokepayowner'.$suffix.'@smoke.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => $clinic->id,
         ]);
 
         $pet = Pet::create([
             'user_id' => $owner->id,
-            'name' => 'Smoke Pay Pet ' . $suffix,
+            'name' => 'Smoke Pay Pet '.$suffix,
             'species' => 'Cat',
             'gender' => 'male',
         ]);
 
         $doctor = Doctor::create([
-            'name' => 'Dr Smoke Pay ' . $suffix,
+            'name' => 'Dr Smoke Pay '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $clinic->id,
@@ -549,37 +550,37 @@ class AdminConsoleSmokeTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $clinic = Clinic::create([
-            'name' => 'Smoke PDF ' . $suffix,
-            'slug' => 'smoke-pdf-' . $suffix,
+            'name' => 'Smoke PDF '.$suffix,
+            'slug' => 'smoke-pdf-'.$suffix,
             'address' => 'Jl. Smoke PDF',
             'is_active' => true,
         ]);
 
         $admin = User::create([
-            'name' => 'smokepdf' . $suffix,
-            'email' => 'smokepdf' . $suffix . '@smoke.test',
-            'password' => Hash::make('password123'),
+            'name' => 'smokepdf'.$suffix,
+            'email' => 'smokepdf'.$suffix.'@smoke.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $clinic->id,
         ]);
 
         $owner = User::create([
-            'name' => 'Smoke PDF Owner ' . $suffix,
-            'email' => 'smokepdfowner' . $suffix . '@smoke.test',
-            'password' => Hash::make('password123'),
+            'name' => 'Smoke PDF Owner '.$suffix,
+            'email' => 'smokepdfowner'.$suffix.'@smoke.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => $clinic->id,
         ]);
 
         $pet = Pet::create([
             'user_id' => $owner->id,
-            'name' => 'Smoke PDF Pet ' . $suffix,
+            'name' => 'Smoke PDF Pet '.$suffix,
             'species' => 'Cat',
             'gender' => 'male',
         ]);
 
         $doctor = Doctor::create([
-            'name' => 'Dr Smoke PDF ' . $suffix,
+            'name' => 'Dr Smoke PDF '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $clinic->id,
@@ -624,16 +625,16 @@ class AdminConsoleSmokeTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $clinic = Clinic::create([
-            'name' => 'Smoke Audit ' . $suffix,
-            'slug' => 'smoke-audit-' . $suffix,
+            'name' => 'Smoke Audit '.$suffix,
+            'slug' => 'smoke-audit-'.$suffix,
             'address' => 'Jl. Smoke Audit',
             'is_active' => true,
         ]);
 
         $admin = User::create([
-            'name' => 'smokeaudit' . $suffix,
-            'email' => 'smokeaudit' . $suffix . '@smoke.test',
-            'password' => Hash::make('password123'),
+            'name' => 'smokeaudit'.$suffix,
+            'email' => 'smokeaudit'.$suffix.'@smoke.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $clinic->id,
         ]);

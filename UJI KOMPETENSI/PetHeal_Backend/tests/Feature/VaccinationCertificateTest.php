@@ -17,9 +17,9 @@ class VaccinationCertificateTest extends TestCase
     private function owner(string $suffix): User
     {
         return User::create([
-            'name' => 'Pemilik Vaksin ' . $suffix,
-            'email' => 'vax-' . $suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'name' => 'Pemilik Vaksin '.$suffix,
+            'email' => 'vax-'.$suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
     }
@@ -45,9 +45,9 @@ class VaccinationCertificateTest extends TestCase
 
         $token = $owner->createToken('vax-owner')->plainTextToken;
         $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
-        ])->get('/api/pets/' . $pet->id . '/vaccination-certificate');
+        ])->get('/api/pets/'.$pet->id.'/vaccination-certificate');
 
         $response->assertOk();
         $this->assertStringContainsString('application/pdf', (string) $response->headers->get('content-type'));
@@ -71,9 +71,9 @@ class VaccinationCertificateTest extends TestCase
 
         $token = $owner->createToken('vax-empty')->plainTextToken;
         $this->withHeaders([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
-        ])->getJson('/api/pets/' . $pet->id . '/vaccination-certificate')
+        ])->getJson('/api/pets/'.$pet->id.'/vaccination-certificate')
             ->assertStatus(422)
             ->assertJsonPath('success', false);
     }
@@ -82,7 +82,7 @@ class VaccinationCertificateTest extends TestCase
     {
         $suffix = strtolower(Str::random(6));
         $owner = $this->owner($suffix);
-        $other = $this->owner('other-' . $suffix);
+        $other = $this->owner('other-'.$suffix);
         $pet = Pet::create([
             'user_id' => $owner->id,
             'name' => 'Milo Vaksin',
@@ -97,9 +97,9 @@ class VaccinationCertificateTest extends TestCase
 
         $token = $other->createToken('vax-other')->plainTextToken;
         $this->withHeaders([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
-        ])->getJson('/api/pets/' . $pet->id . '/vaccination-certificate')
+        ])->getJson('/api/pets/'.$pet->id.'/vaccination-certificate')
             ->assertNotFound();
     }
 }

@@ -17,8 +17,8 @@ class PaymentStatusService
         // Date-ranged dashboards are intentionally not cached, so there is no
         // per-range key to invalidate.
         $suffix = $clinicId ?: 'all';
-        Cache::forget('payment_stats_c' . $suffix);
-        Cache::forget('dashboard_stats_v4_c' . $suffix . '_all');
+        Cache::forget('payment_stats_c'.$suffix);
+        Cache::forget('dashboard_stats_v4_c'.$suffix.'_all');
     }
 
     /**
@@ -60,7 +60,7 @@ class PaymentStatusService
             // payloads never carry these; guards against corrupt delivery).
             if ($gross <= 0 && ($normalizedStatus === 'settlement'
                 || ($normalizedStatus === 'capture' && ($fraudStatus === '' || $fraudStatus === 'accept')))) {
-                \Illuminate\Support\Facades\Log::warning('Ignoring non-positive payment amount', [
+                Log::warning('Ignoring non-positive payment amount', [
                     'order_id' => $orderId,
                     'gross' => $grossAmount,
                 ]);
@@ -204,7 +204,7 @@ class PaymentStatusService
                 || ($normalizedStatus === 'capture' && ($fraudStatus === '' || $fraudStatus === 'accept'));
 
             if ($isSuccessful && $gross <= 0) {
-                \Illuminate\Support\Facades\Log::warning('Ignoring non-positive payment amount', [
+                Log::warning('Ignoring non-positive payment amount', [
                     'order_id' => $orderId,
                     'gross' => $grossAmount,
                 ]);

@@ -19,6 +19,7 @@ use App\Services\PaymentReconciliationService;
 use App\Services\PaymentService;
 use App\Services\ResolvedPaymentAccount;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
@@ -46,15 +47,23 @@ class ClinicPaymentRoutingTest extends TestCase
     use DatabaseTransactions;
 
     private const KEY_A = 'SB-Mid-server-CLINIC-A-SECRET';
+
     private const KEY_B = 'SB-Mid-server-CLINIC-B-SECRET';
+
     private const KEY_CENTRAL = 'SB-Mid-server-CENTRAL-SECRET';
 
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $superAdmin;
+
     private User $adminA;
+
     private User $patient;
+
     private Doctor $doctorA;
+
     private Doctor $doctorB;
 
     protected function setUp(): void
@@ -81,17 +90,17 @@ class ClinicPaymentRoutingTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinicA = Clinic::create([
-            'name' => 'Routing A ' . $suffix, 'slug' => 'routing-a-' . $suffix,
+            'name' => 'Routing A '.$suffix, 'slug' => 'routing-a-'.$suffix,
             'address' => 'Jl. A', 'is_active' => true,
         ]);
         $this->clinicB = Clinic::create([
-            'name' => 'Routing B ' . $suffix, 'slug' => 'routing-b-' . $suffix,
+            'name' => 'Routing B '.$suffix, 'slug' => 'routing-b-'.$suffix,
             'address' => 'Jl. B', 'is_active' => true,
         ]);
 
         $mk = fn (string $tag, string $role, ?int $clinicId) => User::create([
-            'name' => $tag, 'email' => $tag . $suffix . '@routing.test',
-            'password' => Hash::make('password123'), 'role' => $role, 'clinic_id' => $clinicId,
+            'name' => $tag, 'email' => $tag.$suffix.'@routing.test',
+            'password' => Hash::make('UjiKuat2026'), 'role' => $role, 'clinic_id' => $clinicId,
         ]);
 
         $this->superAdmin = $mk('rsuper', 'super_admin', null);
@@ -107,7 +116,7 @@ class ClinicPaymentRoutingTest extends TestCase
         $this->configureClinic($this->clinicA, 'MERCHANT-A', self::KEY_A);
 
         $booking = $this->makeBooking($this->clinicA, ['total_amount' => 50000]);
-        $orderId = 'BOOKING-' . $booking->id . '-' . (int) (microtime(true) * 1000);
+        $orderId = 'BOOKING-'.$booking->id.'-'.(int) (microtime(true) * 1000);
 
         $this->apiAs($this->patient)->postJson('/api/payment/snap-token', [
             'transaction_details' => [
@@ -138,7 +147,7 @@ class ClinicPaymentRoutingTest extends TestCase
             'paid_amount' => 0,
         ]);
 
-        $orderId = 'BOOKING-' . $booking->id . '-' . (int) (microtime(true) * 1000);
+        $orderId = 'BOOKING-'.$booking->id.'-'.(int) (microtime(true) * 1000);
 
         $this->apiAs($this->patient)->postJson('/api/payment/snap-token', [
             'transaction_details' => [
@@ -174,7 +183,7 @@ class ClinicPaymentRoutingTest extends TestCase
         // Nominal dari request tidak boleh menimpa nominal database.
         $this->apiAs($this->patient)->postJson('/api/payment/snap-token', [
             'transaction_details' => [
-                'order_id' => 'BOOKING-' . $booking->id . '-999',
+                'order_id' => 'BOOKING-'.$booking->id.'-999',
                 'gross_amount' => 1000,
             ],
         ])->assertStatus(422);
@@ -190,14 +199,14 @@ class ClinicPaymentRoutingTest extends TestCase
 
         $this->apiAs($this->patient)->postJson('/api/payment/snap-token', [
             'transaction_details' => [
-                'order_id' => 'BOOKING-' . $bookingA->id . '-' . (int) (microtime(true) * 1000),
+                'order_id' => 'BOOKING-'.$bookingA->id.'-'.(int) (microtime(true) * 1000),
                 'gross_amount' => 50000,
             ],
         ])->assertOk();
 
         $this->apiAs($this->patient)->postJson('/api/payment/snap-token', [
             'transaction_details' => [
-                'order_id' => 'BOOKING-' . $bookingB->id . '-' . (int) (microtime(true) * 1000 + 1),
+                'order_id' => 'BOOKING-'.$bookingB->id.'-'.(int) (microtime(true) * 1000 + 1),
                 'gross_amount' => 60000,
             ],
         ])->assertOk();
@@ -216,7 +225,7 @@ class ClinicPaymentRoutingTest extends TestCase
 
         $this->apiAs($this->patient)->postJson('/api/payment/snap-token', [
             'transaction_details' => [
-                'order_id' => 'BOOKING-' . $booking->id . '-' . (int) (microtime(true) * 1000),
+                'order_id' => 'BOOKING-'.$booking->id.'-'.(int) (microtime(true) * 1000),
                 'gross_amount' => 40000,
             ],
         ])->assertOk()->assertJsonPath('data.routing_source', ResolvedPaymentAccount::SOURCE_CENTRAL_FALLBACK);
@@ -240,7 +249,7 @@ class ClinicPaymentRoutingTest extends TestCase
 
         $this->apiAs($this->patient)->postJson('/api/payment/snap-token', [
             'transaction_details' => [
-                'order_id' => 'BOOKING-' . $booking->id . '-' . (int) (microtime(true) * 1000),
+                'order_id' => 'BOOKING-'.$booking->id.'-'.(int) (microtime(true) * 1000),
                 'gross_amount' => 45000,
             ],
         ])->assertStatus(422)
@@ -261,7 +270,7 @@ class ClinicPaymentRoutingTest extends TestCase
 
         $this->apiAs($this->patient)->postJson('/api/payment/snap-token', [
             'transaction_details' => [
-                'order_id' => 'BOOKING-' . $booking->id . '-' . (int) (microtime(true) * 1000),
+                'order_id' => 'BOOKING-'.$booking->id.'-'.(int) (microtime(true) * 1000),
                 'gross_amount' => 20000,
             ],
         ])->assertStatus(422)
@@ -342,7 +351,7 @@ class ClinicPaymentRoutingTest extends TestCase
         $booking = $this->makeBooking($this->clinicA, ['total_amount' => 15000]);
         $this->apiAs($this->patient)->postJson('/api/payment/snap-token', [
             'transaction_details' => [
-                'order_id' => 'BOOKING-' . $booking->id . '-' . (int) (microtime(true) * 1000),
+                'order_id' => 'BOOKING-'.$booking->id.'-'.(int) (microtime(true) * 1000),
                 'gross_amount' => 15000,
             ],
         ])->assertOk();
@@ -396,7 +405,7 @@ class ClinicPaymentRoutingTest extends TestCase
         Http::fake(['*' => Http::response(['token' => 'snap-2', 'redirect_url' => 'https://x', 'transaction_id' => 'tx-2'], 200)]);
 
         $this->apiAs($this->patient)
-            ->postJson('/api/payment/remaining/' . $booking->id)
+            ->postJson('/api/payment/remaining/'.$booking->id)
             ->assertOk()
             ->assertJsonPath('data.gross_amount', 70000)
             ->assertJsonPath('data.routing_source', ResolvedPaymentAccount::SOURCE_CLINIC);
@@ -432,7 +441,7 @@ class ClinicPaymentRoutingTest extends TestCase
         $this->createPaidReadyBookingPayment($this->clinicA, 30000, $booking->id);
 
         $this->apiAs($this->patient)
-            ->postJson('/api/payment/remaining/' . $booking->id, [
+            ->postJson('/api/payment/remaining/'.$booking->id, [
                 'enabled_payments' => ['other_qris'],
             ])
             ->assertOk()
@@ -475,7 +484,7 @@ class ClinicPaymentRoutingTest extends TestCase
         $this->createPaidReadyBookingPayment($this->clinicA, 30000, $booking->id);
 
         $this->apiAs($this->patient)
-            ->postJson('/api/payment/remaining/' . $booking->id, [
+            ->postJson('/api/payment/remaining/'.$booking->id, [
                 'enabled_payments' => ['bca_va'],
             ])
             ->assertOk()
@@ -500,7 +509,7 @@ class ClinicPaymentRoutingTest extends TestCase
 
         $this->apiAs($this->patient)->postJson('/api/payment/snap-token', [
             'transaction_details' => [
-                'order_id' => 'BOOKING-' . $booking->id . '-' . (int) (microtime(true) * 1000),
+                'order_id' => 'BOOKING-'.$booking->id.'-'.(int) (microtime(true) * 1000),
                 'gross_amount' => 50000,
             ],
             'enabled_payments' => ['qris'],
@@ -520,7 +529,7 @@ class ClinicPaymentRoutingTest extends TestCase
         $this->configureClinic($this->clinicA, 'MERCHANT-A', self::KEY_A);
 
         $order = ProductOrder::create([
-            'order_number' => 'ORD-' . strtoupper(Str::random(8)),
+            'order_number' => 'ORD-'.strtoupper(Str::random(8)),
             'user_id' => $this->patient->id,
             'clinic_id' => $this->clinicA->id,
             'status' => ProductOrder::STATUS_PENDING_PAYMENT,
@@ -560,7 +569,7 @@ class ClinicPaymentRoutingTest extends TestCase
         $booking = $this->makeBooking($this->clinicA, ['total_amount' => 12000]);
         $response = $this->apiAs($this->patient)->postJson('/api/payment/snap-token', [
             'transaction_details' => [
-                'order_id' => 'BOOKING-' . $booking->id . '-' . (int) (microtime(true) * 1000),
+                'order_id' => 'BOOKING-'.$booking->id.'-'.(int) (microtime(true) * 1000),
                 'gross_amount' => 12000,
             ],
         ])->assertOk();
@@ -604,7 +613,7 @@ class ClinicPaymentRoutingTest extends TestCase
         // Merchant & clinic dari client tidak boleh dipakai; nominal juga
         // selalu dari database.
         $response = $this->apiAs($this->patient)
-            ->postJson('/api/medical-records/' . $record->id . '/pay', [
+            ->postJson('/api/medical-records/'.$record->id.'/pay', [
                 'merchant_id' => 'ATTACKER-MERCHANT',
                 'clinic_id' => $this->clinicB->id,
                 'gross_amount' => 1,
@@ -654,12 +663,12 @@ class ClinicPaymentRoutingTest extends TestCase
         $record = $this->makeMedicalRecord($booking, 15000);
 
         $response = $this->apiAs($this->patient)
-            ->postJson('/api/medical-records/' . $record->id . '/pay')
+            ->postJson('/api/medical-records/'.$record->id.'/pay')
             ->assertOk();
 
         $payment = Payment::where('provider_order_id', $response->json('data.order_id'))->firstOrFail();
 
-        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::swap(new Factory);
         Http::fake([
             '*' => Http::response([
                 'transaction_status' => 'settlement',
@@ -687,7 +696,7 @@ class ClinicPaymentRoutingTest extends TestCase
 
         // SetUp sudah memasang stub '*' untuk Snap. Reset factory supaya
         // respons status transaksi di bawah tidak tertutup stub lama.
-        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::swap(new Factory);
         Http::fake([
             '*' => Http::response([
                 'transaction_status' => 'settlement',
@@ -728,7 +737,7 @@ class ClinicPaymentRoutingTest extends TestCase
         $booking = $this->makeBooking($this->clinicB, ['total_amount' => 30000]);
         $body = [
             'transaction_details' => [
-                'order_id' => 'BOOKING-' . $booking->id . '-' . (int) (microtime(true) * 1000),
+                'order_id' => 'BOOKING-'.$booking->id.'-'.(int) (microtime(true) * 1000),
                 'gross_amount' => 30000,
             ],
         ];
@@ -763,7 +772,7 @@ class ClinicPaymentRoutingTest extends TestCase
 
         $this->apiAs($this->patient)->postJson('/api/payment/snap-token', [
             'transaction_details' => [
-                'order_id' => 'BOOKING-' . $booking->id . '-' . (int) (microtime(true) * 1000),
+                'order_id' => 'BOOKING-'.$booking->id.'-'.(int) (microtime(true) * 1000),
                 'gross_amount' => 30000,
             ],
             'merchant_id' => 'MERCHANT-B',
@@ -796,7 +805,7 @@ class ClinicPaymentRoutingTest extends TestCase
 
         $this->assertSame(0, PaymentCredentialVersion::where('merchant_id', 'MERCHANT-PROD')->count());
 
-        $payload['current_password'] = 'password123';
+        $payload['current_password'] = 'UjiKuat2026';
 
         $this->actingAs($this->adminA)
             ->post('/admin/payment-settings/credentials', $payload)
@@ -810,7 +819,7 @@ class ClinicPaymentRoutingTest extends TestCase
         $versionB = $this->configureClinic($this->clinicB, 'MERCHANT-B', self::KEY_B);
 
         $this->actingAs($this->adminA)
-            ->post('/admin/payment-settings/credentials/' . $versionB->id . '/test')
+            ->post('/admin/payment-settings/credentials/'.$versionB->id.'/test')
             ->assertNotFound();
     }
 
@@ -850,8 +859,8 @@ class ClinicPaymentRoutingTest extends TestCase
     {
         $doctorUser = User::create([
             'name' => 'Dr Blocked',
-            'email' => 'dr-blocked-' . Str::random(6) . '@routing.test',
-            'password' => Hash::make('password123'),
+            'email' => 'dr-blocked-'.Str::random(6).'@routing.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinicA->id,
         ]);
@@ -891,7 +900,7 @@ class ClinicPaymentRoutingTest extends TestCase
         $version = $service->saveCredentials($clinic, [
             'environment' => 'sandbox',
             'merchant_id' => $merchantId,
-            'client_key' => 'SB-Mid-client-' . $merchantId,
+            'client_key' => 'SB-Mid-client-'.$merchantId,
             'server_key' => $serverKey,
         ], $this->superAdmin);
 
@@ -904,7 +913,7 @@ class ClinicPaymentRoutingTest extends TestCase
     private function makeDoctor(Clinic $clinic, string $tag, string $suffix): Doctor
     {
         return Doctor::create([
-            'name' => 'Dr Routing ' . $tag . ' ' . $suffix,
+            'name' => 'Dr Routing '.$tag.' '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $clinic->id,
@@ -918,14 +927,14 @@ class ClinicPaymentRoutingTest extends TestCase
     {
         $doctor = $clinic->id === $this->clinicA->id ? $this->doctorA : $this->doctorB;
         $service = Service::create([
-            'name' => 'Layanan Routing ' . Str::random(5),
+            'name' => 'Layanan Routing '.Str::random(5),
             'price' => 100000,
             'is_active' => true,
             'clinic_id' => $clinic->id,
         ]);
         $pet = Pet::create([
             'user_id' => $this->patient->id,
-            'name' => 'RoutingPet ' . Str::random(4),
+            'name' => 'RoutingPet '.Str::random(4),
             'species' => 'Cat',
             'gender' => 'male',
         ]);
@@ -968,7 +977,7 @@ class ClinicPaymentRoutingTest extends TestCase
             'user_id' => $this->patient->id,
             'payable_type' => Booking::class,
             'payable_id' => $booking->id,
-            'provider_order_id' => 'BOOKING-' . $booking->id . '-' . (int) (microtime(true) * 1000),
+            'provider_order_id' => 'BOOKING-'.$booking->id.'-'.(int) (microtime(true) * 1000),
             'payment_account_id' => $version->payment_account_id,
             'payment_credential_version_id' => $version->id,
             'routing_source' => ResolvedPaymentAccount::SOURCE_CLINIC,
@@ -993,10 +1002,10 @@ class ClinicPaymentRoutingTest extends TestCase
             'status_code' => $statusCode,
             'gross_amount' => $gross,
             'transaction_status' => 'settlement',
-            'transaction_id' => 'tx-' . $payment->id,
+            'transaction_id' => 'tx-'.$payment->id,
             'payment_type' => 'qris',
             'merchant_id' => $merchantId,
-            'signature_key' => hash('sha512', $payment->provider_order_id . $statusCode . $gross . $serverKey),
+            'signature_key' => hash('sha512', $payment->provider_order_id.$statusCode.$gross.$serverKey),
         ];
     }
 
@@ -1007,7 +1016,7 @@ class ClinicPaymentRoutingTest extends TestCase
 
     private function expectedAuth(string $serverKey): string
     {
-        return 'Basic ' . base64_encode($serverKey . ':');
+        return 'Basic '.base64_encode($serverKey.':');
     }
 
     private function snapAuthorizations(): array
@@ -1030,7 +1039,7 @@ class ClinicPaymentRoutingTest extends TestCase
         $token = $user->createToken('routing-test')->plainTextToken;
 
         return $this->withHeaders([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
         ]);
     }

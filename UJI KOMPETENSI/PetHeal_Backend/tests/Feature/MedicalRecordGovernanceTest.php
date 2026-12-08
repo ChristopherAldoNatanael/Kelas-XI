@@ -50,25 +50,25 @@ class MedicalRecordGovernanceTest extends TestCase
         $suffix = Str::lower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'Governance Clinic ' . $suffix,
-            'slug' => 'governance-' . $suffix,
+            'name' => 'Governance Clinic '.$suffix,
+            'slug' => 'governance-'.$suffix,
             'address' => 'Jl. Governance',
             'is_active' => true,
         ]);
 
         $this->owner = User::create([
-            'name' => 'govowner', 'email' => 'govowner' . $suffix . '@gov.test',
-            'password' => Hash::make('password123'), 'role' => 'user',
+            'name' => 'govowner', 'email' => 'govowner'.$suffix.'@gov.test',
+            'password' => Hash::make('UjiKuat2026'), 'role' => 'user',
         ]);
 
         $this->doctor = Doctor::create([
-            'name' => 'Dr Gov ' . $suffix, 'specialization' => 'Umum',
+            'name' => 'Dr Gov '.$suffix, 'specialization' => 'Umum',
             'is_active' => true, 'clinic_id' => $this->clinic->id,
             'available_days' => ['monday'], 'start_time' => '08:00:00', 'end_time' => '17:00:00',
         ]);
 
         $service = Service::create([
-            'name' => 'Layanan Gov ' . $suffix, 'price' => 100000,
+            'name' => 'Layanan Gov '.$suffix, 'price' => 100000,
             'is_active' => true, 'clinic_id' => $this->clinic->id,
         ]);
 
@@ -126,7 +126,7 @@ class MedicalRecordGovernanceTest extends TestCase
     {
         $attachment = MedicalRecordAttachment::create([
             'medical_record_id' => $this->record->id,
-            'path' => 'medical-records/' . $this->record->id . '/hasil.pdf',
+            'path' => 'medical-records/'.$this->record->id.'/hasil.pdf',
             'original_name' => 'hasil.pdf',
             'mime_type' => 'application/pdf',
             'size_bytes' => 10,

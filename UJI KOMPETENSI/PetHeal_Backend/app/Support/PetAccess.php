@@ -59,7 +59,7 @@ final class PetAccess
      */
     public static function permissionFor(User $user, int $petId): ?string
     {
-        $key = $user->id . ':' . $petId;
+        $key = $user->id.':'.$petId;
         if (array_key_exists($key, self::$permissionCache)) {
             return self::$permissionCache[$key];
         }
@@ -107,6 +107,6 @@ final class PetAccess
     /** Dipakai setelah transaksi untuk menghapus cache request yang lama. */
     public static function forget(User $user, int $petId): void
     {
-        unset(self::$permissionCache[$user->id . ':' . $petId]);
+        unset(self::$permissionCache[$user->id.':'.$petId]);
     }
 }

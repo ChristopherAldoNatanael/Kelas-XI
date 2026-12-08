@@ -7,7 +7,9 @@ use Illuminate\Database\Eloquent\Model;
 class NotifiableDiseaseReport extends Model
 {
     public const CLASSIFICATION_SUSPECTED = 'suspected';
+
     public const CLASSIFICATION_PROBABLE = 'probable';
+
     public const CLASSIFICATION_CONFIRMED = 'confirmed';
 
     public const CLASSIFICATIONS = [
@@ -17,9 +19,13 @@ class NotifiableDiseaseReport extends Model
     ];
 
     public const STATUS_DRAFT = 'draft';
+
     public const STATUS_READY = 'ready';
+
     public const STATUS_REPORTED = 'reported';
+
     public const STATUS_VERIFIED = 'verified';
+
     public const STATUS_CANCELLED = 'cancelled';
 
     public const STATUSES = [

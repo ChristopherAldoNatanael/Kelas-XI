@@ -11,6 +11,7 @@ use App\Models\PaymentMethod;
 use App\Models\Pet;
 use App\Models\Service;
 use App\Models\User;
+use App\Rules\StrongPassword;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -29,18 +30,31 @@ class Phase1TenantIsolationTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $userA;
+
     private User $userB;
+
     private User $nullUser;
+
     private User $superAdmin;
+
     private Doctor $doctorA;
+
     private Doctor $doctorB;
+
     private Service $serviceA;
+
     private Service $serviceB;
+
     private Pet $petA;
+
     private Pet $petB;
+
     private PaymentMethod $payMethod;
 
     protected function setUp(): void
@@ -52,23 +66,23 @@ class Phase1TenantIsolationTest extends TestCase
         $this->suffix = Str::random(6);
 
         $this->clinicA = Clinic::create([
-            'name' => 'Audit Clinic A ' . $this->suffix,
-            'slug' => 'audit-a-' . strtolower($this->suffix),
+            'name' => 'Audit Clinic A '.$this->suffix,
+            'slug' => 'audit-a-'.strtolower($this->suffix),
             'address' => 'Jl. Audit A No. 1',
             'is_active' => true,
         ]);
         $this->clinicB = Clinic::create([
-            'name' => 'Audit Clinic B ' . $this->suffix,
-            'slug' => 'audit-b-' . strtolower($this->suffix),
+            'name' => 'Audit Clinic B '.$this->suffix,
+            'slug' => 'audit-b-'.strtolower($this->suffix),
             'address' => 'Jl. Audit B No. 2',
             'is_active' => true,
         ]);
 
         $mkUser = function (string $tag, string $role, ?int $clinicId) {
             return User::create([
-                'name' => $tag . ' ' . $this->suffix,
-                'email' => strtolower($tag) . '-' . $this->suffix . '@audit.test',
-                'password' => Hash::make('password123'),
+                'name' => $tag.' '.$this->suffix,
+                'email' => strtolower($tag).'-'.$this->suffix.'@audit.test',
+                'password' => Hash::make('UjiKuat2026'),
                 'role' => $role,
                 'clinic_id' => $clinicId,
             ]);
@@ -81,7 +95,7 @@ class Phase1TenantIsolationTest extends TestCase
 
         $mkDoctor = function (int $clinicId, string $tag) {
             return Doctor::create([
-                'name' => 'Dr ' . $tag . ' ' . $this->suffix,
+                'name' => 'Dr '.$tag.' '.$this->suffix,
                 'specialization' => 'Umum',
                 'is_active' => true,
                 'clinic_id' => $clinicId,
@@ -94,11 +108,11 @@ class Phase1TenantIsolationTest extends TestCase
         $this->doctorB = $mkDoctor($this->clinicB->id, 'B');
 
         $this->serviceA = Service::create([
-            'name' => 'Konsultasi ' . $this->suffix, 'price' => 100000,
+            'name' => 'Konsultasi '.$this->suffix, 'price' => 100000,
             'is_active' => true, 'clinic_id' => $this->clinicA->id,
         ]);
         $this->serviceB = Service::create([
-            'name' => 'Vaksinasi ' . $this->suffix, 'price' => 200000,
+            'name' => 'Vaksinasi '.$this->suffix, 'price' => 200000,
             'is_active' => true, 'clinic_id' => $this->clinicB->id,
         ]);
 
@@ -112,7 +126,7 @@ class Phase1TenantIsolationTest extends TestCase
         ]);
 
         $this->payMethod = PaymentMethod::create([
-            'name' => 'AuditPay ' . $this->suffix, 'type' => 'qris',
+            'name' => 'AuditPay '.$this->suffix, 'type' => 'qris',
             'is_active' => true,
         ]);
     }
@@ -126,7 +140,7 @@ class Phase1TenantIsolationTest extends TestCase
         $token = $user->createToken('phase1-test')->plainTextToken;
 
         return $this->withHeaders(array_merge([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
         ], $headers));
     }
@@ -148,7 +162,7 @@ class Phase1TenantIsolationTest extends TestCase
 
     public function test_patient_may_read_another_clinic_doctor(): void
     {
-        $res = $this->apiAs($this->userA)->getJson('/api/doctors/' . $this->doctorB->id)
+        $res = $this->apiAs($this->userA)->getJson('/api/doctors/'.$this->doctorB->id)
             ->assertOk();
 
         $this->assertSame($this->clinicB->id, $res->json('data.clinic_id'));
@@ -156,7 +170,7 @@ class Phase1TenantIsolationTest extends TestCase
 
     public function test_patient_may_read_either_clinic_doctor(): void
     {
-        $this->apiAs($this->userB)->getJson('/api/doctors/' . $this->doctorA->id)
+        $this->apiAs($this->userB)->getJson('/api/doctors/'.$this->doctorA->id)
             ->assertOk();
     }
 
@@ -172,7 +186,7 @@ class Phase1TenantIsolationTest extends TestCase
     public function test_patient_catalog_can_be_forced_to_one_clinic(): void
     {
         $res = $this->apiAs($this->userA)
-            ->getJson('/api/doctors?limit=100&clinic_id=' . $this->clinicB->id)
+            ->getJson('/api/doctors?limit=100&clinic_id='.$this->clinicB->id)
             ->assertOk();
         $ids = collect($res->json('data'))->pluck('id')->all();
 
@@ -183,24 +197,24 @@ class Phase1TenantIsolationTest extends TestCase
     public function test_patient_may_read_another_clinic_slots(): void
     {
         $this->apiAs($this->userA)
-            ->getJson('/api/doctors/' . $this->doctorB->id . '/slots?date=' . $this->bookingDate())
+            ->getJson('/api/doctors/'.$this->doctorB->id.'/slots?date='.$this->bookingDate())
             ->assertOk();
     }
 
     public function test_clinic_staff_cannot_read_another_clinic_doctor(): void
     {
         $staffA = User::create([
-            'name' => 'staffA ' . $this->suffix,
-            'email' => 'staffa-' . $this->suffix . '@audit.test',
-            'password' => Hash::make('password123'),
+            'name' => 'staffA '.$this->suffix,
+            'email' => 'staffa-'.$this->suffix.'@audit.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinicA->id,
         ]);
 
-        $this->apiAs($staffA)->getJson('/api/doctors/' . $this->doctorB->id)
+        $this->apiAs($staffA)->getJson('/api/doctors/'.$this->doctorB->id)
             ->assertStatus(404);
         $this->apiAs($staffA)
-            ->getJson('/api/doctors/' . $this->doctorB->id . '/slots?date=' . $this->bookingDate())
+            ->getJson('/api/doctors/'.$this->doctorB->id.'/slots?date='.$this->bookingDate())
             ->assertStatus(404);
     }
 
@@ -238,7 +252,7 @@ class Phase1TenantIsolationTest extends TestCase
             'clinic_id' => $this->clinicB->id,
         ]);
 
-        $this->apiAs($this->userA)->getJson('/api/bookings/' . $bookingB->id)
+        $this->apiAs($this->userA)->getJson('/api/bookings/'.$bookingB->id)
             ->assertStatus(404);
     }
 
@@ -257,7 +271,7 @@ class Phase1TenantIsolationTest extends TestCase
             'clinic_id' => $this->clinicB->id,
         ]);
 
-        $this->apiAs($this->userA)->postJson('/api/doctors/' . $this->doctorB->id . '/reviews', [
+        $this->apiAs($this->userA)->postJson('/api/doctors/'.$this->doctorB->id.'/reviews', [
             'booking_id' => $bookingB->id, 'rating' => 5,
         ])->assertStatus(422);
 
@@ -344,9 +358,9 @@ class Phase1TenantIsolationTest extends TestCase
     public function test_null_clinic_admin_cannot_enter_web_panel(): void
     {
         $admin = User::create([
-            'name' => 'Null Admin ' . $this->suffix,
-            'email' => 'nulladmin-' . $this->suffix . '@audit.test',
-            'password' => Hash::make('password123'),
+            'name' => 'Null Admin '.$this->suffix,
+            'email' => 'nulladmin-'.$this->suffix.'@audit.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => null,
         ]);
@@ -357,9 +371,9 @@ class Phase1TenantIsolationTest extends TestCase
     public function test_bound_clinic_admin_can_enter_web_panel(): void
     {
         $admin = User::create([
-            'name' => 'Bound Admin ' . $this->suffix,
-            'email' => 'boundadmin-' . $this->suffix . '@audit.test',
-            'password' => Hash::make('password123'),
+            'name' => 'Bound Admin '.$this->suffix,
+            'email' => 'boundadmin-'.$this->suffix.'@audit.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinicA->id,
         ]);
@@ -368,7 +382,7 @@ class Phase1TenantIsolationTest extends TestCase
         // binding klinik, bukan rotasi sandi (audit A8). Atribut ini tidak
         // fillable, jadi ditulis eksplisit.
         $admin->forceFill([
-            'password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION,
+            'password_policy_version' => StrongPassword::POLICY_VERSION,
         ])->save();
 
         // Pakai token web (admin.auth memakai guard web + session), bukan
@@ -403,15 +417,15 @@ class Phase1TenantIsolationTest extends TestCase
 
     public function test_public_services_scoped_by_slug(): void
     {
-        $res = $this->getJson('/api/services?clinic_slug=' . $this->clinicA->slug)->assertOk();
+        $res = $this->getJson('/api/services?clinic_slug='.$this->clinicA->slug)->assertOk();
         $ids = collect($res->json('data'))->pluck('id')->all();
         $this->assertContains($this->serviceA->id, $ids);
         $this->assertNotContains($this->serviceB->id, $ids);
 
-        $this->getJson('/api/services?clinic_slug=slug-tidak-ada-' . strtolower($this->suffix))
+        $this->getJson('/api/services?clinic_slug=slug-tidak-ada-'.strtolower($this->suffix))
             ->assertStatus(404);
 
-        $this->getJson('/api/services/' . $this->serviceB->id . '?clinic_slug=' . $this->clinicA->slug)
+        $this->getJson('/api/services/'.$this->serviceB->id.'?clinic_slug='.$this->clinicA->slug)
             ->assertStatus(404);
     }
 
@@ -430,9 +444,9 @@ class Phase1TenantIsolationTest extends TestCase
     public function test_clinic_staff_services_are_still_filtered_by_clinic(): void
     {
         $staffB = User::create([
-            'name' => 'staffB ' . $this->suffix,
-            'email' => 'staffb-' . $this->suffix . '@audit.test',
-            'password' => Hash::make('password123'),
+            'name' => 'staffB '.$this->suffix,
+            'email' => 'staffb-'.$this->suffix.'@audit.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinicB->id,
         ]);
@@ -497,7 +511,7 @@ class Phase1TenantIsolationTest extends TestCase
             ],
         ]));
 
-        $this->assertEquals('Vaksinasi ' . $this->suffix, $this->serviceB->fresh()->name);
+        $this->assertEquals('Vaksinasi '.$this->suffix, $this->serviceB->fresh()->name);
         $this->assertEquals(200000, (float) $this->serviceB->fresh()->price);
 
         $created = Service::where('clinic_id', $this->clinicA->id)
@@ -511,7 +525,7 @@ class Phase1TenantIsolationTest extends TestCase
         $before = Service::count();
         $import = new ServicesImport('update', null);
         $import->collection(collect([
-            ['name' => 'Orphan ' . $this->suffix, 'price' => 10, 'status' => 'active'],
+            ['name' => 'Orphan '.$this->suffix, 'price' => 10, 'status' => 'active'],
         ]));
 
         $this->assertEquals($before, Service::count());

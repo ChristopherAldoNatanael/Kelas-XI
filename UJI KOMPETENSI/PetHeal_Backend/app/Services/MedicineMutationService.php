@@ -27,9 +27,7 @@ use RuntimeException;
  */
 class MedicineMutationService
 {
-    public function __construct(private readonly MedicineStockService $stock)
-    {
-    }
+    public function __construct(private readonly MedicineStockService $stock) {}
 
     /**
      * @param  array<string, mixed>  $data
@@ -39,7 +37,7 @@ class MedicineMutationService
         return DB::transaction(function () use ($data, $clinicId, $userId) {
             $type = (string) ($data['type'] ?? '');
 
-            if (!in_array($type, MedicineStockTransaction::TYPES, true)) {
+            if (! in_array($type, MedicineStockTransaction::TYPES, true)) {
                 throw new RuntimeException('Jenis mutasi tidak dikenal.');
             }
 
@@ -47,7 +45,7 @@ class MedicineMutationService
                 ->where('clinic_id', $clinicId)
                 ->first();
 
-            if (!$medicine) {
+            if (! $medicine) {
                 throw new RuntimeException('Obat tidak ditemukan di klinik ini.');
             }
 
@@ -56,7 +54,7 @@ class MedicineMutationService
                 ->where('clinic_id', $clinicId)
                 ->first();
 
-            if (!$batch) {
+            if (! $batch) {
                 throw new RuntimeException('Batch obat tidak ditemukan di klinik ini.');
             }
 
@@ -69,13 +67,13 @@ class MedicineMutationService
             $sourceTransactionId = null;
             $fromQuarantine = (bool) ($data['from_quarantine'] ?? false);
 
-            if (!empty($data['source_transaction_id'])) {
+            if (! empty($data['source_transaction_id'])) {
                 $source = MedicineStockTransaction::whereKey($data['source_transaction_id'])
                     ->where('clinic_id', $clinicId)
                     ->where('batch_id', $batch->id)
                     ->first();
 
-                if (!$source || !$source->needsFollowUp()) {
+                if (! $source || ! $source->needsFollowUp()) {
                     throw new RuntimeException('Transaksi karantina sumber tidak valid atau sudah ditindaklanjuti.');
                 }
 
@@ -100,12 +98,12 @@ class MedicineMutationService
                 throw new RuntimeException('Jumlah melebihi stok karantina batch ini.');
             }
 
-            if ($type === MedicineStockTransaction::TYPE_RETURN_SUPPLIER && !$fromQuarantine
+            if ($type === MedicineStockTransaction::TYPE_RETURN_SUPPLIER && ! $fromQuarantine
                 && (float) $batch->stock + 0.0001 < $quantity) {
                 throw new RuntimeException('Jumlah retur melebihi stok tersedia batch ini.');
             }
 
-            if ($type === MedicineStockTransaction::TYPE_DISPOSAL && !$fromQuarantine) {
+            if ($type === MedicineStockTransaction::TYPE_DISPOSAL && ! $fromQuarantine) {
                 throw new RuntimeException(
                     'Pemusnahan harus dilakukan dari stok karantina. Karantina batch ini terlebih dahulu.'
                 );
@@ -116,7 +114,7 @@ class MedicineMutationService
             }
 
             if ($type === MedicineStockTransaction::TYPE_ADJUSTMENT
-                && !in_array($data['direction'] ?? null, ['in', 'out'], true)) {
+                && ! in_array($data['direction'] ?? null, ['in', 'out'], true)) {
                 throw new RuntimeException('Arah penyesuaian stok wajib dipilih.');
             }
 
@@ -163,9 +161,9 @@ class MedicineMutationService
         return DB::transaction(function () use ($transaction, $actor) {
             $locked = MedicineStockTransaction::whereKey($transaction->id)->lockForUpdate()->firstOrFail();
 
-            if (!$locked->canProcess()) {
+            if (! $locked->canProcess()) {
                 throw new RuntimeException(
-                    'Transaksi tidak bisa diproses dari status ' . $locked->statusLabel() . '.'
+                    'Transaksi tidak bisa diproses dari status '.$locked->statusLabel().'.'
                 );
             }
 
@@ -187,9 +185,9 @@ class MedicineMutationService
         return DB::transaction(function () use ($transaction, $actor) {
             $locked = MedicineStockTransaction::whereKey($transaction->id)->lockForUpdate()->firstOrFail();
 
-            if (!$locked->canComplete()) {
+            if (! $locked->canComplete()) {
                 throw new RuntimeException(
-                    'Transaksi tidak bisa diselesaikan dari status ' . $locked->statusLabel() . '.'
+                    'Transaksi tidak bisa diselesaikan dari status '.$locked->statusLabel().'.'
                 );
             }
 
@@ -200,7 +198,7 @@ class MedicineMutationService
                 ->lockForUpdate()
                 ->first();
 
-            if (!$batch) {
+            if (! $batch) {
                 throw new RuntimeException('Batch transaksi sudah tidak tersedia.');
             }
 
@@ -240,10 +238,10 @@ class MedicineMutationService
         return DB::transaction(function () use ($transaction, $actor, $reason) {
             $locked = MedicineStockTransaction::whereKey($transaction->id)->lockForUpdate()->firstOrFail();
 
-            if (!$locked->canCancel()) {
+            if (! $locked->canCancel()) {
                 throw new RuntimeException(
-                    'Transaksi berstatus ' . $locked->statusLabel()
-                    . ' tidak bisa dibatalkan. Buat transaksi pembalik bila stok sudah berubah.'
+                    'Transaksi berstatus '.$locked->statusLabel()
+                    .' tidak bisa dibatalkan. Buat transaksi pembalik bila stok sudah berubah.'
                 );
             }
 
@@ -271,7 +269,7 @@ class MedicineMutationService
         return DB::transaction(function () use ($transaction, $actor, $reason) {
             $locked = MedicineStockTransaction::whereKey($transaction->id)->lockForUpdate()->firstOrFail();
 
-            if (!$locked->canReverse()) {
+            if (! $locked->canReverse()) {
                 throw new RuntimeException('Transaksi ini tidak bisa dibalik.');
             }
 
@@ -293,7 +291,7 @@ class MedicineMutationService
                 'type' => MedicineStockTransaction::TYPE_QUARANTINE,
                 'status' => MedicineStockTransaction::STATUS_COMPLETED,
                 'quantity' => $quantity,
-                'reason' => 'Pembalik karantina ' . $locked->reference . ': ' . $reason,
+                'reason' => 'Pembalik karantina '.$locked->reference.': '.$reason,
                 'notes' => $reason,
                 'from_quarantine' => true,
                 'source_transaction_id' => $locked->id,
@@ -310,7 +308,7 @@ class MedicineMutationService
                 $medicine,
                 -$quantity,
                 MedicineStockMovement::TYPE_QUARANTINE,
-                'Pembalik karantina ' . $locked->reference,
+                'Pembalik karantina '.$locked->reference,
                 null,
                 $actor->id,
                 $batch->id,
@@ -322,7 +320,7 @@ class MedicineMutationService
                 $medicine,
                 $quantity,
                 MedicineStockMovement::TYPE_QUARANTINE,
-                'Pembalik karantina ' . $locked->reference,
+                'Pembalik karantina '.$locked->reference,
                 null,
                 $actor->id,
                 $batch->id,
@@ -413,7 +411,7 @@ class MedicineMutationService
         float $quantity,
         User $actor
     ): void {
-        if (!$transaction->from_quarantine) {
+        if (! $transaction->from_quarantine) {
             throw new RuntimeException('Pemusnahan hanya boleh dari stok karantina.');
         }
 
@@ -482,7 +480,7 @@ class MedicineMutationService
     ): void {
         $direction = $transaction->direction;
 
-        if (!in_array($direction, ['in', 'out'], true)) {
+        if (! in_array($direction, ['in', 'out'], true)) {
             throw new RuntimeException('Arah penyesuaian tidak valid.');
         }
 
@@ -505,10 +503,10 @@ class MedicineMutationService
 
     private function generateReference(int $clinicId): string
     {
-        $prefix = 'MUT-' . now()->format('Ymd') . '-';
+        $prefix = 'MUT-'.now()->format('Ymd').'-';
 
         $last = MedicineStockTransaction::where('clinic_id', $clinicId)
-            ->where('reference', 'like', $prefix . '%')
+            ->where('reference', 'like', $prefix.'%')
             ->orderByDesc('id')
             ->value('reference');
 
@@ -517,6 +515,6 @@ class MedicineMutationService
             $sequence = (int) $matches[1] + 1;
         }
 
-        return $prefix . str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
+        return $prefix.str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
     }
 }

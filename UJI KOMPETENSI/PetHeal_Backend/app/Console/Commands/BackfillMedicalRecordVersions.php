@@ -62,7 +62,7 @@ class BackfillMedicalRecordVersions extends Command
         $this->info("Versi dibuat: {$created}");
 
         if ($failed !== []) {
-            $this->error('Gagal: ' . count($failed));
+            $this->error('Gagal: '.count($failed));
             $this->table(['record_id', 'message'], $failed);
 
             return self::FAILURE;

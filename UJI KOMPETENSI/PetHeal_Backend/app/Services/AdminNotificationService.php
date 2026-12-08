@@ -3,11 +3,14 @@
 namespace App\Services;
 
 use App\Models\Booking;
+use App\Models\ChatConversation;
+use App\Models\ChatMessage;
 use App\Models\Notification;
 use App\Models\PrivacyRequest;
 use App\Models\ProductOrder;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -53,7 +56,7 @@ class AdminNotificationService
         array $data = [],
         ?int $exceptUserId = null
     ): int {
-        if (!$clinicId) {
+        if (! $clinicId) {
             return 0;
         }
 
@@ -97,12 +100,12 @@ class AdminNotificationService
         $owner = $booking->user?->name ?? 'Pemilik';
         $doctor = $booking->doctor?->name ?? 'dokter';
         $when = $booking->booking_date
-            ? \Carbon\Carbon::parse($booking->booking_date)->translatedFormat('d M') . ' ' . $booking->booking_time
+            ? Carbon::parse($booking->booking_date)->translatedFormat('d M').' '.$booking->booking_time
             : '';
 
         $this->notifyClinicStaff(
             $booking->clinic_id,
-            'Booking baru · ' . $pet,
+            'Booking baru · '.$pet,
             trim("{$owner} memesan {$pet} dengan {$doctor} ({$when}). Konfirmasi agar pasien mendapat kepastian."),
             self::TYPE_BOOKING,
             [
@@ -122,13 +125,13 @@ class AdminNotificationService
 
         $this->notifyClinicStaff(
             $booking->clinic_id,
-            'Pembayaran ' . $label . ' · ' . ($booking->pet?->name ?? 'Booking #' . $booking->id),
-            'Booking #' . $booking->id . ' menerima pembayaran '
-                . 'Rp ' . number_format((float) $booking->paid_amount, 0, ',', '.')
-                . '. Sisa tagihan Rp ' . number_format((float) $booking->remaining_amount, 0, ',', '.') . '.',
+            'Pembayaran '.$label.' · '.($booking->pet?->name ?? 'Booking #'.$booking->id),
+            'Booking #'.$booking->id.' menerima pembayaran '
+                .'Rp '.number_format((float) $booking->paid_amount, 0, ',', '.')
+                .'. Sisa tagihan Rp '.number_format((float) $booking->remaining_amount, 0, ',', '.').'.',
             self::TYPE_PAYMENT,
             [
-                'url' => route('admin.bookings.show', $booking->getKey()) . '#pembayaran',
+                'url' => route('admin.bookings.show', $booking->getKey()).'#pembayaran',
                 'booking_id' => $booking->getKey(),
             ],
             auth()->id()
@@ -144,7 +147,7 @@ class AdminNotificationService
         string $type = self::TYPE_SYSTEM,
         array $data = []
     ): int {
-        if (!$clinicId || !$doctorUserId) {
+        if (! $clinicId || ! $doctorUserId) {
             return 0;
         }
 
@@ -175,20 +178,20 @@ class AdminNotificationService
 
         $doctorUserId = $booking->doctor?->user_id;
 
-        if (!$doctorUserId) {
+        if (! $doctorUserId) {
             return;
         }
 
         $pet = $booking->pet?->name ?? 'Hewan';
         $owner = $booking->user?->name ?? 'Pemilik';
         $when = $booking->booking_date
-            ? \Carbon\Carbon::parse($booking->booking_date)->translatedFormat('d M') . ' ' . substr((string) $booking->booking_time, 0, 5)
+            ? Carbon::parse($booking->booking_date)->translatedFormat('d M').' '.substr((string) $booking->booking_time, 0, 5)
             : '';
 
         $this->notifyDoctor(
             $booking->clinic_id,
             $doctorUserId,
-            'Booking baru · ' . $pet,
+            'Booking baru · '.$pet,
             trim("{$owner} memesan {$pet} ({$when}). Konfirmasi atau pindahkan jadwal bila perlu."),
             self::TYPE_BOOKING,
             [
@@ -199,9 +202,9 @@ class AdminNotificationService
     }
 
     /** Pesan baru dari pemilik hewan untuk dokter. */
-    public function chatMessageForDoctor(\App\Models\ChatConversation $conversation, \App\Models\ChatMessage $message): void
+    public function chatMessageForDoctor(ChatConversation $conversation, ChatMessage $message): void
     {
-        if ($message->sender_role !== \App\Models\ChatMessage::ROLE_OWNER) {
+        if ($message->sender_role !== ChatMessage::ROLE_OWNER) {
             return;
         }
 
@@ -209,7 +212,7 @@ class AdminNotificationService
 
         $doctorUserId = $conversation->doctor?->user_id;
 
-        if (!$doctorUserId) {
+        if (! $doctorUserId) {
             return;
         }
 
@@ -219,8 +222,8 @@ class AdminNotificationService
         $this->notifyDoctor(
             $conversation->clinic_id,
             $doctorUserId,
-            'Pesan baru · ' . $owner,
-            mb_substr(trim($pet . ': ' . (string) $message->body), 0, 180),
+            'Pesan baru · '.$owner,
+            mb_substr(trim($pet.': '.(string) $message->body), 0, 180),
             self::TYPE_SYSTEM,
             ['url' => route('doctor.chats.show', $conversation->getKey())]
         );
@@ -233,14 +236,14 @@ class AdminNotificationService
 
         $doctorUserId = $serviceRequest->doctor?->user_id;
 
-        if (!$doctorUserId) {
+        if (! $doctorUserId) {
             return;
         }
 
         $this->notifyDoctor(
             $serviceRequest->clinic_id,
             $doctorUserId,
-            'Permintaan layanan · ' . ($serviceRequest->pet?->name ?? 'Hewan'),
+            'Permintaan layanan · '.($serviceRequest->pet?->name ?? 'Hewan'),
             'Pemilik meminta evaluasi medis. Buka untuk melihat keluhan dan lampiran.',
             self::TYPE_SERVICE_REQUEST,
             ['url' => route('doctor.service-requests.show', $serviceRequest->getKey())]
@@ -285,7 +288,7 @@ class AdminNotificationService
         $this->notifyClinicStaff(
             $order->clinic_id,
             'Pesanan Pet Shop baru',
-            'Pesanan #' . $order->id . ' masuk dan perlu disiapkan atau diverifikasi pembayarannya.',
+            'Pesanan #'.$order->id.' masuk dan perlu disiapkan atau diverifikasi pembayarannya.',
             self::TYPE_PET_SHOP,
             [
                 'url' => route('admin.pet-shop.orders.show', $order->getKey()),

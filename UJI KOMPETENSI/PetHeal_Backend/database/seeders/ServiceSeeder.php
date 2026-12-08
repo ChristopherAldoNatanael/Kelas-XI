@@ -1,4 +1,5 @@
 <?php
+
 namespace Database\Seeders;
 
 use App\Models\Service;
@@ -63,6 +64,6 @@ class ServiceSeeder extends Seeder
             Service::create($service);
         }
 
-        $this->command->info('Created ' . count($services) . ' services.');
+        $this->command->info('Created '.count($services).' services.');
     }
 }

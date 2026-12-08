@@ -27,9 +27,13 @@ class DoctorInviteMailTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private Clinic $clinic;
+
     private User $admin;
+
     private Doctor $doctor;
+
     private string $doctorEmail;
 
     protected function setUp(): void
@@ -40,21 +44,21 @@ class DoctorInviteMailTest extends TestCase
         $this->suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'Klinik Undangan ' . $this->suffix,
-            'slug' => 'klinik-undangan-' . $this->suffix,
+            'name' => 'Klinik Undangan '.$this->suffix,
+            'slug' => 'klinik-undangan-'.$this->suffix,
             'address' => 'Jl. Undangan',
             'is_active' => true,
         ]);
         $this->admin = User::create([
             'name' => 'Admin Undangan',
-            'email' => 'admin-invite-' . $this->suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'admin-invite-'.$this->suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinic->id,
         ]);
-        $this->doctorEmail = 'dokter-' . $this->suffix . '@test.local';
+        $this->doctorEmail = 'dokter-'.$this->suffix.'@test.local';
         $this->doctor = Doctor::create([
-            'name' => 'Dr Undangan ' . $this->suffix,
+            'name' => 'Dr Undangan '.$this->suffix,
             'specialization' => 'Umum',
             'email' => $this->doctorEmail,
             'is_active' => true,
@@ -71,7 +75,7 @@ class DoctorInviteMailTest extends TestCase
         Mail::fake();
 
         $this->actingAs($this->admin)
-            ->post('/admin/doctors/' . $this->doctor->id . '/invite')
+            ->post('/admin/doctors/'.$this->doctor->id.'/invite')
             ->assertRedirect();
 
         /** @var DoctorInviteMail $mail */
@@ -104,7 +108,7 @@ class DoctorInviteMailTest extends TestCase
             ->assertDontSee('name="code[]"', false);
 
         // Panel admin menampilkan status tautan yang masih aktif.
-        $this->actingAs($this->admin)->get('/admin/doctors/' . $this->doctor->id)
+        $this->actingAs($this->admin)->get('/admin/doctors/'.$this->doctor->id)
             ->assertOk()
             ->assertSee('Tautan undangan aktif sampai');
     }
@@ -116,14 +120,14 @@ class DoctorInviteMailTest extends TestCase
         $this->get($url)->assertOk();
 
         $this->post($url, [
-            'password' => 'rahasia-dokter-123',
-            'password_confirmation' => 'rahasia-dokter-123',
+            'password' => 'HarimauLiar2026',
+            'password_confirmation' => 'HarimauLiar2026',
         ])->assertRedirect(route('doctor.welcome'));
 
         $user = User::where('email', $this->doctorEmail)->firstOrFail();
         $this->assertSame('doctor', $user->role);
         $this->assertSame($this->clinic->id, $user->clinic_id);
-        $this->assertTrue(Hash::check('rahasia-dokter-123', $user->password));
+        $this->assertTrue(Hash::check('HarimauLiar2026', $user->password));
         $this->assertNotNull($user->email_verified_at);
         $this->assertSame($user->id, $this->doctor->fresh()->user_id);
         $this->assertNull($this->doctor->fresh()->invite_token);
@@ -146,7 +150,7 @@ class DoctorInviteMailTest extends TestCase
 
         $this->post('/doctor/login', [
             'email' => $this->doctorEmail,
-            'password' => 'rahasia-dokter-123',
+            'password' => 'HarimauLiar2026',
         ])->assertRedirect(route('doctor.dashboard'));
     }
 
@@ -156,8 +160,8 @@ class DoctorInviteMailTest extends TestCase
 
         $this->get($url)->assertOk();
         $this->post($url, [
-            'password' => 'rahasia-dokter-123',
-            'password_confirmation' => 'rahasia-dokter-123',
+            'password' => 'HarimauLiar2026',
+            'password_confirmation' => 'HarimauLiar2026',
         ])->assertRedirect(route('doctor.welcome'));
 
         auth()->logout();
@@ -168,12 +172,12 @@ class DoctorInviteMailTest extends TestCase
             ->assertSessionHasErrors('email');
 
         $this->post($url, [
-            'password' => 'password-kedua-123',
-            'password_confirmation' => 'password-kedua-123',
+            'password' => 'KeduaKuat2026',
+            'password_confirmation' => 'KeduaKuat2026',
         ])->assertRedirect(route('doctor.activate'));
 
         $this->assertSame(1, User::where('email', $this->doctorEmail)->count());
-        $this->assertTrue(Hash::check('rahasia-dokter-123', User::where('email', $this->doctorEmail)->first()->password));
+        $this->assertTrue(Hash::check('HarimauLiar2026', User::where('email', $this->doctorEmail)->first()->password));
     }
 
     public function test_expired_link_is_rejected(): void
@@ -187,8 +191,8 @@ class DoctorInviteMailTest extends TestCase
             ->assertSessionHasErrors('email');
 
         $this->from(route('doctor.activate'))->post($url, [
-            'password' => 'rahasia-dokter-123',
-            'password_confirmation' => 'rahasia-dokter-123',
+            'password' => 'HarimauLiar2026',
+            'password_confirmation' => 'HarimauLiar2026',
         ])->assertRedirect(route('doctor.activate'));
 
         $this->assertNull(User::where('email', $this->doctorEmail)->first());
@@ -201,7 +205,7 @@ class DoctorInviteMailTest extends TestCase
         $this->get($url)->assertOk();
 
         $this->post($url, [
-            'password' => 'rahasia-dokter-123',
+            'password' => 'HarimauLiar2026',
             'password_confirmation' => 'beda-sendiri-123',
         ])->assertSessionHasErrors('password');
 
@@ -232,11 +236,11 @@ class DoctorInviteMailTest extends TestCase
         $url = $this->sendInvite();
 
         $this->actingAs($this->admin)
-            ->put('/admin/doctors/' . $this->doctor->id, [
+            ->put('/admin/doctors/'.$this->doctor->id, [
                 'name' => $this->doctor->name,
                 'specialization' => 'Umum',
                 'phone' => '081200000000',
-                'email' => 'email-baru-' . $this->suffix . '@test.local',
+                'email' => 'email-baru-'.$this->suffix.'@test.local',
                 'available_days' => ['monday'],
                 'start_time' => '08:00',
                 'end_time' => '17:00',
@@ -263,15 +267,15 @@ class DoctorInviteMailTest extends TestCase
     public function test_invite_is_clinic_scoped(): void
     {
         $otherClinic = Clinic::create([
-            'name' => 'Klinik Lain ' . $this->suffix,
-            'slug' => 'klinik-lain-' . $this->suffix,
+            'name' => 'Klinik Lain '.$this->suffix,
+            'slug' => 'klinik-lain-'.$this->suffix,
             'address' => 'Jl. Lain',
             'is_active' => true,
         ]);
         $otherAdmin = User::create([
             'name' => 'Admin Lain',
-            'email' => 'admin-lain-' . $this->suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'admin-lain-'.$this->suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $otherClinic->id,
         ]);
@@ -279,7 +283,7 @@ class DoctorInviteMailTest extends TestCase
         Mail::fake();
 
         $this->actingAs($otherAdmin)
-            ->post('/admin/doctors/' . $this->doctor->id . '/invite')
+            ->post('/admin/doctors/'.$this->doctor->id.'/invite')
             ->assertNotFound();
 
         Mail::assertNothingSent();

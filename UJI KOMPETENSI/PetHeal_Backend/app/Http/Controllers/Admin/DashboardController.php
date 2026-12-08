@@ -5,18 +5,20 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Booking;
+use App\Models\Clinic;
+use App\Models\ClinicJoinRequest;
 use App\Models\Doctor;
 use App\Models\MedicalRecord;
 use App\Models\Medicine;
 use App\Models\Pet;
 use App\Models\Service;
 use App\Models\User;
-use App\Models\Clinic;
-use App\Models\ClinicJoinRequest;
+use App\Services\ClinicReadinessService;
 use App\Services\PatientScope;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -28,7 +30,7 @@ class DashboardController extends Controller
         $user = auth()->user();
 
         // Super admin without clinic selected → system overview
-        if ($user && $user->role === 'super_admin' && !session('current_clinic_id')) {
+        if ($user && $user->role === 'super_admin' && ! session('current_clinic_id')) {
             return $this->superAdminDashboard();
         }
 
@@ -51,8 +53,8 @@ class DashboardController extends Controller
             : null;
 
         // Today's statistics — clinic scoped
-        $todayBookings = Booking::when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))->today()->count();
-        $pendingBookings = Booking::when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))->pending()->count();
+        $todayBookings = Booking::when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))->today()->count();
+        $pendingBookings = Booking::when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))->pending()->count();
         // Pasien klinik = AKUN pemilik hewan yang punya booking/rekam medis di
         // klinik ini (PatientScope). Pasien adalah akun global, jadi filter
         // `users.clinic_id` akan menghilangkan mayoritas pasien. Hitung akun,
@@ -60,12 +62,12 @@ class DashboardController extends Controller
         $totalPatients = User::where('role', 'user')
             ->when($clinicId, fn ($q) => PatientScope::scopeClinicUsers($q, $clinicId))
             ->count();
-        $totalDoctors = Doctor::where('is_active', true)->when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))->count();
+        $totalDoctors = Doctor::where('is_active', true)->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))->count();
 
         // Cache key includes the clinic and a schema version. Bump the version
         // whenever the shared payload changes so old cached arrays cannot
         // reach the view missing keys.
-        $cacheKey = 'dashboard_stats_v4_c' . ($clinicId ?: 'all') . '_all';
+        $cacheKey = 'dashboard_stats_v4_c'.($clinicId ?: 'all').'_all';
 
         $buildDashboardStats = function () use ($startDate, $endDate, $hasDateFilter, $clinicId) {
             // Empat periode pendapatan dihitung dalam SATU query dengan
@@ -81,7 +83,7 @@ class DashboardController extends Controller
             $yesterdayStart = Carbon::yesterday()->startOfDay();
             $yesterdayEnd = Carbon::yesterday()->endOfDay();
 
-            $revenueRow = MedicalRecord::when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))
+            $revenueRow = MedicalRecord::when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
                 ->selectRaw(
                     "COALESCE(SUM(CASE WHEN created_at BETWEEN ? AND ? THEN {$revenueExpr} ELSE 0 END), 0) as today_total",
                     [$todayStart, $todayEnd]
@@ -118,8 +120,8 @@ class DashboardController extends Controller
             $dailyRevenueData = $this->getDailyRevenueData($clinicId);
 
             // Payment statistics — clinic scoped
-            $baseBooking = fn() => Booking::when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))
-                ->when($hasDateFilter, fn($q) => $q->whereBetween('created_at', [$startDate, $endDate]));
+            $baseBooking = fn () => Booking::when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
+                ->when($hasDateFilter, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]));
 
             // Enam status pembayaran dihitung dalam satu query.
             $paymentCounts = (clone $baseBooking())
@@ -142,20 +144,20 @@ class DashboardController extends Controller
             // seluruh paid_amount dikurangi refund. Tanpa pengurangan refund,
             // dashboard menampilkan pendapatan lebih besar dari halaman
             // pembayaran untuk klinik yang sama.
-            $collectedQuery = Booking::when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))
-                ->when($hasDateFilter, fn($q) => $q->whereBetween('created_at', [$startDate, $endDate]));
+            $collectedQuery = Booking::when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
+                ->when($hasDateFilter, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]));
 
             $grossCollected = (float) (clone $collectedQuery)->sum('paid_amount');
-            $refundedTotal = (float) \Illuminate\Support\Facades\DB::table('booking_refunds')
+            $refundedTotal = (float) DB::table('booking_refunds')
                 ->whereIn('booking_id', (clone $collectedQuery)->select('id'))
                 ->sum('amount');
 
             $totalCollected = $grossCollected - $refundedTotal;
-            $totalOutstanding = Booking::when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))
+            $totalOutstanding = Booking::when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
                 ->selectRaw('COALESCE(SUM(remaining_amount), 0) as total')
                 ->where('remaining_amount', '>', 0)
                 ->where('status', '!=', 'cancelled')
-                ->when($hasDateFilter, fn($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
+                ->when($hasDateFilter, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
                 ->value('total') ?? 0;
 
             $totalBilled = $totalCollected + $totalOutstanding;
@@ -172,7 +174,7 @@ class DashboardController extends Controller
                 ->when($hasDateFilter, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
                 ->sum('extra_payment_paid_amount');
 
-            $incomePetShop = (float) \Illuminate\Support\Facades\DB::table('product_orders')
+            $incomePetShop = (float) DB::table('product_orders')
                 ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
                 ->when($hasDateFilter, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
                 ->where('status', 'completed')
@@ -235,8 +237,8 @@ class DashboardController extends Controller
         // Recent bookings — clinic scoped
         $recentBookings = Booking::select('id', 'user_id', 'pet_id', 'doctor_id', 'status', 'booking_date', 'booking_time', 'created_at')
             ->with(['user:id,name,email', 'pet:id,name,user_id', 'doctor:id,name,specialization'])
-            ->when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))
-            ->when($hasDateFilter, fn($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
+            ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
+            ->when($hasDateFilter, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
             ->orderBy('created_at', 'desc')
             ->limit(5)
             ->get();
@@ -245,8 +247,8 @@ class DashboardController extends Controller
         $recentPayments = Booking::select('id', 'user_id', 'pet_id', 'doctor_id', 'paid_amount', 'total_amount', 'payment_status', 'payment_type', 'remaining_amount', 'updated_at')
             ->where('paid_amount', '>', 0)
             ->with(['user:id,name', 'pet:id,name'])
-            ->when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))
-            ->when($hasDateFilter, fn($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
+            ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
+            ->when($hasDateFilter, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
             ->orderBy('updated_at', 'desc')
             ->limit(5)
             ->get();
@@ -257,8 +259,8 @@ class DashboardController extends Controller
         $outstandingQuery = Booking::query()
             ->where('remaining_amount', '>', 0)
             ->where('status', '!=', 'cancelled')
-            ->when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))
-            ->when($hasDateFilter, fn($q) => $q->whereBetween('created_at', [$startDate, $endDate]));
+            ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
+            ->when($hasDateFilter, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]));
 
         $outstandingCount = (clone $outstandingQuery)->count();
         $outstandingBookings = $outstandingQuery
@@ -273,10 +275,10 @@ class DashboardController extends Controller
         // (QRIS/GoPay/...), never the literal 'midtrans', so the old counter
         // was ~always 0. Count bookings with Midtrans-processed events
         // instead (same Blade variable, corrected value).
-        $clinicBookingIds = Booking::when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))
-            ->when($hasDateFilter, fn($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
+        $clinicBookingIds = Booking::when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
+            ->when($hasDateFilter, fn ($q) => $q->whereBetween('created_at', [$startDate, $endDate]))
             ->select('id');
-        $midtransTransactions = \Illuminate\Support\Facades\DB::table('payment_events')
+        $midtransTransactions = DB::table('payment_events')
             ->whereIn('booking_id', $clinicBookingIds)
             ->distinct()
             ->count('booking_id');
@@ -308,7 +310,7 @@ class DashboardController extends Controller
         // pickup, merchant, izin, jam buka, PDP, kredensial). Satu service
         // dengan cache 2 menit supaya dashboard tetap ringan (P0-6).
         $clinic = currentClinic();
-        $readiness = app(\App\Services\ClinicReadinessService::class)->forClinic($clinic);
+        $readiness = app(ClinicReadinessService::class)->forClinic($clinic);
 
         return view('admin.dashboard', compact(
             'clinic',
@@ -359,7 +361,7 @@ class DashboardController extends Controller
     private function getMonthlyBookingData(?int $clinicId): array
     {
         $sixMonthsAgo = Carbon::now()->subMonths(5)->startOfMonth();
-        $raw = Booking::when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))
+        $raw = Booking::when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
             ->where('booking_date', '>=', $sixMonthsAgo)
             ->selectRaw("DATE_FORMAT(booking_date, '%Y-%m') as month")
             ->selectRaw('COUNT(*) as count')
@@ -385,7 +387,7 @@ class DashboardController extends Controller
     private function getMonthlyRevenueData(?int $clinicId): array
     {
         $sixMonthsAgo = Carbon::now()->subMonths(5)->startOfMonth();
-        $raw = MedicalRecord::when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))
+        $raw = MedicalRecord::when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
             ->where('created_at', '>=', $sixMonthsAgo)
             ->selectRaw("DATE_FORMAT(created_at, '%Y-%m') as month")
             ->selectRaw('COALESCE(SUM(cost), 0) + COALESCE(SUM(treatment_cost), 0) + COALESCE(SUM(medicine_cost), 0) as total')
@@ -410,7 +412,7 @@ class DashboardController extends Controller
      */
     private function getDailyRevenueData(?int $clinicId): array
     {
-        $raw = MedicalRecord::when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))
+        $raw = MedicalRecord::when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
             ->where('created_at', '>=', Carbon::now()->subDays(6)->startOfDay())
             ->selectRaw("DATE_FORMAT(created_at, '%Y-%m-%d') as day")
             ->selectRaw('COALESCE(SUM(cost), 0) + COALESCE(SUM(treatment_cost), 0) + COALESCE(SUM(medicine_cost), 0) as total')
@@ -436,7 +438,7 @@ class DashboardController extends Controller
     private function getPopularDoctors(?int $clinicId): array
     {
         $doctors = Doctor::select('id', 'name')
-            ->when($clinicId, fn($q) => $q->where('clinic_id', $clinicId))
+            ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
             ->withCount('bookings')
             ->orderBy('bookings_count', 'desc')
             ->limit(5)
@@ -466,7 +468,7 @@ class DashboardController extends Controller
             ->orderBy('action')
             ->pluck('action');
 
-        $users = \App\Models\User::query()
+        $users = User::query()
             ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
             ->whereIn('role', ['super_admin', 'clinic_admin', 'admin', 'doctor'])
             ->orderBy('name')
@@ -483,7 +485,7 @@ class DashboardController extends Controller
 
         AuditLog::log('audit_log.export', 'Mengekspor audit log klinik ke CSV.', null);
 
-        $filename = 'audit-log-' . now()->format('Ymd-His') . '.csv';
+        $filename = 'audit-log-'.now()->format('Ymd-His').'.csv';
 
         return response()->streamDownload(function () use ($query) {
             $out = fopen('php://output', 'w');
@@ -529,12 +531,12 @@ class DashboardController extends Controller
 
         return AuditLog::with('user:id,name')
             ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
-            ->when($request->filled('from'), fn ($q) => $q->where('created_at', '>=', \Carbon\Carbon::parse($request->input('from'))->startOfDay()))
-            ->when($request->filled('to'), fn ($q) => $q->where('created_at', '<=', \Carbon\Carbon::parse($request->input('to'))->endOfDay()))
+            ->when($request->filled('from'), fn ($q) => $q->where('created_at', '>=', Carbon::parse($request->input('from'))->startOfDay()))
+            ->when($request->filled('to'), fn ($q) => $q->where('created_at', '<=', Carbon::parse($request->input('to'))->endOfDay()))
             ->when($action, fn ($q) => $q->where('action', $action))
             ->when($request->filled('user_id'), fn ($q) => $q->where('user_id', (int) $request->input('user_id')))
             ->when($request->filled('q'), function ($q) use ($request) {
-                $like = '%' . trim((string) $request->input('q')) . '%';
+                $like = '%'.trim((string) $request->input('q')).'%';
                 $q->where(function ($inner) use ($like) {
                     $inner->where('description', 'like', $like)
                         ->orWhere('action', 'like', $like);
@@ -603,7 +605,7 @@ class DashboardController extends Controller
 
         // Command palette must never mix clinics. Super admin can search after
         // explicitly selecting a clinic from the switcher.
-        if (!$clinicId) {
+        if (! $clinicId) {
             return response()->json([
                 'success' => true,
                 'query' => $term,
@@ -612,7 +614,7 @@ class DashboardController extends Controller
             ]);
         }
 
-        $like = '%' . $term . '%';
+        $like = '%'.$term.'%';
 
         $bookings = Booking::with(['pet:id,name', 'user:id,name', 'doctor:id,name'])
             ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
@@ -630,10 +632,10 @@ class DashboardController extends Controller
             ->map(fn (Booking $booking) => [
                 'id' => $booking->id,
                 'type' => 'booking',
-                'title' => '#' . $booking->id . ' · ' . ($booking->pet->name ?? 'Booking'),
+                'title' => '#'.$booking->id.' · '.($booking->pet->name ?? 'Booking'),
                 'subtitle' => collect([
                     $booking->user->name ?? null,
-                    $booking->booking_date ? \Carbon\Carbon::parse($booking->booking_date)->format('d M Y') : null,
+                    $booking->booking_date ? Carbon::parse($booking->booking_date)->format('d M Y') : null,
                     $booking->booking_time,
                     $booking->status,
                 ])->filter()->join(' · '),

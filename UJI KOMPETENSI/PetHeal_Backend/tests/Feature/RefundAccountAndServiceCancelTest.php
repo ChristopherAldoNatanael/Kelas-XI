@@ -21,7 +21,9 @@ class RefundAccountAndServiceCancelTest extends TestCase
     use DatabaseTransactions;
 
     private User $owner;
+
     private Pet $pet;
+
     private Clinic $clinic;
 
     protected function setUp(): void
@@ -30,15 +32,15 @@ class RefundAccountAndServiceCancelTest extends TestCase
 
         $suffix = strtolower(Str::random(6));
         $this->clinic = Clinic::create([
-            'name' => 'Klinik Refund ' . $suffix,
-            'slug' => 'klinik-refund-' . $suffix,
+            'name' => 'Klinik Refund '.$suffix,
+            'slug' => 'klinik-refund-'.$suffix,
             'address' => 'Jl. Refund',
             'is_active' => true,
         ]);
         $this->owner = User::create([
             'name' => 'Pemilik Refund',
-            'email' => 'owner-refund-' . $suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'owner-refund-'.$suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
         $this->pet = Pet::create([
@@ -54,7 +56,7 @@ class RefundAccountAndServiceCancelTest extends TestCase
         $this->app['auth']->forgetGuards();
 
         return $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->owner->createToken('refund-account')->plainTextToken,
+            'Authorization' => 'Bearer '.$this->owner->createToken('refund-account')->plainTextToken,
             'Accept' => 'application/json',
         ]);
     }
@@ -93,7 +95,7 @@ class RefundAccountAndServiceCancelTest extends TestCase
     public function test_owner_can_cancel_service_request_before_booking(): void
     {
         $serviceRequest = ServiceRequest::create([
-            'code' => 'SR-CANCEL-' . strtoupper(Str::random(5)),
+            'code' => 'SR-CANCEL-'.strtoupper(Str::random(5)),
             'user_id' => $this->owner->id,
             'pet_id' => $this->pet->id,
             'clinic_id' => $this->clinic->id,
@@ -102,7 +104,7 @@ class RefundAccountAndServiceCancelTest extends TestCase
             'status' => ServiceRequest::STATUS_SUBMITTED,
         ]);
 
-        $this->api()->postJson('/api/service-requests/' . $serviceRequest->id . '/cancel')
+        $this->api()->postJson('/api/service-requests/'.$serviceRequest->id.'/cancel')
             ->assertOk()
             ->assertJsonPath('data.status', ServiceRequest::STATUS_CANCELLED)
             ->assertJsonPath('data.can_cancel', false);

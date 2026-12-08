@@ -27,18 +27,18 @@ class DashboardController extends Controller
             $activePets = Pet::where('user_id', $user->id)->whereHas('bookings', function ($query) {
                 $query->whereIn('status', ['pending', 'confirmed']);
             })->count();
-            
+
             // Booking statistics
             $upcomingBookings = Booking::with(['pet', 'doctor'])
-                ->whereHas('pet', fn($q) => $q->where('user_id', $user->id))
+                ->whereHas('pet', fn ($q) => $q->where('user_id', $user->id))
                 ->whereIn('status', ['pending', 'confirmed'])
                 ->where('booking_date', '>=', today()->toDateString())
                 ->orderBy('booking_date')
                 ->orderBy('booking_time')
                 ->limit(5)
                 ->get();
-            
-            $userBookingsQuery = Booking::whereHas('pet', fn($q) => $q->where('user_id', $user->id));
+
+            $userBookingsQuery = Booking::whereHas('pet', fn ($q) => $q->where('user_id', $user->id));
             $pendingBookings = (clone $userBookingsQuery)->where('status', 'pending')->count();
             $confirmedBookings = (clone $userBookingsQuery)->where('status', 'confirmed')->count();
             // Booking batal tidak boleh muncul sebagai tagihan: jadwalnya sudah
@@ -56,24 +56,24 @@ class DashboardController extends Controller
             // PHASE 3 (B15): booking outstanding alone undercounts — unpaid
             // medical extra balances are also due. Both stay separate keys in
             // shape; only the summed value now reflects the real total.
-            $extraOutstanding = MedicalRecord::whereHas('pet', fn($q) => $q->where('user_id', $user->id))
+            $extraOutstanding = MedicalRecord::whereHas('pet', fn ($q) => $q->where('user_id', $user->id))
                 ->whereNotIn('extra_payment_status', ['paid', 'not_required'])
                 ->selectRaw('COALESCE(SUM(GREATEST(extra_payment_amount - extra_payment_paid_amount, 0)), 0) as total')
                 ->value('total') ?? 0;
-            $extraAttentionCount = MedicalRecord::whereHas('pet', fn($q) => $q->where('user_id', $user->id))
+            $extraAttentionCount = MedicalRecord::whereHas('pet', fn ($q) => $q->where('user_id', $user->id))
                 ->whereNotIn('extra_payment_status', ['paid', 'not_required'])
                 ->whereRaw('extra_payment_amount > extra_payment_paid_amount')
                 ->count();
             $paymentAttentionCount += $extraAttentionCount;
             $outstandingAmount = (float) $outstandingAmount + (float) $extraOutstanding;
-            
+
             // Medical statistics
-            $totalVisits = MedicalRecord::whereHas('pet', fn($q) => $q->where('user_id', $user->id))->count();
-            $totalSpent = MedicalRecord::whereHas('pet', fn($q) => $q->where('user_id', $user->id))
+            $totalVisits = MedicalRecord::whereHas('pet', fn ($q) => $q->where('user_id', $user->id))->count();
+            $totalSpent = MedicalRecord::whereHas('pet', fn ($q) => $q->where('user_id', $user->id))
                 ->selectRaw('COALESCE(SUM(cost), 0) + COALESCE(SUM(treatment_cost), 0) + COALESCE(SUM(medicine_cost), 0) as total')
                 ->value('total') ?? 0;
-            
-            $recentVisits = MedicalRecord::whereHas('pet', fn($q) => $q->where('user_id', $user->id))
+
+            $recentVisits = MedicalRecord::whereHas('pet', fn ($q) => $q->where('user_id', $user->id))
                 ->with(['pet', 'doctor'])
                 ->orderBy('created_at', 'desc')
                 ->limit(3)
@@ -85,20 +85,20 @@ class DashboardController extends Controller
             // PHASE 3 (B15): lower bound added — overdue visits are not
             // "due in the next 14 days". Overdue stays visible via the
             // vaccination overdue alerts and visit history.
-            $followUpDueCount = MedicalRecord::whereHas('pet', fn($q) => $q->where('user_id', $user->id))
+            $followUpDueCount = MedicalRecord::whereHas('pet', fn ($q) => $q->where('user_id', $user->id))
                 ->whereNotNull('next_visit_date')
                 ->where('next_visit_date', '>=', now()->toDateString())
                 ->where('next_visit_date', '<=', now()->addDays(14)->toDateString())
                 ->count();
-            
+
             // Vaccination alerts
             $dueVaccinations = Vaccination::with(['pet'])
-                ->whereHas('pet', fn($q) => $q->where('user_id', $user->id))
+                ->whereHas('pet', fn ($q) => $q->where('user_id', $user->id))
                 ->upcomingDue(7)
                 ->get();
-            
+
             $overdueVaccinations = Vaccination::with(['pet'])
-                ->whereHas('pet', fn($q) => $q->where('user_id', $user->id))
+                ->whereHas('pet', fn ($q) => $q->where('user_id', $user->id))
                 ->overdue()
                 ->get();
 
@@ -134,7 +134,7 @@ class DashboardController extends Controller
                 ),
             ];
         });
-        
+
         return response()->json([
             'success' => true,
             'data' => $data,
@@ -147,7 +147,7 @@ class DashboardController extends Controller
     private function generateSummary(int $pets, int $upcomingBookings, int $vaccinationAlerts, int $paymentAttentionCount): string
     {
         $parts = [];
-        
+
         if ($pets > 0) {
             $parts[] = "{$pets} hewan terdaftar";
         }
@@ -166,6 +166,6 @@ class DashboardController extends Controller
 
         return empty($parts)
             ? 'Selamat datang di PetHeal.'
-            : ucfirst(implode(', ', $parts)) . '.';
+            : ucfirst(implode(', ', $parts)).'.';
     }
 }

@@ -5,17 +5,21 @@ namespace App\Http\Controllers\Api;
 use App\Exceptions\InsufficientStockException;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
+use App\Models\PaymentRefund;
 use App\Models\ProductOrder;
 use App\Models\ProductVariant;
 use App\Services\MidtransAccountGateway;
 use App\Services\PaymentAccountResolver;
+use App\Services\PaymentGatewayException;
+use App\Services\PaymentRoutingException;
 use App\Services\PaymentService;
 use App\Services\PickupPassService;
 use App\Services\ProductOrderService;
 use App\Services\ReceiptService;
+use chillerlan\QRCode\QRCode;
+use chillerlan\QRCode\QROptions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
@@ -57,9 +61,9 @@ class PetShopOrderController extends Controller
         $maxQty = (int) config('petshop.max_quantity_per_item', 20);
 
         $validated = $request->validate([
-            'items' => 'required|array|min:1|max:' . (int) config('petshop.max_items_per_order', 20),
+            'items' => 'required|array|min:1|max:'.(int) config('petshop.max_items_per_order', 20),
             'items.*.variant_id' => 'required|integer|exists:product_variants,id',
-            'items.*.quantity' => 'required|integer|min:1|max:' . $maxQty,
+            'items.*.quantity' => 'required|integer|min:1|max:'.$maxQty,
             'payment_method' => 'required|in:online,pay_at_clinic',
             'notes' => 'nullable|string|max:500',
             'customer_phone' => 'nullable|string|max:32|regex:/^[0-9+\-\s()]+$/',
@@ -75,7 +79,7 @@ class PetShopOrderController extends Controller
             // Pre-check ketersediaan online payment sebelum membuat pesanan.
             // Satu query dengan eager load — tidak pakai lockForUpdate di sini.
             $firstVariantId = (int) ($validated['items'][0]['variant_id'] ?? 0);
-            $preClinic = \App\Models\ProductVariant::with('product.clinic')
+            $preClinic = ProductVariant::with('product.clinic')
                 ->where('id', $firstVariantId)
                 ->first()
                 ?->product
@@ -83,7 +87,7 @@ class PetShopOrderController extends Controller
 
             if ($preClinic) {
                 $availability = $this->payments->onlineAvailability($preClinic);
-                if (!$availability['available']) {
+                if (! $availability['available']) {
                     return response()->json([
                         'success' => false,
                         'message' => 'Pembayaran online belum tersedia untuk klinik ini. Silakan pilih bayar di klinik.',
@@ -128,7 +132,7 @@ class PetShopOrderController extends Controller
             ->where('user_id', $request->user()->id)
             ->find($id);
 
-        if (!$order) {
+        if (! $order) {
             return response()->json(['success' => false, 'message' => 'Pesanan tidak ditemukan.'], 404);
         }
 
@@ -143,7 +147,7 @@ class PetShopOrderController extends Controller
     {
         $order = $this->ownedOrder($request, $id);
 
-        if (!$order) {
+        if (! $order) {
             return response()->json(['success' => false, 'message' => 'Pesanan tidak ditemukan.'], 404);
         }
 
@@ -161,11 +165,11 @@ class PetShopOrderController extends Controller
     {
         $order = $this->ownedOrder($request, $id);
 
-        if (!$order) {
+        if (! $order) {
             return response()->json(['success' => false, 'message' => 'Pesanan tidak ditemukan.'], 404);
         }
 
-        if (!$this->receipts->canIssue($order)) {
+        if (! $this->receipts->canIssue($order)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Bukti pembayaran belum tersedia karena pembayaran belum lunas.',
@@ -177,7 +181,7 @@ class PetShopOrderController extends Controller
 
         return response($pdf->output(), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="' . $this->receipts->fileName($order) . '"',
+            'Content-Disposition' => 'attachment; filename="'.$this->receipts->fileName($order).'"',
             'Cache-Control' => 'private, no-store',
         ]);
     }
@@ -190,7 +194,7 @@ class PetShopOrderController extends Controller
     {
         $order = $this->ownedOrder($request, $id);
 
-        if (!$order) {
+        if (! $order) {
             return response()->json(['success' => false, 'message' => 'Pesanan tidak ditemukan.'], 404);
         }
 
@@ -226,26 +230,26 @@ class PetShopOrderController extends Controller
     {
         $order = $this->ownedOrder($request, $id);
 
-        if (!$order || $order->status !== ProductOrder::STATUS_READY_FOR_PICKUP) {
+        if (! $order || $order->status !== ProductOrder::STATUS_READY_FOR_PICKUP) {
             return response()->json(['success' => false, 'message' => 'Kode pengambilan belum tersedia.'], 404);
         }
 
         $pass = $this->pickupPasses->passForOwner($order)
             ?? $this->pickupPasses->issue($order);
 
-        $options = new \chillerlan\QRCode\QROptions([
-            'outputType' => \chillerlan\QRCode\QRCode::OUTPUT_IMAGE_PNG,
-            'eccLevel' => \chillerlan\QRCode\QRCode::ECC_M,
+        $options = new QROptions([
+            'outputType' => QRCode::OUTPUT_IMAGE_PNG,
+            'eccLevel' => QRCode::ECC_M,
             'scale' => 8,
             'outputBase64' => false,
             'imageTransparent' => false,
         ]);
 
-        $png = (new \chillerlan\QRCode\QRCode($options))->render($pass->token);
+        $png = (new QRCode($options))->render($pass->token);
 
         return response($png, 200, [
             'Content-Type' => 'image/png',
-            'Content-Disposition' => 'inline; filename="pickup-pass-' . $order->order_number . '.png"',
+            'Content-Disposition' => 'inline; filename="pickup-pass-'.$order->order_number.'.png"',
             'Cache-Control' => 'private, no-store',
         ]);
     }
@@ -258,7 +262,7 @@ class PetShopOrderController extends Controller
 
         $order = ProductOrder::where('user_id', $request->user()->id)->find($id);
 
-        if (!$order) {
+        if (! $order) {
             return response()->json(['success' => false, 'message' => 'Pesanan tidak ditemukan.'], 404);
         }
 
@@ -280,7 +284,7 @@ class PetShopOrderController extends Controller
             ->where('user_id', $request->user()->id)
             ->find($id);
 
-        if (!$order) {
+        if (! $order) {
             return response()->json(['success' => false, 'message' => 'Pesanan tidak ditemukan.'], 404);
         }
 
@@ -294,14 +298,14 @@ class PetShopOrderController extends Controller
 
         try {
             $payment = $this->payments->createPetShopPayment($order);
-        } catch (\App\Services\PaymentRoutingException $e) {
+        } catch (PaymentRoutingException $e) {
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage(),
                 'code' => 'online_payment_unavailable',
                 'reason' => $e->reason,
             ], 422);
-        } catch (\App\Services\PaymentGatewayException $e) {
+        } catch (PaymentGatewayException $e) {
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage(),
@@ -354,13 +358,13 @@ class PetShopOrderController extends Controller
             ->where('user_id', $request->user()->id)
             ->find($id);
 
-        if (!$order) {
+        if (! $order) {
             return response()->json(['success' => false, 'message' => 'Pesanan tidak ditemukan.'], 404);
         }
 
         $payment = $order->payments()->latest('id')->first();
 
-        if (!$payment) {
+        if (! $payment) {
             return response()->json([
                 'success' => false,
                 'message' => 'Belum ada pembayaran untuk pesanan ini.',
@@ -378,7 +382,7 @@ class PetShopOrderController extends Controller
 
         try {
             $account = $resolver->resolveLocked($payment);
-        } catch (\App\Services\PaymentRoutingException $e) {
+        } catch (PaymentRoutingException $e) {
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage(),
@@ -386,7 +390,7 @@ class PetShopOrderController extends Controller
             ], 409);
         }
 
-        if (!$account) {
+        if (! $account) {
             return response()->json([
                 'success' => false,
                 'message' => 'Status pembayaran tidak dapat diperiksa saat ini.',
@@ -396,7 +400,7 @@ class PetShopOrderController extends Controller
 
         $result = $gateway->getTransactionStatus($account, (string) $payment->provider_order_id);
 
-        if (!($result['success'] ?? false)) {
+        if (! ($result['success'] ?? false)) {
             Log::warning('Pet shop payment sync failed', [
                 'order_id' => $order->id,
                 'payment_id' => $payment->id,
@@ -429,7 +433,7 @@ class PetShopOrderController extends Controller
             ->where('user_id', $request->user()->id)
             ->find($id);
 
-        if (!$order) {
+        if (! $order) {
             return response()->json(['success' => false, 'message' => 'Pesanan tidak ditemukan.'], 404);
         }
 
@@ -505,7 +509,7 @@ class PetShopOrderController extends Controller
                 'product_name' => $item->product_name,
                 'variant_name' => $item->variant_name,
                 'sku' => $item->sku,
-                'image_url' => $item->image_path ? asset('storage/' . preg_replace('#^(storage|public)/#', '', $item->image_path)) : null,
+                'image_url' => $item->image_path ? asset('storage/'.preg_replace('#^(storage|public)/#', '', $item->image_path)) : null,
                 'unit_price' => (int) $item->unit_price,
                 'discount_price' => $item->discount_price !== null ? (int) $item->discount_price : null,
                 'quantity' => (int) $item->quantity,
@@ -514,7 +518,7 @@ class PetShopOrderController extends Controller
             'can_cancel' => in_array($order->status, [
                 ProductOrder::STATUS_PENDING_PAYMENT,
                 ProductOrder::STATUS_AWAITING_CONFIRMATION,
-            ], true) && !$order->isPaid(),
+            ], true) && ! $order->isPaid(),
             // Bukti pembayaran hanya untuk transaksi yang benar-benar lunas.
             'receipt_available' => $order->hasSettledPayment(),
             // Kode pengambilan baru dikirim setelah pesanan siap diambil.
@@ -550,7 +554,7 @@ class PetShopOrderController extends Controller
             // proof_path/location disk yang dikirim ke aplikasi.
             $payload['refund_proofs'] = $payment
                 ? $payment->refunds
-                    ->filter(fn ($refund) => $refund->status === \App\Models\PaymentRefund::STATUS_SUCCEEDED && filled($refund->proof_path))
+                    ->filter(fn ($refund) => $refund->status === PaymentRefund::STATUS_SUCCEEDED && filled($refund->proof_path))
                     ->map(fn ($refund) => [
                         'id' => $refund->id,
                         'amount' => (int) $refund->amount,

@@ -41,7 +41,7 @@ class MidtransPartnerGateway implements PaymentGatewayInterface
 
     public function createTransaction(Payment $payment): array
     {
-        if (!$this->isConfigured()) {
+        if (! $this->isConfigured()) {
             return ['success' => false, 'message' => 'Midtrans Partner belum dikonfigurasi.', 'status' => 503];
         }
 
@@ -61,7 +61,7 @@ class MidtransPartnerGateway implements PaymentGatewayInterface
             ], fn ($value) => filled($value)),
         ];
 
-        if (!empty($payment->split_settings)) {
+        if (! empty($payment->split_settings)) {
             $payload['transaction_split_settings'] = $payment->split_settings;
         }
 
@@ -77,7 +77,7 @@ class MidtransPartnerGateway implements PaymentGatewayInterface
             ->withHeaders($this->headers())
             ->post($this->config()['snap_url'], $payload);
 
-        if (!$response->successful()) {
+        if (! $response->successful()) {
             Log::error('Midtrans Partner Snap error', [
                 'order_id' => $payment->provider_order_id,
                 'status' => $response->status(),
@@ -93,7 +93,7 @@ class MidtransPartnerGateway implements PaymentGatewayInterface
 
         $data = $response->json();
 
-        if (!isset($data['token'], $data['redirect_url'])) {
+        if (! isset($data['token'], $data['redirect_url'])) {
             Log::error('Midtrans Partner Snap invalid response', [
                 'order_id' => $payment->provider_order_id,
                 'response' => $data,
@@ -112,13 +112,13 @@ class MidtransPartnerGateway implements PaymentGatewayInterface
 
     public function fetchStatus(Payment $payment): array
     {
-        if (!$this->isConfigured()) {
+        if (! $this->isConfigured()) {
             return ['success' => false, 'message' => 'Midtrans Partner belum dikonfigurasi.', 'status' => 503];
         }
 
         $response = Http::timeout(20)
             ->withHeaders($this->headers())
-            ->get(rtrim($this->config()['api_url'], '/') . '/' . $payment->provider_order_id . '/status');
+            ->get(rtrim($this->config()['api_url'], '/').'/'.$payment->provider_order_id.'/status');
 
         if ($response->successful()) {
             return ['success' => true, 'data' => $response->json()];
@@ -133,14 +133,14 @@ class MidtransPartnerGateway implements PaymentGatewayInterface
 
     public function refund(Payment $payment, int $amount, string $reason): array
     {
-        if (!$this->isConfigured()) {
+        if (! $this->isConfigured()) {
             return ['success' => false, 'message' => 'Midtrans Partner belum dikonfigurasi.'];
         }
 
         $response = Http::timeout(30)
             ->withHeaders($this->headers())
-            ->post(rtrim($this->config()['api_url'], '/') . '/' . $payment->provider_order_id . '/refund', [
-                'refund_key' => $payment->payment_code . '-R' . $amount,
+            ->post(rtrim($this->config()['api_url'], '/').'/'.$payment->provider_order_id.'/refund', [
+                'refund_key' => $payment->payment_code.'-R'.$amount,
                 'amount' => $amount,
                 'reason' => $reason,
             ]);
@@ -169,16 +169,16 @@ class MidtransPartnerGateway implements PaymentGatewayInterface
         $serverKey = (string) ($this->config()['server_key'] ?? '');
         $signature = $payload['signature_key'] ?? null;
 
-        if ($serverKey === '' || !is_string($signature)) {
+        if ($serverKey === '' || ! is_string($signature)) {
             return false;
         }
 
         $expected = hash(
             'sha512',
             ($payload['order_id'] ?? '')
-            . ($payload['status_code'] ?? '')
-            . ($payload['gross_amount'] ?? '')
-            . $serverKey
+            .($payload['status_code'] ?? '')
+            .($payload['gross_amount'] ?? '')
+            .$serverKey
         );
 
         return hash_equals($expected, $signature);
@@ -201,7 +201,7 @@ class MidtransPartnerGateway implements PaymentGatewayInterface
     private function headers(): array
     {
         $headers = [
-            'Authorization' => 'Basic ' . base64_encode($this->config()['server_key'] . ':'),
+            'Authorization' => 'Basic '.base64_encode($this->config()['server_key'].':'),
             'Accept' => 'application/json',
             'Content-Type' => 'application/json',
         ];

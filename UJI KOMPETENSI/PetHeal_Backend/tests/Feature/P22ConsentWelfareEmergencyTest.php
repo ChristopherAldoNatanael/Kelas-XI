@@ -3,11 +3,9 @@
 namespace Tests\Feature;
 
 use App\Exceptions\MedicalRecordLifecycleException;
-use App\Models\AnimalWelfareAssessment;
 use App\Models\Clinic;
 use App\Models\ClinicalEncounter;
 use App\Models\Consent;
-use App\Models\ConsentTemplate;
 use App\Models\Doctor;
 use App\Models\MedicalRecord;
 use App\Models\Pet;
@@ -29,11 +27,17 @@ class P22ConsentWelfareEmergencyTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $doctorUser;
+
     private User $adminUser;
+
     private User $owner;
+
     private Doctor $doctor;
+
     private Pet $pet;
+
     private MedicalRecord $record;
 
     protected function setUp(): void
@@ -43,31 +47,31 @@ class P22ConsentWelfareEmergencyTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'P22 ' . $suffix,
-            'slug' => 'p22-' . $suffix,
+            'name' => 'P22 '.$suffix,
+            'slug' => 'p22-'.$suffix,
             'address' => 'Jl. P22',
             'is_active' => true,
         ]);
 
         $this->doctorUser = User::create([
             'name' => 'Dokter P22',
-            'email' => 'doctor' . $suffix . '@p22.test',
-            'password' => Hash::make('password123'),
+            'email' => 'doctor'.$suffix.'@p22.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->adminUser = User::create([
             'name' => 'Admin P22',
-            'email' => 'admin' . $suffix . '@p22.test',
-            'password' => Hash::make('password123'),
+            'email' => 'admin'.$suffix.'@p22.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->doctor = Doctor::create([
             'user_id' => $this->doctorUser->id,
-            'name' => 'Dr P22 ' . $suffix,
+            'name' => 'Dr P22 '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -78,8 +82,8 @@ class P22ConsentWelfareEmergencyTest extends TestCase
 
         $this->owner = User::create([
             'name' => 'Owner P22',
-            'email' => 'owner' . $suffix . '@p22.test',
-            'password' => Hash::make('password123'),
+            'email' => 'owner'.$suffix.'@p22.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
 
@@ -305,16 +309,16 @@ class P22ConsentWelfareEmergencyTest extends TestCase
         }
 
         $other = Clinic::create([
-            'name' => 'P22 Other ' . Str::random(4),
-            'slug' => 'p22-other-' . Str::random(6),
+            'name' => 'P22 Other '.Str::random(4),
+            'slug' => 'p22-other-'.Str::random(6),
             'address' => 'Jl. Lain',
             'is_active' => true,
         ]);
 
         $otherUser = User::create([
             'name' => 'Dokter Other P22',
-            'email' => 'other' . Str::random(8) . '@p22.test',
-            'password' => Hash::make('password123'),
+            'email' => 'other'.Str::random(8).'@p22.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'doctor',
             'clinic_id' => $other->id,
         ]);

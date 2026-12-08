@@ -20,9 +20,7 @@ use Illuminate\Validation\ValidationException;
  */
 class ChatService
 {
-    public function __construct(private readonly FCMService $fcm)
-    {
-    }
+    public function __construct(private readonly FCMService $fcm) {}
 
     public function startForOwner(User $owner, Doctor $doctor, Pet $pet, ?Booking $booking = null): ChatConversation
     {
@@ -110,7 +108,7 @@ class ChatService
 
             $conversation->forceFill([
                 'last_message_at' => $message->created_at,
-                'last_message_preview' => mb_substr($body, 0, 157) . (mb_strlen($body) > 157 ? '…' : ''),
+                'last_message_preview' => mb_substr($body, 0, 157).(mb_strlen($body) > 157 ? '…' : ''),
                 $role === ChatMessage::ROLE_DOCTOR
                     ? 'doctor_last_read_message_id'
                     : 'owner_last_read_message_id' => $message->id,
@@ -124,7 +122,7 @@ class ChatService
 
         // Penanda ringan untuk long-poll: klien tidak perlu menembak database
         // setiap 250 ms hanya untuk tahu belum ada pesan baru.
-        cache()->put('chat:conversation:' . $conversation->id . ':version', (int) $message->id, now()->addDay());
+        cache()->put('chat:conversation:'.$conversation->id.':version', (int) $message->id, now()->addDay());
 
         if ($role === ChatMessage::ROLE_DOCTOR) {
             // Notifikasi dikirim setelah response supaya balasan dokter tidak

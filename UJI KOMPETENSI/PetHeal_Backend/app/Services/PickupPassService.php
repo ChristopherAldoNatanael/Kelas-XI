@@ -111,7 +111,7 @@ class PickupPassService
             ]);
         }
 
-        if (!$pass->is_active) {
+        if (! $pass->is_active) {
             throw ValidationException::withMessages([
                 'code' => 'Kode pengambilan ini sudah dinonaktifkan.',
             ]);
@@ -189,7 +189,7 @@ class PickupPassService
                 ]);
             }
 
-            if (!$locked->isPaid()) {
+            if (! $locked->isPaid()) {
                 throw ValidationException::withMessages([
                     'payment' => 'Pembayaran belum lunas. Catat pembayaran terlebih dahulu sebelum menyerahkan barang.',
                 ]);
@@ -205,7 +205,7 @@ class PickupPassService
                     throw ValidationException::withMessages(['code' => 'Kode pengambilan bukan milik klinik ini.']);
                 }
 
-                if (!$pass->isUsable()) {
+                if (! $pass->isUsable()) {
                     throw ValidationException::withMessages(['code' => 'Kode pengambilan sudah tidak berlaku.']);
                 }
             }
@@ -262,7 +262,7 @@ class PickupPassService
             'status' => $order->status,
             'status_label' => 'Siap diambil',
             'qr_payload' => $pass->token,
-            'manual_code' => substr($pass->manual_code, 0, 4) . '-' . substr($pass->manual_code, 4),
+            'manual_code' => substr($pass->manual_code, 0, 4).'-'.substr($pass->manual_code, 4),
             'expires_at' => $pass->expires_at?->toIso8601String(),
             'clinic' => [
                 'id' => $order->clinic_id,

@@ -9,10 +9,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Dispensation extends Model
 {
     public const KIND_DISPENSE = 'dispense';
+
     public const KIND_REVERSAL = 'reversal';
 
     public const STATUS_COMPLETED = 'completed';
+
     public const STATUS_REVERSED = 'reversed';
+
     public const STATUS_PARTIALLY_REVERSED = 'partially_reversed';
 
     protected $fillable = [

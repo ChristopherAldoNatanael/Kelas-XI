@@ -25,6 +25,7 @@ use Tests\TestCase;
  * - elemen yang di-toggle JavaScript (#photo-placeholder) BUKAN elemen ikon,
  * - ikon berada di dalam wrapper terpisah yang memakai kelas positioning,
  * - aturan CSS hasil build untuk slot foto benar-benar berada di luar
+ *
  *   @layer (hanya begitu ia mengalahkan CSS Material Symbols).
  */
 class DoctorPhotoSlotTest extends TestCase
@@ -32,7 +33,9 @@ class DoctorPhotoSlotTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $admin;
+
     private Doctor $doctor;
 
     protected function setUp(): void
@@ -42,22 +45,22 @@ class DoctorPhotoSlotTest extends TestCase
         $suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'PhotoSlot ' . $suffix,
-            'slug' => 'photo-slot-' . $suffix,
+            'name' => 'PhotoSlot '.$suffix,
+            'slug' => 'photo-slot-'.$suffix,
             'address' => 'Jl. Photo Slot',
             'is_active' => true,
         ]);
 
         $this->admin = User::create([
-            'name' => 'photoslotadmin' . $suffix,
-            'email' => 'photoslotadmin' . $suffix . '@photoslot.test',
-            'password' => Hash::make('password123'),
+            'name' => 'photoslotadmin'.$suffix,
+            'email' => 'photoslotadmin'.$suffix.'@photoslot.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'clinic_admin',
             'clinic_id' => $this->clinic->id,
         ]);
 
         $this->doctor = Doctor::create([
-            'name' => 'Dr Photo ' . $suffix,
+            'name' => 'Dr Photo '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -72,7 +75,7 @@ class DoctorPhotoSlotTest extends TestCase
      */
     private function tagWithId(string $html, string $id): string
     {
-        preg_match('/<[a-z]+[^>]*id="' . preg_quote($id, '/') . '"[^>]*>/', $html, $matches);
+        preg_match('/<[a-z]+[^>]*id="'.preg_quote($id, '/').'"[^>]*>/', $html, $matches);
 
         return $matches[0] ?? '';
     }
@@ -95,7 +98,7 @@ class DoctorPhotoSlotTest extends TestCase
             return null;
         }
 
-        $cssPath = public_path('build/' . $file);
+        $cssPath = public_path('build/'.$file);
 
         return file_exists($cssPath) ? (string) file_get_contents($cssPath) : null;
     }
@@ -165,7 +168,7 @@ class DoctorPhotoSlotTest extends TestCase
     public function test_edit_form_without_photo_still_renders_the_placeholder(): void
     {
         $response = $this->actingAs($this->admin)
-            ->get('/admin/doctors/' . $this->doctor->id . '/edit');
+            ->get('/admin/doctors/'.$this->doctor->id.'/edit');
 
         $response->assertOk();
 
@@ -179,11 +182,11 @@ class DoctorPhotoSlotTest extends TestCase
     public function test_edit_form_shows_the_stored_photo_instead_of_the_placeholder(): void
     {
         $this->doctor->forceFill([
-            'photo' => 'https://cdn.petheal.test/photos/' . $this->doctor->id . '.jpg',
+            'photo' => 'https://cdn.petheal.test/photos/'.$this->doctor->id.'.jpg',
         ])->save();
 
         $response = $this->actingAs($this->admin)
-            ->get('/admin/doctors/' . $this->doctor->id . '/edit');
+            ->get('/admin/doctors/'.$this->doctor->id.'/edit');
 
         $response->assertOk();
 

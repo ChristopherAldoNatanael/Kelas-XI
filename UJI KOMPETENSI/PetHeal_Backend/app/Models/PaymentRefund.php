@@ -4,12 +4,16 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\URL;
 
 class PaymentRefund extends Model
 {
     public const STATUS_REQUESTED = 'requested';
+
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_SUCCEEDED = 'succeeded';
+
     public const STATUS_FAILED = 'failed';
 
     protected $fillable = [
@@ -43,7 +47,7 @@ class PaymentRefund extends Model
             return null;
         }
 
-        return \Illuminate\Support\Facades\URL::temporarySignedRoute(
+        return URL::temporarySignedRoute(
             'refund-proof.show',
             now()->addMinutes(30),
             ['type' => 'petshop', 'id' => $this->id]
@@ -52,6 +56,6 @@ class PaymentRefund extends Model
 
     public static function generateRefundCode(): string
     {
-        return 'RFD-' . now()->format('ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+        return 'RFD-'.now()->format('ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
     }
 }

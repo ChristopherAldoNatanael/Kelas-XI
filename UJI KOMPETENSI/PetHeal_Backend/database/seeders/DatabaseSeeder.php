@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
     {
         // Seed admin user
         $this->call(AdminUserSeeder::class);
-        
+
         // Create sample doctors
         $doctors = [
             [
@@ -54,7 +54,7 @@ class DatabaseSeeder extends Seeder
             Doctor::create($doctor);
         }
 
-        $this->command->info('Created ' . count($doctors) . ' doctors.');
+        $this->command->info('Created '.count($doctors).' doctors.');
 
         // Seed services
         $this->call(ServiceSeeder::class);

@@ -31,8 +31,9 @@ class StrictEmail implements ValidationRule
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if (!is_string($value)) {
+        if (! is_string($value)) {
             $fail('Alamat email tidak valid.');
+
             return;
         }
 
@@ -40,11 +41,13 @@ class StrictEmail implements ValidationRule
 
         if ($email === '' || mb_strlen($email) > self::MAX_LENGTH) {
             $fail('Alamat email tidak valid.');
+
             return;
         }
 
-        if (!preg_match('/^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,24}$/', $email)) {
+        if (! preg_match('/^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,24}$/', $email)) {
             $fail('Format email tidak valid. Contoh: nama@email.com');
+
             return;
         }
 
@@ -58,6 +61,7 @@ class StrictEmail implements ValidationRule
             || str_starts_with($domain, '-')
             || str_ends_with($domain, '-')) {
             $fail('Format email tidak valid. Periksa kembali titik dan tanda hubung.');
+
             return;
         }
 

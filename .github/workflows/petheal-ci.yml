@@ -1,0 +1,231 @@
+name: PetHeal CI
+
+# Pipeline ini berada di ROOT repository karena GitHub Actions hanya membaca
+# `.github/workflows/` pada root repo. Repository sekolah ini berisi beberapa
+# project (AndroidStudio, AppProject, ...), jadi setiap job menunjuk folder
+# kerjanya sendiri lewat `defaults.run.working-directory`.
+#
+# Bila nanti PetHeal dijadikan repo sendiri, cukup salin file ini ke
+# `PetHeal_Backend/.github/workflows/` dan ubah working-directory menjadi `.`.
+# Penjelasan lengkap: docs/CI_CD.md
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "UJI KOMPETENSI/PetHeal_Backend/**"
+      - "UJI KOMPETENSI/PetHeal_Android/**"
+      - ".github/workflows/petheal-ci.yml"
+  pull_request:
+    paths:
+      - "UJI KOMPETENSI/PetHeal_Backend/**"
+      - "UJI KOMPETENSI/PetHeal_Android/**"
+  workflow_dispatch:
+
+concurrency:
+  group: petheal-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. Backend Laravel: instalasi bersih, migrasi, test, larastan, pint,
+  #    dan cek bahwa spesifikasi OpenAPI tidak basi.
+  # ---------------------------------------------------------------------------
+  backend:
+    name: Backend — test, larastan, pint, openapi
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    defaults:
+      run:
+        working-directory: "UJI KOMPETENSI/PetHeal_Backend"
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: pet_heal_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+
+    env:
+      APP_ENV: testing
+      APP_DEBUG: "true"
+      APP_KEY: base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: pet_heal_test
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      CACHE_STORE: array
+      QUEUE_CONNECTION: sync
+      SESSION_DRIVER: array
+      MAIL_MAILER: array
+      BROADCAST_CONNECTION: log
+      FILESYSTEM_DISK: local
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Siapkan PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: mbstring, pdo_mysql, bcmath, gd, zip, intl, fileinfo, pcov
+          coverage: pcov
+          tools: composer:v2
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: composer-${{ runner.os }}-${{ hashFiles('UJI KOMPETENSI/PetHeal_Backend/composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Validasi composer.json/lock
+        run: composer validate --no-check-publish --strict
+
+      - name: Install dependency
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Siapkan .env
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - name: Migrasi database uji
+        run: php artisan migrate --force
+
+      - name: Gaya kode (Laravel Pint)
+        run: vendor/bin/pint --test
+
+      - name: Analisis statis (Larastan level 5)
+        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+
+      - name: Test + laporan coverage
+        run: |
+          mkdir -p build/coverage
+          php artisan test --coverage-clover build/coverage/clover.xml \
+            --coverage-text | tee build/coverage-summary.txt
+
+      - name: Spesifikasi OpenAPI tidak boleh basi
+        run: |
+          php artisan scramble:export --path=public/openapi.json
+          git diff --exit-code --ignore-cr-at-eol -- public/openapi.json \
+          || (echo "::error::public/openapi.json tidak sinkron dengan kode. Jalankan 'php artisan scramble:export --path=public/openapi.json' lalu commit." && exit 1)
+
+      - name: Simpan laporan test & coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-reports
+          path: |
+            UJI KOMPETENSI/PetHeal_Backend/build/coverage-summary.txt
+            UJI KOMPETENSI/PetHeal_Backend/build/coverage/clover.xml
+            UJI KOMPETENSI/PetHeal_Backend/storage/logs/laravel.log
+          if-no-files-found: ignore
+
+  # ---------------------------------------------------------------------------
+  # 2. Android: kompilasi debug + unit test JVM (tanpa emulator).
+  #    Test instrumentasi (androidTest) dijalankan manual di perangkat karena
+  #    emulator di GitHub Actions menambah ~15 menit per run.
+  # ---------------------------------------------------------------------------
+  android:
+    name: Android — build debug + unit test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    defaults:
+      run:
+        working-directory: "UJI KOMPETENSI/PetHeal_Android"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Siapkan JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Siapkan Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('UJI KOMPETENSI/PetHeal_Android/**/*.gradle*', 'UJI KOMPETENSI/PetHeal_Android/**/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      # google-services.json tidak di-commit (berisi kunci Firebase). Untuk
+      # pemeriksaan kompilasi, berkas tiruan dengan struktur yang benar sudah
+      # cukup — plugin hanya memvalidasi bentuknya.
+      - name: Buat google-services.json tiruan (hanya untuk CI)
+        run: |
+          mkdir -p app
+          cat > app/google-services.json <<'JSON'
+          {
+            "project_info": {
+              "project_number": "000000000000",
+              "project_id": "petheal-ci",
+              "storage_bucket": "petheal-ci.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+                  "android_client_info": { "package_name": "com.christopheraldoo.petheal" }
+                },
+                "oauth_client": [],
+                "api_key": [ { "current_key": "ci-placeholder" } ],
+                "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          JSON
+
+      - name: Buat local.properties placeholder
+        run: |
+          cat > local.properties <<'PROPS'
+          sdk.dir=/usr/local/lib/android/sdk
+          BACKEND_BASE_URL=https://example.com/api/
+          MIDTRANS_CLIENT_KEY=ci-placeholder
+          MIDTRANS_MERCHANT_ID=ci-placeholder
+          MIDTRANS_BASE_URL=https://app.sandbox.midtrans.com/snap/v1/
+          MIDTRANS_SNAP_URL=https://app.sandbox.midtrans.com/snap/v2/vtweb/
+          GOOGLE_CLIENT_ID=ci-placeholder
+          PROPS
+
+      - name: Build debug
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Unit test (JVM, tanpa perangkat)
+        run: ./gradlew --no-daemon testDebugUnitTest
+
+      - name: Simpan laporan unit test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-unit-test-report
+          path: UJI KOMPETENSI/PetHeal_Android/app/build/reports/tests/testDebugUnitTest
+          if-no-files-found: ignore
+
+      - name: Simpan APK debug
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: UJI KOMPETENSI/PetHeal_Android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: ignore

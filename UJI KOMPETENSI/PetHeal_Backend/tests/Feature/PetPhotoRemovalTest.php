@@ -24,8 +24,11 @@ class PetPhotoRemovalTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private Clinic $clinic;
+
     private User $owner;
+
     private Pet $pet;
 
     protected function setUp(): void
@@ -36,15 +39,15 @@ class PetPhotoRemovalTest extends TestCase
         $this->suffix = strtolower(Str::random(6));
 
         $this->clinic = Clinic::create([
-            'name' => 'PP ' . $this->suffix,
-            'slug' => 'pp-' . $this->suffix,
+            'name' => 'PP '.$this->suffix,
+            'slug' => 'pp-'.$this->suffix,
             'address' => 'Jl. PP',
             'is_active' => true,
         ]);
         $this->owner = User::create([
             'name' => 'ppowner',
-            'email' => 'pp' . $this->suffix . '@pp.test',
-            'password' => Hash::make('password123'),
+            'email' => 'pp'.$this->suffix.'@pp.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
             'clinic_id' => $this->clinic->id,
         ]);
@@ -53,7 +56,7 @@ class PetPhotoRemovalTest extends TestCase
             'name' => 'PP Pet',
             'species' => 'Dog',
             'gender' => 'male',
-            'photo' => 'pets/original_' . $this->suffix . '.jpg',
+            'photo' => 'pets/original_'.$this->suffix.'.jpg',
         ]);
         Storage::disk('public')->put($this->pet->photo, 'fake-image-bytes');
     }
@@ -66,9 +69,9 @@ class PetPhotoRemovalTest extends TestCase
         $token = $this->owner->createToken('pet-photo-test')->plainTextToken;
 
         return $this->withHeaders([
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
             'Accept' => 'application/json',
-        ])->putJson('/api/pets/' . $this->pet->id, $payload);
+        ])->putJson('/api/pets/'.$this->pet->id, $payload);
     }
 
     public function test_remove_photo_nulls_field_and_deletes_stored_file(): void
@@ -77,7 +80,7 @@ class PetPhotoRemovalTest extends TestCase
         $response->assertOk()->assertJsonPath('success', true);
 
         $this->assertNull($this->pet->fresh()->photo);
-        Storage::disk('public')->assertMissing('pets/original_' . $this->suffix . '.jpg');
+        Storage::disk('public')->assertMissing('pets/original_'.$this->suffix.'.jpg');
     }
 
     public function test_request_without_remove_photo_keeps_existing_photo(): void
@@ -87,8 +90,8 @@ class PetPhotoRemovalTest extends TestCase
 
         $fresh = $this->pet->fresh();
         $this->assertSame('Nama Baru', $fresh->name);
-        $this->assertSame('pets/original_' . $this->suffix . '.jpg', $fresh->photo);
-        Storage::disk('public')->assertExists('pets/original_' . $this->suffix . '.jpg');
+        $this->assertSame('pets/original_'.$this->suffix.'.jpg', $fresh->photo);
+        Storage::disk('public')->assertExists('pets/original_'.$this->suffix.'.jpg');
     }
 
     public function test_remove_photo_false_is_accepted_and_keeps_photo(): void
@@ -97,16 +100,16 @@ class PetPhotoRemovalTest extends TestCase
             ->assertOk();
 
         $this->assertNotNull($this->pet->fresh()->photo);
-        Storage::disk('public')->assertExists('pets/original_' . $this->suffix . '.jpg');
+        Storage::disk('public')->assertExists('pets/original_'.$this->suffix.'.jpg');
     }
 
     public function test_new_upload_takes_precedence_over_remove_photo(): void
     {
         auth()->forgetGuards();
         $token = $this->owner->createToken('pet-photo-test')->plainTextToken;
-        $response = $this->withHeaders(['Authorization' => 'Bearer ' . $token])
+        $response = $this->withHeaders(['Authorization' => 'Bearer '.$token])
             ->put(
-                '/api/pets/' . $this->pet->id,
+                '/api/pets/'.$this->pet->id,
                 [
                     'name' => 'PP Pet',
                     'species' => 'Dog',
@@ -118,8 +121,8 @@ class PetPhotoRemovalTest extends TestCase
         $response->assertOk();
         $fresh = $this->pet->fresh();
         $this->assertNotNull($fresh->photo);
-        $this->assertNotSame('pets/original_' . $this->suffix . '.jpg', $fresh->photo);
+        $this->assertNotSame('pets/original_'.$this->suffix.'.jpg', $fresh->photo);
         // File lama dibersihkan saat diganti.
-        Storage::disk('public')->assertMissing('pets/original_' . $this->suffix . '.jpg');
+        Storage::disk('public')->assertMissing('pets/original_'.$this->suffix.'.jpg');
     }
 }

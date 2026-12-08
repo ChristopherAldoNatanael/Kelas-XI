@@ -20,14 +20,14 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('clinic_join_requests', function (Blueprint $table) {
-            if (!Schema::hasColumn('clinic_join_requests', 'owner_approved_at')) {
+            if (! Schema::hasColumn('clinic_join_requests', 'owner_approved_at')) {
                 $table->timestamp('owner_approved_at')->nullable()->after('reviewed_at');
             }
-            if (!Schema::hasColumn('clinic_join_requests', 'owner_approved_by')) {
+            if (! Schema::hasColumn('clinic_join_requests', 'owner_approved_by')) {
                 $table->foreignId('owner_approved_by')->nullable()->after('owner_approved_at')
                     ->constrained('users')->nullOnDelete();
             }
-            if (!Schema::hasColumn('clinic_join_requests', 'owner_note')) {
+            if (! Schema::hasColumn('clinic_join_requests', 'owner_note')) {
                 $table->text('owner_note')->nullable()->after('owner_approved_by');
             }
         });

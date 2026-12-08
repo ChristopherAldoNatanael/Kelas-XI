@@ -57,10 +57,10 @@ class Vaccination extends Model
      */
     public function isDueSoon(int $daysAhead = 30): bool
     {
-        if (!$this->next_due_date) {
+        if (! $this->next_due_date) {
             return false;
         }
-        
+
         return $this->next_due_date->lte(now()->addDays($daysAhead));
     }
 
@@ -69,10 +69,10 @@ class Vaccination extends Model
      */
     public function isOverdue(): bool
     {
-        if (!$this->next_due_date) {
+        if (! $this->next_due_date) {
             return false;
         }
-        
+
         return $this->next_due_date->isPast();
     }
 }

@@ -17,13 +17,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('payments', function (Blueprint $table) {
-            if (!Schema::hasColumn('payments', 'amount_received')) {
+            if (! Schema::hasColumn('payments', 'amount_received')) {
                 $table->unsignedBigInteger('amount_received')->nullable()
                     ->after('gross_amount')
                     ->comment('Nominal uang yang diterima petugas (offline)');
             }
 
-            if (!Schema::hasColumn('payments', 'change_amount')) {
+            if (! Schema::hasColumn('payments', 'change_amount')) {
                 $table->unsignedBigInteger('change_amount')->nullable()
                     ->after('amount_received')
                     ->comment('Uang kembalian = amount_received - gross_amount');

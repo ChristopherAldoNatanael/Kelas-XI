@@ -5,9 +5,9 @@ namespace App\Services;
 use App\Exceptions\MedicalRecordLifecycleException;
 use App\Models\Dispensation;
 use App\Models\DispensationItem;
-use App\Models\MedicalRecord;
 use App\Models\Medicine;
 use App\Models\MedicineBatch;
+use App\Models\MedicineStockMovement;
 use App\Models\Prescription;
 use App\Models\PrescriptionItem;
 use App\Models\User;
@@ -22,9 +22,7 @@ use Illuminate\Support\Str;
  */
 class DispensationService
 {
-    public function __construct(private readonly MedicineStockService $stock)
-    {
-    }
+    public function __construct(private readonly MedicineStockService $stock) {}
 
     public function dispense(
         Prescription $prescription,
@@ -177,6 +175,7 @@ class DispensationService
                         $overrideReason
                     );
                     $this->recordMovement($dispensation, $dispensationItem, $medicine, null, $remainingToTake, $idempotencyKey);
+
                     continue;
                 }
 
@@ -329,17 +328,17 @@ class DispensationService
                 $movement = $this->stock->record(
                     $medicine,
                     $quantity,
-                    \App\Models\MedicineStockMovement::TYPE_RETURN,
+                    MedicineStockMovement::TYPE_RETURN,
                     "Reversal dispensasi #{$original->dispensation_number}: {$reason}",
                     $original->prescription?->medical_record_id,
                     $actor?->id,
                     $originalItem->batch_id ? (int) $originalItem->batch_id : null,
-                    \App\Models\MedicineStockMovement::STOCK_STATE_AVAILABLE,
+                    MedicineStockMovement::STOCK_STATE_AVAILABLE,
                     null,
                     $reversalItem->id,
                     'dispensation',
                     $reversal->id,
-                    'movement:' . $idempotencyKey . ':' . $reversalItem->id,
+                    'movement:'.$idempotencyKey.':'.$reversalItem->id,
                     $originalItem->stock_movement_id,
                     'reversal',
                     $reason
@@ -406,17 +405,17 @@ class DispensationService
         $movement = $this->stock->record(
             $medicine,
             -$quantity,
-            \App\Models\MedicineStockMovement::TYPE_OUT,
+            MedicineStockMovement::TYPE_OUT,
             "Dispensasi resep #{$dispensation->prescription_id}",
             $dispensation->prescription?->medical_record_id,
             $dispensation->dispensed_by,
             $batch?->id,
-            \App\Models\MedicineStockMovement::STOCK_STATE_AVAILABLE,
+            MedicineStockMovement::STOCK_STATE_AVAILABLE,
             null,
             $item->id,
             'dispensation',
             $dispensation->id,
-            'movement:' . $idempotencyKey . ':' . $item->id,
+            'movement:'.$idempotencyKey.':'.$item->id,
             null,
             'dispense',
             null
@@ -453,7 +452,7 @@ class DispensationService
 
         $any = collect($net)->contains(fn ($value) => $value > 0.0001);
         $all = $items->every(function (PrescriptionItem $item) use ($net) {
-            return $net[$item->id] + 0.0001 >= (float) $item->quantity;
+            return (float) $item->quantity <= $net[$item->id] + 0.0001;
         });
 
         $status = $all

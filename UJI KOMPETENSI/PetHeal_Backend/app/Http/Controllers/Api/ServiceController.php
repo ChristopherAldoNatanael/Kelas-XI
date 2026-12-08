@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
@@ -44,7 +45,7 @@ class ServiceController extends Controller
         // harga lintas klinik tidak pernah muncul (regresi yang sama dengan
         // DoctorController::catalogClinicId).
         if ($user && ($user->role ?? null) === 'user') {
-            if (!$request->filled('clinic_slug')) {
+            if (! $request->filled('clinic_slug')) {
                 return [null, null];
             }
         } elseif ($user?->clinic_id) {
@@ -61,7 +62,7 @@ class ServiceController extends Controller
         }
 
         $clinic = Clinic::where('slug', $slug)->where('is_active', true)->first();
-        if (!$clinic) {
+        if (! $clinic) {
             return [null, 'not_found'];
         }
 
@@ -72,7 +73,7 @@ class ServiceController extends Controller
      * Klinik yang dipaksa klien lewat `?clinic_id=`.
      *
      * @return int|null null = tidak diminta, 0 = diminta tetapi tidak valid
-     *                    (tidak dikenal / nonaktif — diperlakukan seperti 404).
+     *                  (tidak dikenal / nonaktif — diperlakukan seperti 404).
      */
     private function forcedClinicId(Request $request): ?int
     {
@@ -80,9 +81,10 @@ class ServiceController extends Controller
         if ($raw === null || $raw === '') {
             return null;
         }
-        if (!ctype_digit((string) $raw)) {
+        if (! ctype_digit((string) $raw)) {
             return 0;
         }
+
         return Clinic::where('id', (int) $raw)->where('is_active', true)->exists()
             ? (int) $raw
             : 0;
@@ -110,7 +112,7 @@ class ServiceController extends Controller
         // `services_version` so price/availability edits surface immediately
         // instead of lingering up to 6h in cache.
         $serviceVersion = Cache::get('services_version', 1);
-        $cacheKey = 'services_active:v' . $serviceVersion . ':c' . ($clinicId ?: 'all');
+        $cacheKey = 'services_active:v'.$serviceVersion.':c'.($clinicId ?: 'all');
         // Catatan: clinic_id yang diminta (bukan yang dimiliki staf) juga
         // menghasilkan key unik karena $clinicId sudah klinik hasil resolve.
 
@@ -119,6 +121,7 @@ class ServiceController extends Controller
             if ($clinicId) {
                 $query->where('clinic_id', $clinicId);
             }
+
             return $query->get();
         });
 
@@ -146,17 +149,18 @@ class ServiceController extends Controller
         }
 
         $serviceVersion = Cache::get('services_version', 1);
-        $cacheKey = 'service_' . $id . ':v' . $serviceVersion . ':c' . ($clinicId ?: 'all');
+        $cacheKey = 'service_'.$id.':v'.$serviceVersion.':c'.($clinicId ?: 'all');
 
         $service = Cache::remember($cacheKey, 21600, function () use ($id, $clinicId) {
             $query = Service::where('id', $id);
             if ($clinicId) {
                 $query->where('clinic_id', $clinicId);
             }
+
             return $query->first();
         });
 
-        if (!$service) {
+        if (! $service) {
             return response()->json([
                 'success' => false,
                 'message' => 'Service not found',

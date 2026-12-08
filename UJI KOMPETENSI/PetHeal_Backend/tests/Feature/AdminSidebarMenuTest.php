@@ -34,8 +34,8 @@ class AdminSidebarMenuTest extends TestCase
     public function test_monthly_report_stays_in_clinic_admin_sidebar(): void
     {
         $clinic = Clinic::create([
-            'name' => 'Klinik Sidebar ' . Str::random(4),
-            'slug' => 'klinik-sidebar-' . Str::lower(Str::random(6)),
+            'name' => 'Klinik Sidebar '.Str::random(4),
+            'slug' => 'klinik-sidebar-'.Str::lower(Str::random(6)),
             'address' => 'Jl. Menu No. 1',
             'is_active' => true,
         ]);
@@ -54,9 +54,9 @@ class AdminSidebarMenuTest extends TestCase
         $suffix = Str::lower(Str::random(6));
 
         return User::create([
-            'name' => 'Menu ' . $suffix,
-            'email' => 'menu-' . $suffix . '@sidebar.test',
-            'password' => Hash::make('password123'),
+            'name' => 'Menu '.$suffix,
+            'email' => 'menu-'.$suffix.'@sidebar.test',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => $role,
             'clinic_id' => $clinicId,
         ]);

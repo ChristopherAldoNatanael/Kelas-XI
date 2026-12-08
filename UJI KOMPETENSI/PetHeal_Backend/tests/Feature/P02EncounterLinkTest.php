@@ -26,15 +26,25 @@ class P02EncounterLinkTest extends TestCase
     use DatabaseTransactions;
 
     private string $suffix;
+
     private Clinic $clinicA;
+
     private Clinic $clinicB;
+
     private User $adminA;
+
     private User $ownerA;
+
     private Doctor $doctorA;
+
     private Doctor $doctorB;
+
     private Pet $petA;
+
     private Booking $bookingA;
+
     private MedicalRecord $recordA;
+
     private RecordLinkService $links;
 
     protected function setUp(): void
@@ -45,23 +55,23 @@ class P02EncounterLinkTest extends TestCase
         $this->links = app(RecordLinkService::class);
 
         $this->clinicA = Clinic::create([
-            'name' => 'P02 A ' . $this->suffix,
-            'slug' => 'p02-a-' . $this->suffix,
+            'name' => 'P02 A '.$this->suffix,
+            'slug' => 'p02-a-'.$this->suffix,
             'address' => 'Jl. P02 A',
             'is_active' => true,
         ]);
         $this->clinicB = Clinic::create([
-            'name' => 'P02 B ' . $this->suffix,
-            'slug' => 'p02-b-' . $this->suffix,
+            'name' => 'P02 B '.$this->suffix,
+            'slug' => 'p02-b-'.$this->suffix,
             'address' => 'Jl. P02 B',
             'is_active' => true,
         ]);
 
         $mkUser = function (string $tag, int $clinicId, string $role = 'user') {
             return User::create([
-                'name' => $tag . ' ' . $this->suffix,
-                'email' => $tag . $this->suffix . '@p02.test',
-                'password' => Hash::make('password123'),
+                'name' => $tag.' '.$this->suffix,
+                'email' => $tag.$this->suffix.'@p02.test',
+                'password' => Hash::make('UjiKuat2026'),
                 'role' => $role,
                 'clinic_id' => $clinicId,
             ]);
@@ -71,7 +81,7 @@ class P02EncounterLinkTest extends TestCase
         $this->ownerA = $mkUser('owner-a', $this->clinicA->id);
 
         $this->doctorA = Doctor::create([
-            'name' => 'Dr P02 A ' . $this->suffix,
+            'name' => 'Dr P02 A '.$this->suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinicA->id,
@@ -80,7 +90,7 @@ class P02EncounterLinkTest extends TestCase
             'end_time' => '17:00:00',
         ]);
         $this->doctorB = Doctor::create([
-            'name' => 'Dr P02 B ' . $this->suffix,
+            'name' => 'Dr P02 B '.$this->suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinicB->id,
@@ -90,7 +100,7 @@ class P02EncounterLinkTest extends TestCase
         ]);
 
         $serviceA = Service::create([
-            'name' => 'Layanan P02 A ' . $this->suffix,
+            'name' => 'Layanan P02 A '.$this->suffix,
             'price' => 100000,
             'is_active' => true,
             'clinic_id' => $this->clinicA->id,

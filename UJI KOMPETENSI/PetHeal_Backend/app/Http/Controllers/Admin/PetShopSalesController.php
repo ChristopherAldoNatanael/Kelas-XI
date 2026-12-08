@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ProductOrder;
 use App\Models\ProductOrderItem;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -46,7 +47,7 @@ class PetShopSalesController extends Controller
     public function export(Request $request): StreamedResponse
     {
         $orders = $this->salesQuery($request)->with('items')->get();
-        $filename = 'pet-shop-sales-' . now()->format('Ymd-His') . '.csv';
+        $filename = 'pet-shop-sales-'.now()->format('Ymd-His').'.csv';
 
         return response()->streamDownload(function () use ($orders) {
             $handle = fopen('php://output', 'w');
@@ -99,11 +100,11 @@ class PetShopSalesController extends Controller
             ->with(['items', 'clinic:id,name'])
             ->where('status', ProductOrder::STATUS_COMPLETED)
             ->when($clinicId, fn ($q) => $q->where('clinic_id', $clinicId))
-            ->when($request->filled('from'), fn ($q) => $q->where('completed_at', '>=', \Illuminate\Support\Carbon::parse($request->input('from'))->startOfDay()))
-            ->when($request->filled('to'), fn ($q) => $q->where('completed_at', '<=', \Illuminate\Support\Carbon::parse($request->input('to'))->endOfDay()))
+            ->when($request->filled('from'), fn ($q) => $q->where('completed_at', '>=', Carbon::parse($request->input('from'))->startOfDay()))
+            ->when($request->filled('to'), fn ($q) => $q->where('completed_at', '<=', Carbon::parse($request->input('to'))->endOfDay()))
             ->when($request->filled('payment_method'), fn ($q) => $q->where('payment_method', $request->input('payment_method')))
             ->when($request->filled('payment_status'), fn ($q) => $q->where('payment_status', $request->input('payment_status')))
-            ->when($request->filled('search'), fn ($q) => $q->where('order_number', 'like', '%' . trim((string) $request->input('search')) . '%'))
+            ->when($request->filled('search'), fn ($q) => $q->where('order_number', 'like', '%'.trim((string) $request->input('search')).'%'))
             ->orderByDesc('completed_at');
     }
 }

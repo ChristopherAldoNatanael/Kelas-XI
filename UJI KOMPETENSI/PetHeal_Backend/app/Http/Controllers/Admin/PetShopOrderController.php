@@ -11,7 +11,7 @@ use App\Services\PickupPassService;
 use App\Services\ProductOrderService;
 use App\Services\ReceiptService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -45,13 +45,13 @@ class PetShopOrderController extends Controller
             ->when($request->filled('search'), function ($q) use ($request) {
                 $search = trim((string) $request->input('search'));
                 $q->where(function ($inner) use ($search) {
-                    $inner->where('order_number', 'like', '%' . $search . '%')
-                        ->orWhere('customer_name', 'like', '%' . $search . '%')
-                        ->orWhere('customer_phone', 'like', '%' . $search . '%');
+                    $inner->where('order_number', 'like', '%'.$search.'%')
+                        ->orWhere('customer_name', 'like', '%'.$search.'%')
+                        ->orWhere('customer_phone', 'like', '%'.$search.'%');
                 });
             })
-            ->when($request->filled('from'), fn ($q) => $q->where('created_at', '>=', \Illuminate\Support\Carbon::parse($request->input('from'))->startOfDay()))
-            ->when($request->filled('to'), fn ($q) => $q->where('created_at', '<=', \Illuminate\Support\Carbon::parse($request->input('to'))->endOfDay()))
+            ->when($request->filled('from'), fn ($q) => $q->where('created_at', '>=', Carbon::parse($request->input('from'))->startOfDay()))
+            ->when($request->filled('to'), fn ($q) => $q->where('created_at', '<=', Carbon::parse($request->input('to'))->endOfDay()))
             ->orderByDesc('created_at')
             ->paginate(15)
             ->withQueryString();
@@ -98,7 +98,7 @@ class PetShopOrderController extends Controller
 
         return response($pdf->output(), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="' . $this->receipts->fileName($order) . '"',
+            'Content-Disposition' => 'attachment; filename="'.$this->receipts->fileName($order).'"',
             'Cache-Control' => 'private, no-store',
         ]);
     }
@@ -122,7 +122,7 @@ class PetShopOrderController extends Controller
                 // Pesanan bayar-di-klinik dilunasi lebih dulu supaya aturan
                 // "barang hanya keluar setelah dibayar" tetap dipegang service.
                 $settled = $order->fresh();
-                if ($settled->isPayAtClinic() && !$settled->isPaid()) {
+                if ($settled->isPayAtClinic() && ! $settled->isPaid()) {
                     $this->payments->recordCashPayment($settled, $request->user());
                     // Samakan dengan perilaku transition(completed): pesanan
                     // bayar-di-klinik dianggap lunas begitu kas dicatat, supaya
@@ -163,7 +163,7 @@ class PetShopOrderController extends Controller
                 $result = $this->payments->requestRefund(
                     $payment,
                     (int) $payment->gross_amount - (int) $payment->refunded_amount,
-                    'Pesanan ditolak klinik: ' . ($validated['reason'] ?? '-'),
+                    'Pesanan ditolak klinik: '.($validated['reason'] ?? '-'),
                     $request->user()
                 );
 

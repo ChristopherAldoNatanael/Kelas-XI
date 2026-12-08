@@ -19,7 +19,7 @@ return new class extends Migration
             $table->date('recorded_at')->comment('Date when weight was recorded');
             $table->text('notes')->nullable()->comment('Optional notes (diet change, health condition, etc.)');
             $table->timestamps();
-            
+
             $table->index(['pet_id', 'recorded_at'], 'idx_pet_weight_date');
         });
     }

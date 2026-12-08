@@ -25,7 +25,7 @@ trait ManagesEmergencyRecord
         $this->assertEmergencyRecord($record);
 
         $validated = $request->validate([
-            'emergency_basis' => 'required|in:' . implode(',', TreatmentConsent::EMERGENCY_BASES),
+            'emergency_basis' => 'required|in:'.implode(',', TreatmentConsent::EMERGENCY_BASES),
             'signer_name' => 'required|string|max:120',
             'signer_relation' => 'required|string|max:40',
             'witness_name' => 'nullable|string|max:120',
@@ -57,7 +57,7 @@ trait ManagesEmergencyRecord
         }
 
         $validated = $request->validate([
-            'triage_level' => 'required|in:' . implode(',', EmergencyEncounterService::TRIAGE_LEVELS),
+            'triage_level' => 'required|in:'.implode(',', EmergencyEncounterService::TRIAGE_LEVELS),
             'chief_complaint' => 'nullable|string|max:20000',
         ]);
 
@@ -100,7 +100,7 @@ trait ManagesEmergencyRecord
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', 'Encounter darurat ditutup dengan disposisi: ' . $validated['disposition'] . '.');
+        return back()->with('success', 'Encounter darurat ditutup dengan disposisi: '.$validated['disposition'].'.');
     }
 
     private function assertEmergencyRecord(MedicalRecord $record): void

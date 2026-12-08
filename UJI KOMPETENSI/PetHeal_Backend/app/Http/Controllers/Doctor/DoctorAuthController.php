@@ -7,7 +7,10 @@ use App\Models\AuditLog;
 use App\Models\Doctor;
 use App\Models\User;
 use App\Rules\StrictEmail;
+use App\Rules\StrongPassword;
 use App\Services\CaptchaService;
+use App\Services\DeviceLockout;
+use App\Services\HumanVerificationGate;
 use App\Services\LoginSecurityService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -31,7 +34,7 @@ class DoctorAuthController extends Controller
         // mengira tombol portal dokter rusak.
         $fromAdmin = $request->boolean('from_admin');
 
-        if (Auth::check() && !$fromAdmin) {
+        if (Auth::check() && ! $fromAdmin) {
             if (Auth::user()->role === 'doctor' && Auth::user()->doctor) {
                 return redirect()->route('doctor.dashboard');
             }
@@ -42,12 +45,12 @@ class DoctorAuthController extends Controller
         }
 
         // Sama seperti portal admin: default ke provider yang aktif.
-        $gate = app(\App\Services\HumanVerificationGate::class);
+        $gate = app(HumanVerificationGate::class);
         $mode = session('captchaMode') ?: $gate->provider();
         // Soal mandiri tetap disiapkan sebagai jalur alternatif (lihat admin).
-        $captcha = session('captcha') ?: app(\App\Services\CaptchaService::class)->issue('doctor_login');
+        $captcha = session('captcha') ?: app(CaptchaService::class)->issue('doctor_login');
 
-        app(\App\Services\DeviceLockout::class)->ensureWebDeviceCookie($request);
+        app(DeviceLockout::class)->ensureWebDeviceCookie($request);
 
         return view('admin.auth.login', [
             'portal' => 'doctor',
@@ -86,9 +89,9 @@ class DoctorAuthController extends Controller
 
         // A1: captcha/Turnstile muncul setelah beberapa kegagalan.
         if ($loginSecurity->requiresCaptcha($email)) {
-            $check = app(\App\Services\HumanVerificationGate::class)->verify($request, 'doctor_login');
+            $check = app(HumanVerificationGate::class)->verify($request, 'doctor_login');
 
-            if (!$check['ok']) {
+            if (! $check['ok']) {
                 $payload = $check['payload'] ?? [];
 
                 return back()
@@ -101,12 +104,12 @@ class DoctorAuthController extends Controller
         }
 
         // Kunci perangkat: salah ke-3 = 1 menit, lalu menaik sampai 15 menit.
-        $deviceLock = app(\App\Services\DeviceLockout::class);
+        $deviceLock = app(DeviceLockout::class);
         $deviceWait = $deviceLock->lockedSeconds($request);
 
         if ($deviceWait > 0) {
             return back()
-                ->withErrors(['email' => 'Terlalu banyak percobaan dari perangkat ini. Coba lagi dalam ' . (int) ceil($deviceWait / 60) . ' menit.'])
+                ->withErrors(['email' => 'Terlalu banyak percobaan dari perangkat ini. Coba lagi dalam '.(int) ceil($deviceWait / 60).' menit.'])
                 ->onlyInput('email')
                 ->with('deviceLockedSeconds', $deviceWait);
         }
@@ -115,7 +118,7 @@ class DoctorAuthController extends Controller
             ->where('role', 'doctor')
             ->first();
 
-        if (!$user || !Hash::check($request->input('password'), $user->password)) {
+        if (! $user || ! Hash::check($request->input('password'), $user->password)) {
             $loginSecurity->recordFailure($request, $email, $user?->id, 'doctor_invalid_credentials');
 
             // Kunci perangkat bila salah sandi berulang.
@@ -123,14 +126,14 @@ class DoctorAuthController extends Controller
 
             if ($device['locked']) {
                 return back()
-                    ->withErrors(['email' => 'Terlalu banyak percobaan dari perangkat ini. Coba lagi dalam ' . $device['minutes'] . ' menit.'])
+                    ->withErrors(['email' => 'Terlalu banyak percobaan dari perangkat ini. Coba lagi dalam '.$device['minutes'].' menit.'])
                     ->onlyInput('email')
                     ->with('deviceLockedSeconds', $device['seconds']);
             }
 
             $captchaPayload = $loginSecurity->requiresCaptcha($email)
                 ? [
-                    'captchaMode' => app(\App\Services\HumanVerificationGate::class)->provider() === \App\Services\HumanVerificationGate::PROVIDER_TURNSTILE
+                    'captchaMode' => app(HumanVerificationGate::class)->provider() === HumanVerificationGate::PROVIDER_TURNSTILE
                         ? 'turnstile'
                         : 'native',
                     'captchaFallback' => (bool) config('services.turnstile.allow_native_fallback', true),
@@ -155,13 +158,13 @@ class DoctorAuthController extends Controller
 
         $clinic = $user->clinic;
 
-        if (!$user->clinic_id || !$clinic || !$clinic->is_active) {
+        if (! $user->clinic_id || ! $clinic || ! $clinic->is_active) {
             return back()->withErrors([
                 'email' => __('auth.inactive_clinic'),
             ])->onlyInput('email');
         }
 
-        if (!$user->doctor) {
+        if (! $user->doctor) {
             return back()->withErrors([
                 'email' => 'Akun dokter belum terhubung ke profil praktik. Hubungi admin klinik Anda.',
             ])->onlyInput('email');
@@ -207,17 +210,17 @@ class DoctorAuthController extends Controller
 
         $doctor = $this->findInvitedDoctor($token);
 
-        if (!$doctor) {
+        if (! $doctor) {
             return redirect()->route('doctor.activate')
                 ->withErrors(['email' => __('doctor.activation_invalid')]);
         }
 
-        if (!$doctor->clinic || !$doctor->clinic->is_active) {
+        if (! $doctor->clinic || ! $doctor->clinic->is_active) {
             return redirect()->route('doctor.activate')
                 ->withErrors(['email' => __('auth.inactive_clinic')]);
         }
 
-        return view('doctor.auth.activate', app(\App\Services\HumanVerificationGate::class)
+        return view('doctor.auth.activate', app(HumanVerificationGate::class)
             ->viewData('doctor_activate') + [
                 'doctor' => $doctor,
                 'token' => $token,
@@ -230,17 +233,17 @@ class DoctorAuthController extends Controller
      */
     public function activate(Request $request, string $token)
     {
-        $verification = app(\App\Services\HumanVerificationGate::class);
+        $verification = app(HumanVerificationGate::class);
         $check = $verification->verify($request, 'doctor_activate');
 
-        if (!$check['ok']) {
+        if (! $check['ok']) {
             return back()->withErrors([
                 'captcha_answer' => $check['payload']['message'] ?? 'Verifikasi keamanan gagal.',
             ])->with($verification->viewData('doctor_activate'));
         }
 
         $data = $request->validate([
-            'password' => ['required', 'string', 'confirmed', new \App\Rules\StrongPassword()],
+            'password' => ['required', 'string', 'confirmed', new StrongPassword],
         ], [
             'password.required' => 'Tentukan kata sandi portal dokter Anda.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
@@ -251,17 +254,17 @@ class DoctorAuthController extends Controller
             $user = DB::transaction(function () use ($token, $data) {
                 $doctor = $this->findInvitedDoctor($token, true);
 
-                if (!$doctor) {
+                if (! $doctor) {
                     throw new \RuntimeException('invalid_token');
                 }
 
-                if (!$doctor->clinic || !$doctor->clinic->is_active) {
+                if (! $doctor->clinic || ! $doctor->clinic->is_active) {
                     throw new \RuntimeException('inactive_clinic');
                 }
 
                 $email = strtolower(trim((string) $doctor->email));
 
-                if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
                     throw new \RuntimeException('email_missing');
                 }
 
@@ -274,7 +277,7 @@ class DoctorAuthController extends Controller
                     'email' => $email,
                     'phone' => $doctor->phone,
                     'password' => Hash::make($data['password']),
-                    'password_policy_version' => \App\Rules\StrongPassword::POLICY_VERSION,
+                    'password_policy_version' => StrongPassword::POLICY_VERSION,
                     'role' => 'doctor',
                     'clinic_id' => $doctor->clinic_id,
                     'email_verified_at' => now(),
@@ -328,7 +331,7 @@ class DoctorAuthController extends Controller
     {
         $activation = $request->session()->get('doctor_activation');
 
-        if (!is_array($activation) || empty($activation['name'])) {
+        if (! is_array($activation) || empty($activation['name'])) {
             return redirect()->route('doctor.dashboard');
         }
 

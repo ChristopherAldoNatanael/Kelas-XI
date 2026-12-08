@@ -63,6 +63,7 @@ import com.christopheraldoo.petheal.data.model.Vaccination
 import com.christopheraldoo.petheal.data.model.WeightRecord
 import com.christopheraldoo.petheal.ui.components.EmptyPetsState
 import com.christopheraldoo.petheal.ui.components.EmptySearchState
+import com.christopheraldoo.petheal.ui.components.OfflineCacheBanner
 import com.christopheraldoo.petheal.ui.components.WeightPoint
 import com.christopheraldoo.petheal.ui.components.WeightTrendChart
 import android.widget.Toast
@@ -173,6 +174,14 @@ fun PetsScreen(
                     contentPadding = PaddingValues(start = 20.dp, top = 14.dp, end = 20.dp, bottom = 130.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    // Snapshot offline: tampil paling atas supaya jelas bahwa
+                    // daftar mungkin belum diperbarui.
+                    if (uiState.isFromCache) {
+                        item {
+                            OfflineCacheBanner(cachedAtMillis = uiState.cachedAt)
+                        }
+                    }
+
                     // Error banner
                     uiState.error?.let { errorMessage ->
                         item {

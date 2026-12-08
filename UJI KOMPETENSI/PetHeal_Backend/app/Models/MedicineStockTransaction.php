@@ -20,8 +20,11 @@ use Illuminate\Database\Eloquent\Model;
 class MedicineStockTransaction extends Model
 {
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_PROCESSING = 'processing';
+
     public const STATUS_COMPLETED = 'completed';
+
     public const STATUS_CANCELLED = 'cancelled';
 
     public const STATUSES = [
@@ -32,9 +35,13 @@ class MedicineStockTransaction extends Model
     ];
 
     public const TYPE_RETURN_SUPPLIER = 'return_supplier';
+
     public const TYPE_DISPOSAL = 'disposal';
+
     public const TYPE_QUARANTINE = 'quarantine';
+
     public const TYPE_DAMAGED = 'damaged';
+
     public const TYPE_ADJUSTMENT = 'adjustment';
 
     public const TYPES = [
@@ -188,12 +195,12 @@ class MedicineStockTransaction extends Model
 
     public function typeLabel(): string
     {
-        return __('inventory.type_' . $this->type);
+        return __('inventory.type_'.$this->type);
     }
 
     public function statusLabel(): string
     {
-        return __('inventory.status_' . $this->status);
+        return __('inventory.status_'.$this->status);
     }
 
     public function statusTone(): string
@@ -235,10 +242,10 @@ class MedicineStockTransaction extends Model
     public function scopeSearch(Builder $query, string $term): Builder
     {
         return $query->where(function (Builder $q) use ($term) {
-            $q->where('reference', 'like', '%' . $term . '%')
-                ->orWhere('reason', 'like', '%' . $term . '%')
-                ->orWhere('notes', 'like', '%' . $term . '%')
-                ->orWhereHas('medicine', fn (Builder $m) => $m->where('name', 'like', '%' . $term . '%'));
+            $q->where('reference', 'like', '%'.$term.'%')
+                ->orWhere('reason', 'like', '%'.$term.'%')
+                ->orWhere('notes', 'like', '%'.$term.'%')
+                ->orWhereHas('medicine', fn (Builder $m) => $m->where('name', 'like', '%'.$term.'%'));
         });
     }
 }

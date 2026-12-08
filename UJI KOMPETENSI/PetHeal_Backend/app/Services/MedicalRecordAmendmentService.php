@@ -19,8 +19,7 @@ class MedicalRecordAmendmentService
     public function __construct(
         private readonly MedicalRecordVersionService $versions,
         private readonly ProfessionalCredentialService $credentials
-    ) {
-    }
+    ) {}
 
     public function request(
         MedicalRecord $record,

@@ -76,7 +76,7 @@ class BackfillPrescriptions extends Command
         $this->info("Header dibuat: {$created}; item ditautkan: {$attached}");
 
         if ($failed !== []) {
-            $this->error('Gagal: ' . count($failed));
+            $this->error('Gagal: '.count($failed));
             $this->table(['record_id', 'message'], array_slice($failed, 0, 50));
 
             return self::FAILURE;

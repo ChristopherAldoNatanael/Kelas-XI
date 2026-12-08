@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\User;
 use App\Rules\StrongPassword;
+use App\Services\TurnstileService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -28,7 +29,7 @@ class SecurityCheck extends Command
 
         $this->newLine();
         $this->line('  <options=bold>PetHeal · Pemeriksaan Keamanan</>');
-        $this->line('  ' . str_repeat('─', 62));
+        $this->line('  '.str_repeat('─', 62));
 
         // 1. Debug mode (D2)
         if (config('app.debug')) {
@@ -50,7 +51,7 @@ class SecurityCheck extends Command
         // 3. Akun demo (D1)
         $demo = User::whereIn('email', ['admin@petheal.com', 'demo@petheal.com'])->first();
         if ($demo) {
-            $this->line('  <fg=red;options=bold>FATAL</>  Akun demo masih ada: ' . $demo->email);
+            $this->line('  <fg=red;options=bold>FATAL</>  Akun demo masih ada: '.$demo->email);
             $this->line('         Nonaktifkan atau ganti sandinya sebelum dipakai publik.');
             $fatal++;
         } else {
@@ -75,19 +76,28 @@ class SecurityCheck extends Command
             $this->line('  <fg=yellow;options=bold>WARN </>  CORS masih wildcard (*)');
             $warn++;
         } else {
-            $this->ok('CORS dibatasi (' . (count($origins) ?: 'tanpa origin browser') . ')');
+            $this->ok('CORS dibatasi ('.(count($origins) ?: 'tanpa origin browser').')');
         }
 
         // 6. Verifikasi manusia (A1)
-        $turnstile = app(\App\Services\TurnstileService::class);
+        $humanVerification = (bool) config('security.human_verification_enabled', true);
+        $turnstile = app(TurnstileService::class);
         $siteKey = trim((string) config('services.turnstile.site_key'));
         $secret = trim((string) config('services.turnstile.secret'));
         $usingTestKeys = $siteKey !== '' && (bool) preg_match('/^[123]x0{10,}/i', $siteKey)
             || $secret !== '' && (bool) preg_match('/^[123]x0{10,}/i', $secret);
 
-        if ($turnstile->enabled()) {
+        if (! $humanVerification) {
+            if (app()->environment(['testing', 'local'])) {
+                $this->line('  <fg=gray>INFO </>  Verifikasi manusia dimatikan (environment '.app()->environment().')');
+            } else {
+                $this->line('  <fg=red;options=bold>FATAL</>  HUMAN_VERIFICATION_ENABLED=false di environment '.app()->environment());
+                $this->line('         Pendaftaran dan login bisa dibanjiri bot. Set true lalu jalankan config:clear.');
+                $fatal++;
+            }
+        } elseif ($turnstile->enabled()) {
             $fallback = (bool) config('services.turnstile.allow_native_fallback', true);
-            $this->ok('Verifikasi manusia: Cloudflare Turnstile' . ($fallback ? ' (fallback mandiri aktif)' : ''));
+            $this->ok('Verifikasi manusia: Cloudflare Turnstile'.($fallback ? ' (fallback mandiri aktif)' : ''));
         } elseif ($usingTestKeys) {
             $this->line('  <fg=yellow;options=bold>WARN </>  Kunci uji Turnstile terpasang; diganti captcha mandiri');
             $this->line('         Isi kunci produksi dari dashboard Cloudflare agar tidak ada spanduk "hanya untuk pengujian".');
@@ -121,7 +131,7 @@ class SecurityCheck extends Command
         $failed = DB::table('audit_logs')->where('action', 'auth.login_failed')->where('created_at', '>=', now()->subDay())->count();
         $this->line(sprintf('  <fg=gray>INFO </>  %d percobaan login gagal tercatat dalam 24 jam', $failed));
 
-        $this->line('  ' . str_repeat('─', 62));
+        $this->line('  '.str_repeat('─', 62));
 
         if ($fatal > 0) {
             $this->line("  <fg=red;options=bold>HASIL: {$fatal} fatal, {$warn} peringatan</>");
@@ -138,6 +148,6 @@ class SecurityCheck extends Command
 
     private function ok(string $message): void
     {
-        $this->line('  <fg=green;options=bold>OK   </>  ' . $message);
+        $this->line('  <fg=green;options=bold>OK   </>  '.$message);
     }
 }

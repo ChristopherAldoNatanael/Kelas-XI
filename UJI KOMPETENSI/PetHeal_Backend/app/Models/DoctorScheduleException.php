@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -50,10 +51,13 @@ class DoctorScheduleException extends Model
      */
     public function getDateAttribute($value): ?string
     {
-        if (!$value) return null;
-        if ($value instanceof \Carbon\Carbon) {
+        if (! $value) {
+            return null;
+        }
+        if ($value instanceof Carbon) {
             return $value->format('Y-m-d');
         }
+
         return substr((string) $value, 0, 10);
     }
 

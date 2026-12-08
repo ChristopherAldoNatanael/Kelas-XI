@@ -8,6 +8,7 @@ use App\Models\ConsentTemplate;
 use App\Models\MedicalRecord;
 use App\Models\TreatmentConsent;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -90,7 +91,7 @@ class ConsentService
                 'body' => $body,
                 'body_hash' => hash('sha256', $body),
                 'is_current' => true,
-                'active_key' => $clinicId . ':' . $key,
+                'active_key' => $clinicId.':'.$key,
                 'created_by' => $actor->id,
             ]);
         });
@@ -141,7 +142,7 @@ class ConsentService
             'signature_path' => $this->text($data['signature_path'] ?? null, 255),
             'evidence_path' => $this->text($data['evidence_path'] ?? null, 255),
             'evidence_hash' => $this->text($data['evidence_hash'] ?? null, 64),
-            'signed_at' => ! empty($data['signed_at']) ? \Illuminate\Support\Carbon::parse($data['signed_at']) : now(),
+            'signed_at' => ! empty($data['signed_at']) ? Carbon::parse($data['signed_at']) : now(),
             'witness_name' => $this->text($data['witness_name'] ?? null, 120),
             'ip_address' => $data['ip_address'] ?? null,
         ])->refresh();
@@ -181,7 +182,7 @@ class ConsentService
             'signature_path' => $this->text($data['signature_path'] ?? null, 255),
             'evidence_path' => $this->text($data['evidence_path'] ?? null, 255),
             'evidence_hash' => $this->text($data['evidence_hash'] ?? null, 64),
-            'signed_at' => ! empty($data['signed_at']) ? \Illuminate\Support\Carbon::parse($data['signed_at']) : now(),
+            'signed_at' => ! empty($data['signed_at']) ? Carbon::parse($data['signed_at']) : now(),
             'witness_name' => $this->text($data['witness_name'] ?? null, 120),
             'ip_address' => $data['ip_address'] ?? null,
             'emergency_basis' => $basis,

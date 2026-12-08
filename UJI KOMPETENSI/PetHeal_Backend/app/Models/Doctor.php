@@ -74,8 +74,9 @@ class Doctor extends Model
     public function getAvailableTimeAttribute(): ?string
     {
         if ($this->start_time && $this->end_time) {
-            return $this->start_time . ' - ' . $this->end_time;
+            return $this->start_time.' - '.$this->end_time;
         }
+
         return null;
     }
 
@@ -90,6 +91,7 @@ class Doctor extends Model
         if (isset($array['available_days']) && is_array($array['available_days'])) {
             $array['available_days'] = implode(', ', array_map('strtolower', $array['available_days']));
         }
+
         return $array;
     }
 
@@ -170,6 +172,7 @@ class Doctor extends Model
         }
 
         $avg = $this->reviews()->avg('rating');
+
         return $avg ? round($avg, 1) : null;
     }
 }

@@ -30,9 +30,13 @@ class OwnerFlowGapTest extends TestCase
     use DatabaseTransactions;
 
     private Clinic $clinic;
+
     private User $owner;
+
     private Pet $pet;
+
     private Doctor $doctor;
+
     private Service $service;
 
     protected function setUp(): void
@@ -41,15 +45,15 @@ class OwnerFlowGapTest extends TestCase
 
         $suffix = strtolower(Str::random(6));
         $this->clinic = Clinic::create([
-            'name' => 'Klinik Gap ' . $suffix,
-            'slug' => 'klinik-gap-' . $suffix,
+            'name' => 'Klinik Gap '.$suffix,
+            'slug' => 'klinik-gap-'.$suffix,
             'address' => 'Jl. Uji',
             'is_active' => true,
         ]);
         $this->owner = User::create([
             'name' => 'Pemilik Gap',
-            'email' => 'gap-' . $suffix . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'gap-'.$suffix.'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
         $this->pet = Pet::create([
@@ -59,7 +63,7 @@ class OwnerFlowGapTest extends TestCase
             'gender' => 'female',
         ]);
         $this->doctor = Doctor::create([
-            'name' => 'Dr Gap ' . $suffix,
+            'name' => 'Dr Gap '.$suffix,
             'specialization' => 'Umum',
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -68,7 +72,7 @@ class OwnerFlowGapTest extends TestCase
             'available_days' => ['monday'],
         ]);
         $this->service = Service::create([
-            'name' => 'Layanan Gap ' . $suffix,
+            'name' => 'Layanan Gap '.$suffix,
             'price' => 100000,
             'is_active' => true,
             'clinic_id' => $this->clinic->id,
@@ -110,9 +114,9 @@ class OwnerFlowGapTest extends TestCase
         ]);
 
         $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->token($this->owner),
+            'Authorization' => 'Bearer '.$this->token($this->owner),
             'Accept' => 'application/json',
-        ])->getJson('/api/bookings/' . $booking->id)
+        ])->getJson('/api/bookings/'.$booking->id)
             ->assertOk()
             ->assertJsonPath('data.refunded_amount', 0)
             ->assertJsonPath('data.refund_pending_amount', 100000);
@@ -138,7 +142,7 @@ class OwnerFlowGapTest extends TestCase
         ]);
 
         $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->token($this->owner),
+            'Authorization' => 'Bearer '.$this->token($this->owner),
             'Accept' => 'application/json',
         ])->getJson('/api/notifications')->assertOk();
 
@@ -152,7 +156,7 @@ class OwnerFlowGapTest extends TestCase
         Storage::fake('local');
 
         $serviceRequest = ServiceRequest::create([
-            'code' => 'SR-' . strtoupper(Str::random(6)),
+            'code' => 'SR-'.strtoupper(Str::random(6)),
             'user_id' => $this->owner->id,
             'pet_id' => $this->pet->id,
             'clinic_id' => $this->clinic->id,
@@ -162,9 +166,9 @@ class OwnerFlowGapTest extends TestCase
         ]);
 
         $upload = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->token($this->owner),
+            'Authorization' => 'Bearer '.$this->token($this->owner),
             'Accept' => 'application/json',
-        ])->post('/api/service-requests/' . $serviceRequest->id . '/attachments', [
+        ])->post('/api/service-requests/'.$serviceRequest->id.'/attachments', [
             'photo' => UploadedFile::fake()->image('luka.jpg', 600, 600),
         ]);
 
@@ -180,17 +184,17 @@ class OwnerFlowGapTest extends TestCase
 
         $other = User::create([
             'name' => 'Pemilik Lain',
-            'email' => 'other-' . Str::random(6) . '@test.local',
-            'password' => Hash::make('password123'),
+            'email' => 'other-'.Str::random(6).'@test.local',
+            'password' => Hash::make('UjiKuat2026'),
             'role' => 'user',
         ]);
 
         $this->app['auth']->forgetGuards();
 
         $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->token($other),
+            'Authorization' => 'Bearer '.$this->token($other),
             'Accept' => 'application/json',
-        ])->get('/api/service-requests/' . $serviceRequest->id . '/attachments/' . $attachmentId)
+        ])->get('/api/service-requests/'.$serviceRequest->id.'/attachments/'.$attachmentId)
             ->assertNotFound();
     }
 
@@ -199,23 +203,23 @@ class OwnerFlowGapTest extends TestCase
         $booking = $this->booking();
 
         $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->token($this->owner),
+            'Authorization' => 'Bearer '.$this->token($this->owner),
             'Accept' => 'application/json',
-        ])->postJson('/api/bookings/' . $booking->id . '/clinic-review', [
+        ])->postJson('/api/bookings/'.$booking->id.'/clinic-review', [
             'rating' => 5,
             'review' => 'Ruang tunggu bersih dan staf cepat.',
         ])->assertCreated()->assertJsonPath('success', true);
 
-        $this->getJson('/api/public/clinics/' . $this->clinic->slug . '/reviews')
+        $this->getJson('/api/public/clinics/'.$this->clinic->slug.'/reviews')
             ->assertOk()
             ->assertJsonPath('data.total_reviews', 1)
             ->assertJsonPath('data.average_rating', 5)
             ->assertJsonPath('data.reviews.0.rating', 5);
 
         $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->token($this->owner),
+            'Authorization' => 'Bearer '.$this->token($this->owner),
             'Accept' => 'application/json',
-        ])->postJson('/api/bookings/' . $booking->id . '/clinic-review', [
+        ])->postJson('/api/bookings/'.$booking->id.'/clinic-review', [
             'rating' => 4,
         ])->assertStatus(409);
     }
@@ -245,9 +249,9 @@ class OwnerFlowGapTest extends TestCase
         ]);
 
         $response = $this->withHeaders([
-            'Authorization' => 'Bearer ' . $this->token($this->owner),
+            'Authorization' => 'Bearer '.$this->token($this->owner),
             'Accept' => 'application/json',
-        ])->getJson('/api/bookings/' . $booking->id)
+        ])->getJson('/api/bookings/'.$booking->id)
             ->assertOk()
             ->assertJsonCount(1, 'data.refund_proofs')
             ->assertJsonPath('data.refund_proofs.0.method', 'transfer')
@@ -264,5 +268,4 @@ class OwnerFlowGapTest extends TestCase
         // Lokasi disk tidak boleh ikut keluar ke aplikasi.
         $this->assertArrayNotHasKey('proof_path', $response->json('data.refund_proofs.0'));
     }
-
 }

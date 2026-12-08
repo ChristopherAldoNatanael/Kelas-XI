@@ -11,10 +11,15 @@ use Illuminate\Database\Eloquent\Model;
 class LabResult extends Model
 {
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_PRELIMINARY = 'preliminary';
+
     public const STATUS_VERIFIED = 'verified';
+
     public const STATUS_CORRECTED = 'corrected';
+
     public const STATUS_CANCELLED = 'cancelled';
+
     public const STATUS_LEGACY = 'legacy';
 
     public const STATUSES = [
@@ -27,7 +32,9 @@ class LabResult extends Model
     ];
 
     public const REFERENCE_MATCHED = 'matched';
+
     public const REFERENCE_UNAVAILABLE = 'reference_unavailable';
+
     public const REFERENCE_NOT_APPLICABLE = 'not_applicable';
 
     protected $fillable = [

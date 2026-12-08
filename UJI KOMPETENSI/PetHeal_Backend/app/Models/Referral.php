@@ -7,12 +7,17 @@ use Illuminate\Database\Eloquent\Model;
 class Referral extends Model
 {
     public const DIRECTION_OUTGOING = 'outgoing';
+
     public const DIRECTION_INCOMING = 'incoming';
 
     public const STATUS_SENT = 'sent';
+
     public const STATUS_ACCEPTED = 'accepted';
+
     public const STATUS_RETURNED = 'returned';
+
     public const STATUS_CANCELLED = 'cancelled';
+
     public const STATUS_VOID = 'void';
 
     protected $fillable = [

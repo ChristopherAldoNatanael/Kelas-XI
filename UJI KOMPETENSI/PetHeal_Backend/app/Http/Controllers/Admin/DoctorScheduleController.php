@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\Booking;
 use App\Models\Doctor;
 use App\Models\DoctorScheduleException;
 use App\Services\DoctorScheduleService;
@@ -27,7 +28,7 @@ class DoctorScheduleController extends Controller
     public function show(Request $request, $id)
     {
         $clinicId = currentClinicId();
-        if (!$clinicId) {
+        if (! $clinicId) {
             return redirect()->route('admin.clinics.index')
                 ->with('error', __('admin.select_clinic_schedule'));
         }
@@ -61,7 +62,7 @@ class DoctorScheduleController extends Controller
             ];
         });
 
-        $upcomingBookings = \App\Models\Booking::query()
+        $upcomingBookings = Booking::query()
             ->where('doctor_id', $doctor->id)
             ->where('clinic_id', $clinicId)
             ->where('booking_date', '>=', $today->toDateString())
@@ -86,7 +87,7 @@ class DoctorScheduleController extends Controller
     public function store(Request $request, $id)
     {
         $clinicId = currentClinicId();
-        if (!$clinicId) {
+        if (! $clinicId) {
             return redirect()->route('admin.clinics.index')
                 ->with('error', __('admin.select_clinic_schedule'));
         }
@@ -147,15 +148,15 @@ class DoctorScheduleController extends Controller
             ->with(
                 'success',
                 $isClosed
-                    ? 'Cuti dokter tersimpan untuk ' . Carbon::parse($date)->isoFormat('D MMMM YYYY') . '.'
-                    : 'Jam khusus tersimpan: ' . $exception->start_time . ' - ' . $exception->end_time . '.'
+                    ? 'Cuti dokter tersimpan untuk '.Carbon::parse($date)->isoFormat('D MMMM YYYY').'.'
+                    : 'Jam khusus tersimpan: '.$exception->start_time.' - '.$exception->end_time.'.'
             );
 
         if ($conflicts->isNotEmpty()) {
             $redirect->with(
                 'warning',
-                $conflicts->count() . ' booking aktif pada tanggal tersebut berada di luar jadwal baru. '
-                . 'Booking tidak dibatalkan otomatis — tinjau dan jadwalkan ulang manual.'
+                $conflicts->count().' booking aktif pada tanggal tersebut berada di luar jadwal baru. '
+                .'Booking tidak dibatalkan otomatis — tinjau dan jadwalkan ulang manual.'
             );
         }
 
@@ -165,7 +166,7 @@ class DoctorScheduleController extends Controller
     public function destroy($id, $exceptionId)
     {
         $clinicId = currentClinicId();
-        if (!$clinicId) {
+        if (! $clinicId) {
             return redirect()->route('admin.clinics.index')
                 ->with('error', __('admin.select_clinic_schedule'));
         }

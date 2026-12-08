@@ -39,38 +39,43 @@ class StrongPassword implements ValidationRule
     public function __construct(
         private readonly ?string $identityName = null,
         private readonly ?string $identityEmail = null,
-    ) {
-    }
+    ) {}
 
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        if (!is_string($value)) {
+        if (! is_string($value)) {
             $fail('Kata sandi tidak valid.');
+
             return;
         }
 
         if (mb_strlen($value) < self::MIN_LENGTH) {
-            $fail('Kata sandi minimal ' . self::MIN_LENGTH . ' karakter.');
+            $fail('Kata sandi minimal '.self::MIN_LENGTH.' karakter.');
+
             return;
         }
 
         if (mb_strlen($value) > self::MAX_LENGTH) {
-            $fail('Kata sandi maksimal ' . self::MAX_LENGTH . ' karakter.');
+            $fail('Kata sandi maksimal '.self::MAX_LENGTH.' karakter.');
+
             return;
         }
 
-        if (!preg_match('/[a-z]/', $value)) {
+        if (! preg_match('/[a-z]/', $value)) {
             $fail('Kata sandi harus mengandung huruf kecil.');
+
             return;
         }
 
-        if (!preg_match('/[A-Z]/', $value)) {
+        if (! preg_match('/[A-Z]/', $value)) {
             $fail('Kata sandi harus mengandung huruf besar.');
+
             return;
         }
 
-        if (!preg_match('/[0-9]/', $value)) {
+        if (! preg_match('/[0-9]/', $value)) {
             $fail('Kata sandi harus mengandung angka.');
+
             return;
         }
 
@@ -79,6 +84,7 @@ class StrongPassword implements ValidationRule
         foreach (self::COMMON as $common) {
             if (str_contains($lower, $common)) {
                 $fail('Kata sandi terlalu umum dan mudah ditebak. Pilih kombinasi lain.');
+
                 return;
             }
         }
@@ -93,6 +99,7 @@ class StrongPassword implements ValidationRule
         foreach ($parts as $part) {
             if ($part && mb_strlen($part) >= 4 && str_contains(mb_strtolower($flat), mb_strtolower($part))) {
                 $fail('Kata sandi tidak boleh memuat nama atau email Anda.');
+
                 return;
             }
         }
