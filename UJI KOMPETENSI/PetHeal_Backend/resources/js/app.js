@@ -7,6 +7,11 @@ import { initAdminNotifications } from './admin/notifications';
 import { initAutoRefresh } from './admin/auto-refresh';
 import { initDoctorSchedule } from './admin/doctor-schedule';
 import { initDoctorProfile } from './admin/doctor-profile';
+import { initSentryFrontend } from './sentry';
+
+// Sentry browser hanya aktif bila `#sentry-frontend-config` ada (DSN terisi).
+// Dynamic import di dalam modul membuat SDK tidak masuk bundle utama.
+initSentryFrontend();
 
 // Halaman pengambilan Pet Shop memakai pemindai QR berbasis kamera. Modulnya
 // hanya melakukan apa-apa kalau elemen pemindai benar-benar ada di halaman.

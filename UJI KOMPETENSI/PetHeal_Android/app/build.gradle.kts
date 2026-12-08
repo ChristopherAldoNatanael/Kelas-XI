@@ -7,6 +7,7 @@ plugins {
     id("kotlin-kapt")
     id("com.google.dagger.hilt.android")
     id("com.google.gms.google-services")
+    id("io.sentry.android.gradle")
 }
 
 // Load local.properties
@@ -49,6 +50,10 @@ android {
         
         // Google OAuth Client ID
         buildConfigField("String", "GOOGLE_CLIENT_ID", "\"${localProperties.getProperty("GOOGLE_CLIENT_ID", "your-google-client-id-here")}\"")
+
+        // Sentry — DSN publik (memang tertanam di APK). Diisi dari
+        // local.properties agar repo tidak bergantung pada satu project.
+        buildConfigField("String", "SENTRY_DSN", "\"${localProperties.getProperty("SENTRY_DSN", "")}\"")
     }
 
     signingConfigs {
@@ -191,6 +196,11 @@ dependencies {
     // WebView for Snap Payment
     implementation("androidx.webkit:webkit:1.8.0")
 
+    // Sentry — crash/ANR + APM untuk Android. DSN sama dengan backend &
+    // frontend web (satu project "petheal") supaya dashboard System
+    // Monitoring menampilkan error Android juga.
+    implementation("io.sentry:sentry-android:8.67.0")
+
     // Testing
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
@@ -199,4 +209,21 @@ dependencies {
 
 kapt {
     correctErrorTypes = true
+}
+
+// ProGuard mapping hanya diunggah bila token tersedia (env build/CI atau
+// local.properties). Tanpa token, build tetap jalan dan mapping tidak diunggah.
+sentry {
+    autoInstallation {
+        enabled.set(false)
+    }
+    org.set("petheal")
+    projectName.set("petheal")
+
+    val sentryToken = System.getenv("SENTRY_AUTH_TOKEN")
+        ?: localProperties.getProperty("SENTRY_AUTH_TOKEN", "")
+
+    authToken.set(sentryToken.ifBlank { null })
+    autoUploadProguardMapping.set(sentryToken.isNotBlank())
+    telemetry.set(false)
 }

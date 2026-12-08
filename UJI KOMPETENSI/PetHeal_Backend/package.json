@@ -3,10 +3,11 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "vite build",
+        "build": "vite build && node scripts/cleanup-sourcemaps.mjs",
         "dev": "vite"
     },
     "devDependencies": {
+        "@sentry/vite-plugin": "^4.9.1",
         "@tailwindcss/vite": "^4.0.0",
         "axios": "^1.11.0",
         "concurrently": "^9.0.1",
@@ -15,6 +16,7 @@
         "vite": "^7.0.7"
     },
     "dependencies": {
+        "@sentry/browser": "^10.78.0",
         "chart.js": "^4.5.1",
         "jsqr": "^1.4.0"
     }

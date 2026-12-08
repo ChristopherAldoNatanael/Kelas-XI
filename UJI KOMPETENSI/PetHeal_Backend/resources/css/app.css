@@ -726,6 +726,21 @@
         transform 0.46s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+@media (max-width: 1023.98px) {
+    /* Aturan #sidebar di dalam @layer components kalah oleh
+       `.app-sidebar { position: relative }` yang berada DI LUAR layer
+       (unlayered selalu menang atas layered). Tanpa blok ini sidebar tetap
+       memakan 16rem ruang di ponsel sehingga konten terdorong keluar layar.
+       Ditulis unlayered + selektor kelas agar sepadan dengan .app-sidebar. */
+    .app-sidebar {
+        position: fixed;
+        inset-block: 0;
+        left: 0;
+        z-index: 60;
+        width: 16rem;
+    }
+}
+
 .app-sidebar::before {
     display: none;
 }

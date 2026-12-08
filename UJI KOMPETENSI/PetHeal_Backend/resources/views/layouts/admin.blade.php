@@ -35,6 +35,24 @@
         })();
     </script>
 
+    @php
+        // Hanya DSN (kunci ingest publik) yang diteruskan ke browser. Auth
+        // Token/token API TIDAK PERNAH ikut ke halaman.
+        $sentryFrontend = (array) config('monitoring.sentry.frontend', []);
+        $sentryFrontendEnabled = ($sentryFrontend['enabled'] ?? true) && filled($sentryFrontend['dsn'] ?? null);
+    @endphp
+    @if($sentryFrontendEnabled)
+    <script type="application/json" id="sentry-frontend-config">{!! json_encode([
+        'dsn' => $sentryFrontend['dsn'],
+        'environment' => $sentryFrontend['environment'] ?? config('app.env'),
+        'release' => $sentryFrontend['release'] ?? null,
+        'traces_sample_rate' => (float) ($sentryFrontend['traces_sample_rate'] ?? 0),
+        'surface' => $isDoctorPortal ? 'doctor-portal' : 'admin-console',
+        'role' => auth()->check() ? auth()->user()->role : null,
+        'user_id' => auth()->id(),
+    ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+    @endif
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -487,6 +505,16 @@
                         @endif
                         <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">person_add</span>
                         <span class="sidebar-text">{{ __('menu.join_requests') }}</span>
+                    </a>
+                    {{-- System Monitoring juga tersedia saat super_admin sedang
+                         berada dalam konteks klinik (menu Administrasi). --}}
+                    <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.system-monitoring.*') ? 'active-nav-item' : '' }} relative"
+                       href="{{ route('admin.system-monitoring.index') }}" @if(request()->routeIs('admin.system-monitoring.*')) aria-current="page" @endif>
+                        @if(request()->routeIs('admin.system-monitoring.*'))
+                        <div class="active-indicator" aria-hidden="true"></div>
+                        @endif
+                        <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">monitoring</span>
+                        <span class="sidebar-text">{{ __('menu.system_monitoring') }}</span>
                     </a>
                     <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.service-categories.*') ? 'active-nav-item' : '' }} relative"
                        href="{{ route('admin.service-categories.index') }}" @if(request()->routeIs('admin.service-categories.*')) aria-current="page" @endif>

@@ -4,6 +4,7 @@ return [
     // Sidebar sections
     'super_admin' => 'Super Admin',
     'system_overview' => 'Ringkasan Sistem',
+    'system_monitoring' => 'System Monitoring',
     'core_dashboard' => 'Dasbor Utama',
     'overview' => 'Ringkasan',
     'administration' => 'Administrasi',

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -22,8 +23,11 @@ use Illuminate\Support\Facades\Log;
 class TurnstileService
 {
     public const REASON_DISABLED = 'disabled';
+
     public const REASON_MISSING = 'missing_token';
+
     public const REASON_INVALID = 'invalid_token';
+
     public const REASON_UNAVAILABLE = 'unavailable';
 
     public function enabled(): bool
@@ -61,6 +65,11 @@ class TurnstileService
         return (bool) preg_match('/^[123]x0{10,}/i', trim($key));
     }
 
+    /** Cache singkat saat Cloudflare tidak dapat dihubungi. */
+    private const UNAVAILABLE_CACHE_KEY = 'turnstile:unavailable';
+
+    private const UNAVAILABLE_CACHE_SECONDS = 60;
+
     public function siteKey(): ?string
     {
         return $this->enabled() ? (string) config('services.turnstile.site_key') : null;
@@ -71,7 +80,7 @@ class TurnstileService
      */
     public function verify(?string $token, ?string $ip = null): array
     {
-        if (!$this->enabled()) {
+        if (! $this->enabled()) {
             return ['ok' => false, 'reason' => self::REASON_DISABLED];
         }
 
@@ -79,6 +88,13 @@ class TurnstileService
 
         if ($token === '' || strlen($token) > 2048) {
             return ['ok' => false, 'reason' => self::REASON_MISSING];
+        }
+
+        // Cloudflare baru saja tidak dapat dihubungi: jangan menunggu timeout
+        // lagi pada setiap percobaan. Langsung kembalikan UNAVAILABLE supaya
+        // pemanggil memakai captcha mandiri (jeda maksimum hanya sekali).
+        if (Cache::get(self::UNAVAILABLE_CACHE_KEY) === true) {
+            return ['ok' => false, 'reason' => self::REASON_UNAVAILABLE];
         }
 
         $payload = [
@@ -92,18 +108,20 @@ class TurnstileService
 
         try {
             $response = Http::asForm()
-                ->timeout((int) config('services.turnstile.timeout', 5))
+                ->timeout((int) config('services.turnstile.timeout', 2))
                 ->post((string) config('services.turnstile.verify_url'), $payload);
         } catch (\Throwable $e) {
             // Jaringan/hosting bermasalah — jangan sampai semua pengguna
             // kehilangan akses. Pemanggil yang memutuskan fallback.
-            Log::warning('Turnstile tidak dapat dihubungi: ' . $e->getMessage());
+            Cache::put(self::UNAVAILABLE_CACHE_KEY, true, self::UNAVAILABLE_CACHE_SECONDS);
+            Log::warning('Turnstile tidak dapat dihubungi: '.$e->getMessage());
 
             return ['ok' => false, 'reason' => self::REASON_UNAVAILABLE];
         }
 
-        if (!$response->successful()) {
-            Log::warning('Turnstile membalas HTTP ' . $response->status());
+        if (! $response->successful()) {
+            Cache::put(self::UNAVAILABLE_CACHE_KEY, true, self::UNAVAILABLE_CACHE_SECONDS);
+            Log::warning('Turnstile membalas HTTP '.$response->status());
 
             return ['ok' => false, 'reason' => self::REASON_UNAVAILABLE];
         }
@@ -111,6 +129,8 @@ class TurnstileService
         $body = $response->json();
 
         if (($body['success'] ?? false) === true) {
+            Cache::forget(self::UNAVAILABLE_CACHE_KEY);
+
             return ['ok' => true, 'reason' => null];
         }
 
@@ -120,6 +140,8 @@ class TurnstileService
         Log::info('Turnstile menolak token', ['codes' => $codes]);
 
         if (in_array('internal-error', $codes, true)) {
+            Cache::put(self::UNAVAILABLE_CACHE_KEY, true, self::UNAVAILABLE_CACHE_SECONDS);
+
             return ['ok' => false, 'reason' => self::REASON_UNAVAILABLE];
         }
 

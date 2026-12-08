@@ -4,6 +4,7 @@ return [
     // Sidebar sections
     'super_admin' => 'Super Admin',
     'system_overview' => 'System Overview',
+    'system_monitoring' => 'System Monitoring',
     'core_dashboard' => 'Core Dashboard',
     'overview' => 'Overview',
     'administration' => 'Administration',

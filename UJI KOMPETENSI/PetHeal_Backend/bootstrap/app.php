@@ -4,6 +4,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Sentry\Laravel\Integration;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -63,6 +64,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(\App\Http\Middleware\CachePolicy::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Sentry: laporkan exception yang tidak tertangani. Bila SENTRY_LARAVEL_DSN
+        // kosong, SDK tidak melakukan apa pun (tanpa overhead jaringan).
+        Integration::handles($exceptions);
+
         // Midtrans Server Key tidak boleh ikut ter-flash ke session saat
         // validasi form gagal (mis. Merchant ID salah format).
         $exceptions->dontFlash(['server_key']);

@@ -2,15 +2,34 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Facades\URL;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\View;
-use Illuminate\Support\Facades\RateLimiter;
+use App\Models\Booking;
+use App\Models\ChatMessage;
+use App\Models\Clinic;
+use App\Models\ClinicMerchantConfig;
+use App\Models\ClinicPaymentAccount;
+use App\Models\ClinicProduct;
+use App\Models\Doctor;
+use App\Models\Medicine;
+use App\Models\PrivacyRequest;
+use App\Models\ProductOrder;
+use App\Models\ProfessionalCredential;
+use App\Models\Service;
+use App\Models\ServiceRequest;
+use App\Services\AdminNotificationService;
+use App\Services\ClinicReadinessService;
+use App\Support\Mail\BrevoApiTransport;
+use App\Support\Monitoring\SentrySanitizer;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
-use App\Support\Mail\BrevoApiTransport;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Facades\View;
+use Illuminate\Support\ServiceProvider;
+use Sentry\Event as SentryEvent;
+use Sentry\State\Scope as SentryScope;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -27,6 +46,29 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Sentry: saringan terakhir sebelum event dikirim. Didaftarkan di sini
+        // (bukan sebagai closure di config/sentry.php) supaya `config:cache`
+        // tetap bisa menyerialkan konfigurasi. Processor hanya berjalan bila
+        // SDK punya client (DSN terisi).
+        if (class_exists(SentryScope::class)) {
+            SentryScope::addGlobalEventProcessor(
+                static function (SentryEvent $event): SentryEvent {
+                    try {
+                        return SentrySanitizer::scrubEvent($event);
+                    } catch (\Throwable $e) {
+                        // Saringan TIDAK BOLEH menjatuhkan event. Bila scrubbing
+                        // gagal, kirim event asli (SDK sudah diminta tidak
+                        // mengumpulkan PII) dan catat kegagalan tanpa payload.
+                        Log::error('SentrySanitizer gagal menyaring event.', [
+                            'error' => $e->getMessage(),
+                        ]);
+
+                        return $event;
+                    }
+                }
+            );
+        }
+
         // Transport email verifikasi lewat Brevo REST API (bukan SMTP relay).
         Mail::extend('brevo-api', fn () => new BrevoApiTransport((string) config('services.brevo.key')));
 
@@ -39,7 +81,7 @@ class AppServiceProvider extends ServiceProvider
         if ($isHttpsUrl) {
             URL::forceScheme('https');
         }
-        
+
         // Pagination bawaan Laravel memakai komponen generik yang terlihat
         // asing di konsol admin, jadi seluruh admin memakai view "petheal"
         // (resources/views/vendor/pagination/petheal.blade.php).
@@ -68,13 +110,13 @@ class AppServiceProvider extends ServiceProvider
             $view->with('isSuperAdmin', $isSuperAdmin);
 
             if ($isSuperAdmin) {
-                $clinics = \Illuminate\Support\Facades\Cache::remember('admin_active_clinics', 300, function () {
-                    return \App\Models\Clinic::where('is_active', true)->orderBy('name')->get();
+                $clinics = Cache::remember('admin_active_clinics', 300, function () {
+                    return Clinic::where('is_active', true)->orderBy('name')->get();
                 });
                 $view->with('allClinics', $clinics);
             }
         });
-        
+
         // Configure rate limiters
         // Stream chat: satu koneksi bisa berumur 25 detik lalu menyambung ulang.
         RateLimiter::for('chat-stream', function (Request $request) {
@@ -86,22 +128,22 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('auth', function (Request $request) {
-            return Limit::perMinute(8)->by(strtolower((string) $request->input('email')) . '|' . $request->ip());
+            return Limit::perMinute(8)->by(strtolower((string) $request->input('email')).'|'.$request->ip());
         });
 
         RateLimiter::for('admin-login', function (Request $request) {
-            return Limit::perMinute(5)->by(strtolower((string) $request->input('email')) . '|' . $request->ip());
+            return Limit::perMinute(5)->by(strtolower((string) $request->input('email')).'|'.$request->ip());
         });
 
         RateLimiter::for('password-reset', function (Request $request) {
-            return Limit::perMinute(3)->by(strtolower((string) $request->input('email')) . '|' . $request->ip());
+            return Limit::perMinute(3)->by(strtolower((string) $request->input('email')).'|'.$request->ip());
         });
 
         // Verifikasi kode reset dilonggarkan seperti otp-verify: satu percobaan
         // = verify + reset (2 request), dan salah kode sudah dibatasi 5x di
         // OtpService. Throttle ketat di sini hanya mengunci user yang salah ketik.
         RateLimiter::for('password-reset-verify', function (Request $request) {
-            return Limit::perMinute(10)->by(strtolower((string) $request->input('email')) . '|' . $request->ip());
+            return Limit::perMinute(10)->by(strtolower((string) $request->input('email')).'|'.$request->ip());
         });
 
         // Kirim kode OTP dibatasi ketat (memakai kuota email Gmail), sementara
@@ -109,7 +151,7 @@ class AppServiceProvider extends ServiceProvider
         // OtpService (maks 5 per kode), jadi throttle ketat di sini hanya akan
         // mengunci user yang salah ketik.
         RateLimiter::for('otp-send', function (Request $request) {
-            $key = strtolower((string) $request->input('email')) . '|' . $request->ip();
+            $key = strtolower((string) $request->input('email')).'|'.$request->ip();
 
             return [
                 Limit::perMinute(3)->by($key),
@@ -119,14 +161,14 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('otp-verify', function (Request $request) {
             return Limit::perMinute(10)->by(
-                strtolower((string) $request->input('email')) . '|' . $request->ip()
+                strtolower((string) $request->input('email')).'|'.$request->ip()
             );
         });
 
         // Kode dashboard admin dikirim ke email akun yang sedang login, jadi
         // batasnya per akun (bukan per input email yang bisa dipalsukan).
         RateLimiter::for('admin-otp-send', function (Request $request) {
-            $key = 'admin|' . ($request->user()?->id ?: $request->ip());
+            $key = 'admin|'.($request->user()?->id ?: $request->ip());
 
             return [
                 Limit::perMinute(2)->by($key),
@@ -137,13 +179,13 @@ class AppServiceProvider extends ServiceProvider
         // Percobaan kode dibatasi 5x per kode di OtpService; throttle ini hanya
         // mencegah spam submit dari satu akun.
         RateLimiter::for('admin-password-verify', function (Request $request) {
-            return Limit::perMinute(10)->by('admin-password|' . ($request->user()?->id ?: $request->ip()));
+            return Limit::perMinute(10)->by('admin-password|'.($request->user()?->id ?: $request->ip()));
         });
 
         // Portal dokter memakai aturan yang sama dengan admin: kode dikirim ke
         // email akun yang sedang login, jadi kuncinya per akun.
         RateLimiter::for('doctor-otp-send', function (Request $request) {
-            $key = 'doctor|' . ($request->user()?->id ?: $request->ip());
+            $key = 'doctor|'.($request->user()?->id ?: $request->ip());
 
             return [
                 Limit::perMinute(2)->by($key),
@@ -152,14 +194,14 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('doctor-password-verify', function (Request $request) {
-            return Limit::perMinute(10)->by('doctor-password|' . ($request->user()?->id ?: $request->ip()));
+            return Limit::perMinute(10)->by('doctor-password|'.($request->user()?->id ?: $request->ip()));
         });
 
         // Aksi sensitif akun pet owner (hapus akun & ganti email). Endpoint ini
         // sudah di belakang Bearer token, jadi kuncinya per AKUN — bukan per
         // input email yang bisa dipalsukan untuk mengakali kuota kirim.
         RateLimiter::for('account-otp-send', function (Request $request) {
-            $key = 'account-otp|' . ($request->user()?->id ?: $request->ip());
+            $key = 'account-otp|'.($request->user()?->id ?: $request->ip());
 
             return [
                 Limit::perMinute(3)->by($key),
@@ -169,7 +211,7 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('account-otp-verify', function (Request $request) {
             return Limit::perMinute(10)->by(
-                'account-otp-verify|' . ($request->user()?->id ?: $request->ip())
+                'account-otp-verify|'.($request->user()?->id ?: $request->ip())
             );
         });
 
@@ -180,7 +222,6 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('payment', function (Request $request) {
             return Limit::perMinute(10)->by($request->user()?->id ?: $request->ip());
         });
-
 
         RateLimiter::for('webhook', function (Request $request) {
             return Limit::perMinute(120)->by($request->ip());
@@ -193,7 +234,6 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(120)->by($request->ip());
         });
 
-        
         RateLimiter::for('api-heavy', function (Request $request) {
             return Limit::perMinute(30)->by($request->user()?->id ?: $request->ip());
         });
@@ -202,21 +242,21 @@ class AppServiceProvider extends ServiceProvider
         // perubahan data yang memengaruhi checklist/panel harus membuang cache
         // agar status tidak menampilkan kondisi lama setelah disimpan.
         $flushReadiness = function ($model) {
-            \App\Services\ClinicReadinessService::forget($model->clinic_id ?? null);
+            ClinicReadinessService::forget($model->clinic_id ?? null);
         };
 
-        \App\Models\Clinic::saved(function ($model) {
-            \App\Services\ClinicReadinessService::forget($model->id);
+        Clinic::saved(function ($model) {
+            ClinicReadinessService::forget($model->id);
         });
 
         foreach ([
-            \App\Models\ClinicPaymentAccount::class,
-            \App\Models\ClinicMerchantConfig::class,
-            \App\Models\Doctor::class,
-            \App\Models\Service::class,
-            \App\Models\ClinicProduct::class,
-            \App\Models\ProfessionalCredential::class,
-            \App\Models\PrivacyRequest::class,
+            ClinicPaymentAccount::class,
+            ClinicMerchantConfig::class,
+            Doctor::class,
+            Service::class,
+            ClinicProduct::class,
+            ProfessionalCredential::class,
+            PrivacyRequest::class,
         ] as $modelClass) {
             $modelClass::saved($flushReadiness);
             $modelClass::deleted($flushReadiness);
@@ -226,39 +266,39 @@ class AppServiceProvider extends ServiceProvider
         // duplikasi di setiap controller, supaya SEMUA jalur pembuatan data
         // (aplikasi Android, walk-in, panel admin, webhook Midtrans) memberi
         // kabar yang sama. Service menulis satu insert massal per event.
-        \App\Models\Booking::created(function (\App\Models\Booking $booking) {
-            app(\App\Services\AdminNotificationService::class)->bookingCreated($booking);
+        Booking::created(function (Booking $booking) {
+            app(AdminNotificationService::class)->bookingCreated($booking);
             // Dokter yang ditugaskan juga perlu tahu tanpa membuka menu.
-            app(\App\Services\AdminNotificationService::class)->bookingAssignedToDoctor($booking);
+            app(AdminNotificationService::class)->bookingAssignedToDoctor($booking);
         });
 
-        \App\Models\Booking::updated(function (\App\Models\Booking $booking) {
+        Booking::updated(function (Booking $booking) {
             if ($booking->wasChanged('payment_status')
                 && in_array($booking->payment_status, ['paid', 'dp_paid', 'partial'], true)) {
-                app(\App\Services\AdminNotificationService::class)->bookingPaid($booking, $booking->payment_status);
+                app(AdminNotificationService::class)->bookingPaid($booking, $booking->payment_status);
             }
         });
 
-        \App\Models\ServiceRequest::created(function (\App\Models\ServiceRequest $serviceRequest) {
-            app(\App\Services\AdminNotificationService::class)->serviceRequested($serviceRequest);
-            app(\App\Services\AdminNotificationService::class)->serviceRequestForDoctor($serviceRequest);
+        ServiceRequest::created(function (ServiceRequest $serviceRequest) {
+            app(AdminNotificationService::class)->serviceRequested($serviceRequest);
+            app(AdminNotificationService::class)->serviceRequestForDoctor($serviceRequest);
         });
 
         // Pesan chat dari pemilik → notifikasi ke dokter yang menangani.
-        \App\Models\ChatMessage::created(function (\App\Models\ChatMessage $message) {
+        ChatMessage::created(function (ChatMessage $message) {
             $conversation = $message->conversation;
 
             if ($conversation) {
-                app(\App\Services\AdminNotificationService::class)->chatMessageForDoctor($conversation, $message);
+                app(AdminNotificationService::class)->chatMessageForDoctor($conversation, $message);
             }
         });
 
-        \App\Models\PrivacyRequest::created(function (\App\Models\PrivacyRequest $privacyRequest) {
-            app(\App\Services\AdminNotificationService::class)->privacyRequested($privacyRequest);
+        PrivacyRequest::created(function (PrivacyRequest $privacyRequest) {
+            app(AdminNotificationService::class)->privacyRequested($privacyRequest);
         });
 
-        \App\Models\ProductOrder::created(function (\App\Models\ProductOrder $order) {
-            app(\App\Services\AdminNotificationService::class)->petShopOrdered($order);
+        ProductOrder::created(function (ProductOrder $order) {
+            app(AdminNotificationService::class)->petShopOrdered($order);
         });
 
         // Badge peringatan stok obat di menu. Dihitung sekali per menit per
@@ -270,13 +310,13 @@ class AppServiceProvider extends ServiceProvider
 
             if ($clinicId) {
                 try {
-                    $alerts = \Illuminate\Support\Facades\Cache::remember(
-                        'menu_medicine_alerts_' . $clinicId,
+                    $alerts = Cache::remember(
+                        'menu_medicine_alerts_'.$clinicId,
                         60,
                         fn () => [
-                            'low_stock' => \App\Models\Medicine::where('clinic_id', $clinicId)
+                            'low_stock' => Medicine::where('clinic_id', $clinicId)
                                 ->lowStock()->where('is_active', true)->count(),
-                            'expired' => \App\Models\Medicine::where('clinic_id', $clinicId)
+                            'expired' => Medicine::where('clinic_id', $clinicId)
                                 ->expired()->notDisposed()->count(),
                         ]
                     );

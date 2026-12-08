@@ -5,9 +5,12 @@ import coil.ImageLoader
 import coil.ImageLoaderFactory
 import com.christopheraldoo.petheal.data.remote.SessionCacheBootstrap
 import com.christopheraldoo.petheal.di.ApplicationScope
+import com.christopheraldoo.petheal.monitoring.SentryScrubber
 import com.christopheraldoo.petheal.service.AppVisibilityTracker
 import com.christopheraldoo.petheal.service.NotificationChannels
 import dagger.hilt.android.HiltAndroidApp
+import io.sentry.SentryOptions
+import io.sentry.android.core.SentryAndroid
 import javax.inject.Inject
 import javax.inject.Provider
 import kotlinx.coroutines.CoroutineScope
@@ -36,6 +39,8 @@ class PetHealApplication : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        // Dipasang paling awal supaya crash saat start tetap tertangkap.
+        initSentry()
         // Kanal notifikasi dibuat di background: pembuatan channel memakai
         // binder sistem dan tidak boleh menahan frame pertama. FCM service
         // juga memanggil ensureCreated sendiri bila push datang lebih dulu.
@@ -50,4 +55,34 @@ class PetHealApplication : Application(), ImageLoaderFactory {
     }
 
     override fun newImageLoader(): ImageLoader = imageLoaderProvider.get()
+
+    /**
+     * Satu project Sentry yang sama dengan backend & web (org/project "petheal"),
+     * sehingga error Android muncul di dashboard System Monitoring tanpa
+     * konfigurasi tambahan. DSN kosong = SDK nonaktif (build tanpa monitoring).
+     */
+    private fun initSentry() {
+        val dsn = BuildConfig.SENTRY_DSN.trim()
+
+        // Tanpa DSN, SDK sengaja tidak diaktifkan (Sentry.init menolak DSN null).
+        if (dsn.isEmpty()) {
+            return
+        }
+
+        SentryAndroid.init(this) { options ->
+            options.dsn = dsn
+            options.environment = if (BuildConfig.DEBUG) "development" else "production"
+            options.release = "petheal-android@${BuildConfig.VERSION_NAME}+${BuildConfig.VERSION_CODE}"
+            options.tracesSampleRate = if (BuildConfig.DEBUG) 1.0 else 0.1
+            options.isSendDefaultPii = false
+            options.isEnableAutoSessionTracking = true
+            options.isAnrEnabled = true
+            options.beforeSend = SentryOptions.BeforeSendCallback { event, _ ->
+                SentryScrubber.scrub(event)
+            }
+            options.beforeBreadcrumb = SentryOptions.BeforeBreadcrumbCallback { breadcrumb, _ ->
+                SentryScrubber.scrubBreadcrumb(breadcrumb)
+            }
+        }
+    }
 }
