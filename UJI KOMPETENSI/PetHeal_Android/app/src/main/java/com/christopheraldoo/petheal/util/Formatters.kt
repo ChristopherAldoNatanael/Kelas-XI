@@ -1,5 +1,7 @@
 package com.christopheraldoo.petheal.util
 
+import java.util.Locale
+
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -17,11 +19,11 @@ fun reviewCountLabel(total: Int): String =
     if (total == 1) "1 ulasan" else "$total ulasan"
 
 /** Rating satu desimal, mis. 4.8 */
-fun formatAvgRating(avg: Double): String = "%.1f".format(avg)
+fun formatAvgRating(avg: Double): String = String.format(Locale.US, "%.1f", avg)
 
 /** Uang penuh: "Rp 1.234.567" */
 fun formatRupiah(value: Double): String =
-    "Rp " + String.format("%,.0f", value).replace(',', '.')
+    "Rp " + String.format(Locale.US, "%,.0f", value).replace(',', '.')
 
 /**
  * Uang ringkas untuk kartu metrik: nilai pendek tetap penuh ("Rp 1.234.567"),
@@ -29,11 +31,11 @@ fun formatRupiah(value: Double): String =
  * di tengah angka.
  */
 fun formatRupiahCompact(value: Double): String {
-    val plain = String.format("%,.0f", value).replace(',', '.')
+    val plain = String.format(Locale.US, "%,.0f", value).replace(',', '.')
     if (plain.length <= 10) return "Rp $plain"
     return when {
-        value >= 1_000_000_000 -> "Rp ${String.format("%.1f", value / 1_000_000_000)} M"
-        value >= 1_000_000 -> "Rp ${String.format("%.1f", value / 1_000_000)} jt"
+        value >= 1_000_000_000 -> "Rp ${String.format(Locale.US, "%.1f", value / 1_000_000_000)} M"
+        value >= 1_000_000 -> "Rp ${String.format(Locale.US, "%.1f", value / 1_000_000)} jt"
         else -> "Rp $plain"
     }
 }

@@ -5,6 +5,10 @@ import android.util.Log
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
+import android.net.http.SslError
+import android.os.Build
+import android.webkit.SslErrorHandler
+import android.webkit.WebSettings
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -39,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.christopheraldoo.petheal.ui.screens.payment.PaymentWebViewPolicy
 import com.christopheraldoo.petheal.ui.theme.OnBackground
 import com.christopheraldoo.petheal.ui.theme.PetHealRadius
 import com.christopheraldoo.petheal.ui.theme.Primary
@@ -85,6 +90,12 @@ fun PetShopPaymentWebView(
                     settings.domStorageEnabled = true
                     settings.allowFileAccess = false
                     settings.allowContentAccess = false
+                    settings.allowFileAccessFromFileURLs = false
+                    settings.allowUniversalAccessFromFileURLs = false
+                    settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        settings.safeBrowsingEnabled = true
+                    }
                     settings.loadWithOverviewMode = true
                     settings.useWideViewPort = true
                     setPadding(0, 96, 0, 0)
@@ -95,13 +106,34 @@ fun PetShopPaymentWebView(
 
                             // Callback resmi aplikasi (petheal://) atau halaman
                             // finish Midtrans → selesaikan pembayaran di app.
-                            if (target.startsWith("petheal://") || isMidtransFinishUrl(target)) {
+                            // Status akhir TETAP dibaca dari server, bukan URL.
+                            if (PaymentWebViewPolicy.isFinishUrl(target) ||
+                                PaymentWebViewPolicy.isSettledUrl(target)
+                            ) {
                                 Log.d(TAG, "Payment callback intercepted: $target")
                                 handleCallback()
                                 return true
                             }
 
+                            // Skema berbahaya (javascript:, file:, content:, …)
+                            // tidak boleh dieksekusi di bingkai pembayaran.
+                            if (PaymentWebViewPolicy.isBlockedScheme(target)) {
+                                Log.w(TAG, "Blocked scheme in payment webview: ${target.take(80)}")
+                                return true
+                            }
+
                             return false
+                        }
+
+                        override fun onReceivedSslError(
+                            view: WebView?,
+                            handler: SslErrorHandler?,
+                            error: SslError?
+                        ) {
+                            // Halaman pembayaran tidak pernah boleh lanjut dengan
+                            // sertifikat yang tidak valid.
+                            Log.e(TAG, "SSL error on payment page: ${error?.primaryError}")
+                            handler?.cancel()
                         }
 
                         override fun onPageFinished(view: WebView?, url: String?) {
@@ -109,8 +141,13 @@ fun PetShopPaymentWebView(
                             hasLoadedUrl = true
 
                             // Metode tanpa redirect /finish (VA, QRIS, e-wallet
-                            // simulator) terdeteksi dari pola URL sukses.
-                            if (!callbackHandled && isCompletionUrl(url.orEmpty())) {
+                            // simulator) terdeteksi dari parameter status yang
+                            // eksplisit, bukan dari kata "success" di URL.
+                            if (!callbackHandled && (
+                                    PaymentWebViewPolicy.isSettledUrl(url) ||
+                                        PaymentWebViewPolicy.isFinishUrl(url)
+                                    )
+                            ) {
                                 Log.d(TAG, "Completion page detected: $url")
                                 handleCallback()
                             }
@@ -216,34 +253,6 @@ fun PetShopPaymentWebView(
 }
 
 /**
- * Halaman finish Midtrans (dipakai sebagai callback pembayaran).
+ * Halaman apa pun yang menandakan alur bayar selesai ditangani oleh
+ * [PaymentWebViewPolicy]; berkas ini tidak lagi punya heuristik sendiri.
  */
-private fun isMidtransFinishUrl(url: String): Boolean {
-    val lower = url.lowercase()
-    if (!lower.contains("/finish")) return false
-    return lower.contains("midtrans.com")
-}
-
-/**
- * Pola URL yang menandakan alur bayar selesai. Hanya pola kuat (sukses /
- * finish / settlement) — halaman instruksi VA atau QR yang masih menunggu
- * TIDAK mengandung pola ini, jadi tidak ada pengecekan prematur.
- */
-private fun isCompletionUrl(url: String): Boolean {
-    val lower = url.lowercase()
-    if (lower.startsWith("petheal://")) return true
-    if (!lower.startsWith("http://") && !lower.startsWith("https://")) return false
-
-    val markers = listOf(
-        "transaction_status=capture",
-        "transaction_status=settlement",
-        "/finish",
-        "finish?",
-        "payment_success",
-        "payment-success",
-        "success",
-        "settlement",
-        "berhasil"
-    )
-    return markers.any { lower.contains(it) }
-}

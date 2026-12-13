@@ -226,12 +226,23 @@ class PetHealFirebaseService : FirebaseMessagingService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        // PRIVASI (audit SEC-07): isi notifikasi memuat nama hewan, nama dokter,
+        // nomor ruang, dan konteks medis. Di layar kunci, isi itu hanya boleh
+        // terlihat oleh pemilik perangkat — versi publik dibuat generik.
+        val publicVersion = NotificationCompat.Builder(this, channelId)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("PetHeal")
+            .setContentText("Ada pembaruan baru. Buka aplikasi untuk melihat detail.")
+            .build()
+
         val builder = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(publicVersion)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
 

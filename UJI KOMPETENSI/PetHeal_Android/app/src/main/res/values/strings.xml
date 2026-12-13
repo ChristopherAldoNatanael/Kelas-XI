@@ -321,4 +321,11 @@
     <string name="refund_cancel">Batal</string>
     <string name="refund_note">PetHeal tidak memverifikasi rekening ke bank. Admin dapat memeriksa data sebelum mengirim refund.</string>
     <string name="refund_error_banks">Daftar bank tidak dapat dimuat.</string>
+    <!-- Privasi: penghapusan dokumen yang pernah diekspor (putaran 3). -->
+    <string name="privacy_delete_exports">Hapus dokumen yang pernah diekspor</string>
+    <string name="privacy_delete_exports_hint">Bukti pembayaran dan salinan rekam medis tersimpan di folder PetHeal. Hapus di sini bila perangkat dipakai bersama orang lain.</string>
+    <string name="privacy_delete_exports_title">Hapus dokumen ekspor?</string>
+    <string name="privacy_delete_exports_body">Semua bukti pembayaran dan salinan rekam medis yang pernah diekspor aplikasi ini akan dihapus dari penyimpanan perangkat. Riwayat di akun Anda tidak terpengaruh.</string>
+    <string name="privacy_delete_exports_done">%1$d dokumen dihapus</string>
+    <string name="privacy_delete_exports_none">Tidak ada dokumen yang perlu dihapus</string>
 </resources>

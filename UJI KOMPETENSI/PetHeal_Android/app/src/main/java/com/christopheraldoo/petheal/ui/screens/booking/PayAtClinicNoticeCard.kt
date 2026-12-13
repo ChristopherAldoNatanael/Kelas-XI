@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -38,7 +37,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -47,15 +45,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.christopheraldoo.petheal.ui.theme.Brand
+import com.christopheraldoo.petheal.ui.theme.PetHealRadius
 
-private val SuccessCardTop = Color(0xFF0B3D2B)
-private val SuccessCardBottom = Color(0xFF075E36)
-private val SuccessAccent = Color(0xFFA7FFD0)
-private val ErrorCardTop = Color(0xFF4A0D1B)
-private val ErrorCardBottom = Color(0xFF7F1D2E)
-private val ErrorAccent = Color(0xFFFFB4C0)
-private val NoticeChipBg = Color(0xFFF6C453)
-private val NoticeChipText = Color(0xFF3A2500)
+// Warna permukaan kartu memakai token merek, bukan gradien gelap buatan
+// sendiri. Aturan Brand.kt melarang gradien pada kartu; kartu ini sebelumnya
+// justru yang paling menonjol memakainya (audit UX-07).
+private val SuccessCardSurface = Brand.primaryDeep
+private val SuccessAccent = Brand.successSoft
+private val ErrorCardSurface = Brand.rose
+private val ErrorAccent = Color(0xFFFFD9DE)
+private val NoticeChipBg = Brand.amberSoft
+private val NoticeChipText = Brand.amberText
 
 /**
  * Kartu status mengambang untuk permintaan bayar tunai.
@@ -83,36 +83,18 @@ internal fun PayAtClinicNoticeCard(
         modifier = modifier
     ) {
         val body = lastMessage.orEmpty()
-        val shape = RoundedCornerShape(22.dp)
-        val top = if (isError) ErrorCardTop else SuccessCardTop
-        val bottom = if (isError) ErrorCardBottom else SuccessCardBottom
+        val shape = RoundedCornerShape(PetHealRadius.xl)
+        val surface = if (isError) ErrorCardSurface else SuccessCardSurface
         val accent = if (isError) ErrorAccent else SuccessAccent
 
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(18.dp, shape, clip = false)
+                .shadow(6.dp, shape, clip = false)
                 .clip(shape)
-                .background(Brush.linearGradient(listOf(top, bottom)))
-                .border(1.dp, Color.White.copy(alpha = 0.12f), shape)
+                .background(surface)
                 .semantics { liveRegion = LiveRegionMode.Polite }
         ) {
-            // Aksen dekoratif tipis agar kartu terasa seperti lapisan UI,
-            // bukan kotak warna datar.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .offset(x = 28.dp, y = (-38).dp)
-                    .size(132.dp)
-                    .background(accent.copy(alpha = 0.10f), CircleShape)
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset(x = 42.dp, y = 52.dp)
-                    .size(98.dp)
-                    .background(Color.White.copy(alpha = 0.05f), CircleShape)
-            )
 
             Row(
                 modifier = Modifier
@@ -181,7 +163,7 @@ internal fun PayAtClinicNoticeCard(
                         Spacer(Modifier.size(3.dp))
                         Row(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(50))
+                                .clip(RoundedCornerShape(PetHealRadius.pill))
                                 .background(NoticeChipBg)
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,

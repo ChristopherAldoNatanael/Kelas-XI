@@ -103,6 +103,10 @@ class LoginViewModel @Inject constructor(
             val fcmToken = try {
                 FirebaseMessaging.getInstance().token.await()
             } catch (e: Exception) { null }
+            // Repository sudah memetakan error jaringan menjadi Result.Error,
+            // tetapi exception tak terduga (bug parsing, SecurityException)
+            // tidak boleh membuat tombol Masuk berputar selamanya tanpa pesan.
+            try {
             when (
                 val result = authRepository.loginWithEmailPassword(
                     email = email,
@@ -157,6 +161,13 @@ class LoginViewModel @Inject constructor(
                     )
                 }
                 else             -> Unit
+            }
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    error = "Gagal masuk. Periksa koneksi lalu coba lagi."
+                )
             }
         }
     }

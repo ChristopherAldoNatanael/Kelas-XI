@@ -48,3 +48,62 @@
 - Komponen: `ui/components/TurnstileBox.kt` (Cloudflare, ada watchdog 9 detik → fallback) dan `ui/components/CaptchaField.kt` (cadangan). Jangan membuat widget WebView baru.
 - ViewModel: panggil `refreshCaptcha()` di `init` untuk mengambil provider + soal; `onTurnstileError()` wajib menyiapkan soal cadangan agar tidak ada jalan buntu.
 - Kirim `turnstileToken` pada setiap request login/daftar (termasuk jalur Google).
+
+---
+
+## Dokumentasi teknik (wajib dibaca sebelum mengubah kode)
+
+Sejak transformasi 2026-12-13, sumber acuan arsitektur & aturan ada di
+`docs/engineering/`:
+
+| Dokumen | Isi |
+|---|---|
+| `PROJECT_ARCHITECTURE.md` | lapisan, alur data, navigasi, penyimpanan, batas keamanan |
+| `DEVELOPMENT_GUIDE.md` | setup, build, gerbang kualitas, konvensi |
+| `DESIGN_SYSTEM.md` | token, tipografi, komponen, aturan aksesibilitas |
+| `API_CONTRACTS.md` | header, endpoint, amplop respons, aturan yang tidak boleh berubah |
+| `SECURITY_GUIDELINES.md` | token, rekam medis, pembayaran, WebView, izin |
+| `TESTING_GUIDE.md` | perintah, daftar tes, skenario manual, hasil terakhir |
+| `CHANGELOG.md` | riwayat perubahan + alasan |
+| `KNOWN_ISSUES.md` | isu terbuka, keputusan, risiko yang belum diverifikasi |
+| `AI_AGENT_HANDOFF.md` | ringkasan untuk agen berikutnya + jebakan proyek |
+| `FINAL_TRANSFORMATION_REPORT.md` | laporan transformasi & skor berbukti |
+
+Gerbang wajib sebelum merge:
+
+```bash
+./gradlew assembleDebug lintDebug testDebugUnitTest assembleRelease
+./gradlew connectedDebugAndroidTest      # 36 tes UI + instrumentasi, butuh perangkat
+bash tools/check_design_system.sh
+```
+
+Aturan yang paling mudah dilanggar tanpa sengaja:
+- semua jalur baca rekam medis wajib `MedicalRecordAccessGate`;
+- token tidak boleh ditulis mentah (selalu `TokenCipher`);
+- pembersihan data akun hanya lewat `AccountDataJanitor`;
+- jangan mengubah `PaymentWebViewPolicy` menjadi pencocokan substring.
+
+---
+
+## Aturan pengujian (putaran 2)
+
+- Nama fungsi tes **camelCase tanpa spasi**. Backtick berisi spasi menghasilkan
+  DEX tidak valid pada minSdk 24 (`Space characters in SimpleName ... prior to
+  DEX version 040`).
+- UI test menguji **composable stateless** dengan `testTag` dari objek tag
+  (`MedicalRecordGateTags`, `PaymentTestTags`, `BookingTestTags`,
+  `PetHealNavTestTags`). Jangan uji lewat koordinat layar.
+- Bila node berada di dalam parent yang di-merge (`clickable`/`semantics`),
+  pakai `onAllNodesWithTag(..., useUnmergedTree = true)`.
+- Seam yang tidak boleh dihapus: `MedicalRecordGateContent`,
+  `PaymentWebViewPolicy`, `BookingSubmitPolicy`, `PhotoVersionStore`,
+  `MedicationReminderStore.encode/decode`. Lihat `docs/engineering/PROJECT_ARCHITECTURE.md` §8.
+- Unggah berkas/foto baru wajib memanggil `PhotoVersionStore.bump(path)` setelah
+  respons sukses, agar cache gambar tidak menampilkan berkas lama.
+
+## Observability rilis
+
+`SENTRY_PROGUARD_UUID` dibuat job CI `release` dan ditanam ke `BuildConfig`,
+lalu dipakai `sentry-cli upload-proguard --uuid`. Jangan menambahkan kembali
+plugin Gradle Sentry (tidak kompatibel Gradle 8.9). Token hanya dari
+`secrets.SENTRY_AUTH_TOKEN`.

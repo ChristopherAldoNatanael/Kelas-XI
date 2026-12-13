@@ -1,5 +1,6 @@
 package com.christopheraldoo.petheal
 
+import com.christopheraldoo.petheal.data.local.PhotoVersionStore
 import android.app.Application
 import coil.ImageLoader
 import coil.ImageLoaderFactory
@@ -52,6 +53,9 @@ class PetHealApplication : Application(), ImageLoaderFactory {
         AppVisibilityTracker.register(this)
         // Cache sesi: token + slug klinik untuk header permintaan.
         sessionCacheBootstrap.start()
+        // Versi foto per path: dipakai buildPhotoUrl sebagai cache-buster
+        // setelah pengguna mengganti foto (KNOWN_ISSUES #4).
+        PhotoVersionStore.init(this)
     }
 
     override fun newImageLoader(): ImageLoader = imageLoaderProvider.get()
@@ -77,6 +81,11 @@ class PetHealApplication : Application(), ImageLoaderFactory {
             options.isSendDefaultPii = false
             options.isEnableAutoSessionTracking = true
             options.isAnrEnabled = true
+            // Kaitkan build ini dengan mapping ProGuard yang diunggah CI.
+            // Tanpa uuid, Sentry tidak bisa men-deobfuscate stack trace rilis.
+            BuildConfig.SENTRY_PROGUARD_UUID.trim().takeIf { it.isNotEmpty() }?.let { uuid ->
+                options.proguardUuid = uuid
+            }
             options.beforeSend = SentryOptions.BeforeSendCallback { event, _ ->
                 SentryScrubber.scrub(event)
             }

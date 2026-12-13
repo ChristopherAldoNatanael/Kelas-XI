@@ -1,5 +1,6 @@
 package com.christopheraldoo.petheal.util
 
+import com.christopheraldoo.petheal.data.local.PhotoVersionStore
 import com.christopheraldoo.petheal.di.AppModule
 
 /**
@@ -8,15 +9,20 @@ import com.christopheraldoo.petheal.di.AppModule
  *
  * Backend now stores relative paths like "pets/filename.jpg".
  * This function prepends STORAGE_URL so the full URL becomes:
- *   https://envious-reselect-darn.ngrok-free.dev/storage/pets/filename.jpg
+ *   https://<host-backend>/storage/pets/filename.jpg
  *
  * If the value is already a full URL (starts with http), it is returned as-is.
  * If null / blank, returns null so callers can show a placeholder.
  */
 fun buildPhotoUrl(photo: String?): String? {
     if (photo.isNullOrBlank()) return null
-    // Already a full URL (old data or external URL)
-    if (photo.startsWith("http://") || photo.startsWith("https://")) return photo
-    // Relative path stored by backend (e.g. "pets/abc.jpg")
-    return "${AppModule.STORAGE_URL}${photo}"
+    val base = if (photo.startsWith("http://") || photo.startsWith("https://")) {
+        photo
+    } else {
+        // Relative path stored by backend (e.g. "pets/abc.jpg")
+        "${AppModule.STORAGE_URL}${photo}"
+    }
+    // Cache-buster: setelah foto diganti, path-nya sama tetapi versinya naik,
+    // sehingga Coil mengambil gambar baru tanpa membersihkan cache global.
+    return PhotoVersionStore.appendVersion(base, PhotoVersionStore.versionFor(photo))
 }

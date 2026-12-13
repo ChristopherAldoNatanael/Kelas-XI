@@ -47,6 +47,20 @@ data class PaymentUiState(
 internal enum class PaymentIntent { DP, FULL, REMAINING, MEDICAL }
 
 /**
+ * Apakah token Snap perlu dibuat ulang.
+ *
+ * Dipisahkan dari ViewModel sebagai fungsi murni supaya batas waktu dapat
+ * diuji tanpa memalsukan jam perangkat: layar yang dibuka kembali setelah
+ * 25 menit tidak boleh menampilkan "transaction has expired".
+ */
+internal fun snapNeedsRenewal(state: PaymentUiState, nowMillis: Long): Boolean {
+    val created = state.snapCreatedAtMillis ?: return false
+    if (state.isPaymentCompleted || state.isPaymentCanceled) return false
+    if (state.snapToken == null && state.snapRedirectUrl == null) return false
+    return nowMillis - created >= PaymentViewModel.SNAP_RENEW_AFTER_MS
+}
+
+/**
  * True hanya bila status booking sudah mencapai target tagihan yang sedang
  * dibayar — bukan sekadar "sudah pernah bayar".
  */
@@ -94,7 +108,7 @@ class PaymentViewModel @Inject constructor(
     private var retryCount: Int = 0
     private var isSilentPolling = false
 
-    private companion object {
+    internal companion object {
         /** Batas aman sebelum masa berlaku Snap 30 menit habis. */
         const val SNAP_RENEW_AFTER_MS = 25 * 60 * 1000L
     }
@@ -136,6 +150,8 @@ class PaymentViewModel @Inject constructor(
         enabledPayments: List<String>? = null
     ) {
         viewModelScope.launch {
+            // Anti kirim-ganda: satu layar hanya boleh membuat satu token Snap.
+            if (_uiState.value.isLoading) return@launch
             // Target tagihan ditentukan SEBELUM status apa pun dibaca.
             paymentIntent = if (isDpPayment) PaymentIntent.DP else PaymentIntent.FULL
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
@@ -257,13 +273,8 @@ class PaymentViewModel @Inject constructor(
      * aman supaya pengguna tidak melihat "transaction has expired" tepat saat
      * halaman pembayaran dibuka kembali dari background.
      */
-    fun shouldRenewSnap(): Boolean {
-        val created = _uiState.value.snapCreatedAtMillis ?: return false
-        val state = _uiState.value
-        if (state.isPaymentCompleted || state.isPaymentCanceled) return false
-        if (state.snapToken == null && state.snapRedirectUrl == null) return false
-        return System.currentTimeMillis() - created >= SNAP_RENEW_AFTER_MS
-    }
+    fun shouldRenewSnap(): Boolean =
+        snapNeedsRenewal(_uiState.value, System.currentTimeMillis())
 
     /** Kosongkan token lama agar layar dapat meminta token baru. */
     fun clearSnapForRenewal() {
@@ -280,6 +291,7 @@ class PaymentViewModel @Inject constructor(
 
     fun initiateMedicalRecordExtraPayment(recordId: Int) {
         viewModelScope.launch {
+            if (_uiState.value.isLoading) return@launch
             paymentIntent = PaymentIntent.MEDICAL
             _uiState.value = _uiState.value.copy(isLoading = true, error = null)
 

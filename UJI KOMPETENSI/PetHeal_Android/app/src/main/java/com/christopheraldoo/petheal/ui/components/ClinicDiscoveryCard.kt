@@ -205,7 +205,7 @@ private fun OpenBadge(isOpen: Boolean) {
     ) {
         Text(
             text = if (isOpen) "Buka" else "Tutup",
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
             color = if (isOpen) Success else Color(0xFFB91C1C),
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -222,7 +222,7 @@ private fun MetaChip(text: String) {
     ) {
         Text(
             text = text,
-            fontSize = 10.sp,
+            fontSize = 11.sp,
             color = TextSecondary,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
         )

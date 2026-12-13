@@ -143,11 +143,8 @@ internal fun ProfileContent(
                         onClick = onEditProfile
                     )
                 }
-                RowDivider(startInset = 16.dp)
-                InfoRow(
-                    label = stringResource(R.string.profile_label_account_type),
-                    value = roleLabel(state.user?.role)
-                )
+                // "Tipe akun" tidak diulang di sini: chip peran di kartu
+                // identitas sudah menyebut hal yang sama (audit UX-15).
                 RowDivider(startInset = 16.dp)
                 InfoRow(
                     label = stringResource(R.string.profile_label_member_since),
@@ -302,27 +299,20 @@ private fun IdentityCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(3.dp))
+                // Email panjang boleh dua baris: sebelumnya dipaksa satu baris
+                // sehingga alamat akun terpotong di tengah (audit UX-10).
                 Text(
                     text = user?.email.orEmpty(),
                     fontSize = 12.5.sp,
                     color = Brand.textSecondary,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(9.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RoleChip(label = roleLabel(user?.role))
-                    membershipDate(user?.createdAt)?.let { since ->
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.profile_member_since_short, since),
-                            fontSize = 11.sp,
-                            color = Brand.textTertiary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
+                // Tanggal bergabung hanya ditampilkan di tabel DATA AKUN. Di
+                // kartu identitas ia selalu terpotong ("Sejak …") dan sekaligus
+                // menduplikasi informasi yang sudah ada di tabel.
+                RoleChip(label = roleLabel(user?.role))
             }
         }
 

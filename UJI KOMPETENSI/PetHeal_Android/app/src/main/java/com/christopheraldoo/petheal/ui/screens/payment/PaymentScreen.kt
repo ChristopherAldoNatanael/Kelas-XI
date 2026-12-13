@@ -10,6 +10,10 @@ import android.util.Log
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
+import android.net.http.SslError
+import android.os.Build
+import android.webkit.SslErrorHandler
+import android.webkit.WebSettings
 import android.webkit.WebViewClient
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
@@ -494,6 +498,12 @@ private fun PaymentWebView(
                     settings.domStorageEnabled = true
                     settings.allowFileAccess = false
                     settings.allowContentAccess = false
+                    settings.allowFileAccessFromFileURLs = false
+                    settings.allowUniversalAccessFromFileURLs = false
+                    settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        settings.safeBrowsingEnabled = true
+                    }
                     settings.loadWithOverviewMode = true
                     settings.useWideViewPort = true
                     setPadding(0, 120, 0, 0)
@@ -504,26 +514,28 @@ private fun PaymentWebView(
                             val url = request?.url?.toString() ?: return false
                             Log.d(TAG, "WebView navigated to payment URL")
 
-                            // Check for petheal:// custom scheme (finish callback)
-                            val isCustomScheme = url.startsWith("petheal://")
-                            
-                            // Also check for Midtrans finish callbacks with http/https
-                            val isFinishCallback = url.contains("/finish", ignoreCase = true) &&
-                                (url.contains("midtrans.com") || url.contains("app.sandbox.midtrans.com"))
+                            // Skema berbahaya tidak boleh dieksekusi di bingkai
+                            // pembayaran (javascript:, file:, content:, …).
+                            if (PaymentWebViewPolicy.isBlockedScheme(url)) {
+                                Log.w(TAG, "Blocked scheme in payment webview: ${url.take(80)}")
+                                return true
+                            }
 
-                            if (isCustomScheme || isFinishCallback) {
+                            // Callback resmi aplikasi atau halaman finish/status
+                            // final Midtrans. Status akhir tetap diverifikasi ke
+                            // backend, tidak pernah dipercaya dari URL.
+                            val isFinishCallback = PaymentWebViewPolicy.isFinishUrl(url) ||
+                                PaymentWebViewPolicy.isSettledUrl(url)
+
+                            if (isFinishCallback) {
                                 isProcessingCallback = true
-                                
-                                // Parse the URL to extract payment result parameters
-                                val uri = android.net.Uri.parse(url)
-                                
-                                // Use the stored order ID from UI state (set when Snap token was created)
-                                // This ensures we use the correct order ID even if URL parameters are missing
-                                val detectedOrderId = uri.getQueryParameter("order_id")
-                                    ?: uri.getQueryParameter("orderId")
+
+                                // Parameter dibaca dengan parser yang sama dengan
+                                // unit test (bukan substring "success").
+                                val detectedOrderId = PaymentWebViewPolicy.orderId(url)
                                     ?: orderId ?: "BOOKING-$bookingId"
-                                val status = uri.getQueryParameter("transaction_status")
-                                val paymentType = uri.getQueryParameter("payment_type")
+                                val status = PaymentWebViewPolicy.transactionStatus(url)
+                                val paymentType = PaymentWebViewPolicy.paymentType(url)
 
                                 Log.d(TAG, "Payment callback intercepted: orderId=$detectedOrderId, status=$status")
                                 
@@ -546,20 +558,31 @@ private fun PaymentWebView(
                             // GoPay/DANA/QRIS) terdeteksi dari pola URL sukses.
                             // Status null → poll backend untuk kebenarannya.
                             val loaded = url.orEmpty()
-                            if (!isProcessingCallback && isCompletionUrl(loaded)) {
+                            val finished = PaymentWebViewPolicy.isSettledUrl(loaded) ||
+                                PaymentWebViewPolicy.isFinishUrl(loaded)
+                            if (!isProcessingCallback && finished) {
                                 isProcessingCallback = true
-                                val uri = android.net.Uri.parse(loaded)
-                                val detectedOrderId = uri.getQueryParameter("order_id")
-                                    ?: uri.getQueryParameter("orderId")
+                                val detectedOrderId = PaymentWebViewPolicy.orderId(loaded)
                                     ?: orderId ?: "BOOKING-$bookingId"
                                 Log.d(TAG, "Completion page detected, polling status for $detectedOrderId")
                                 onPaymentResult(
                                     detectedOrderId,
-                                    uri.getQueryParameter("transaction_status"),
-                                    uri.getQueryParameter("payment_type"),
+                                    PaymentWebViewPolicy.transactionStatus(loaded),
+                                    PaymentWebViewPolicy.paymentType(loaded),
                                     true
                                 )
                             }
+                        }
+
+                        override fun onReceivedSslError(
+                            view: WebView?,
+                            handler: SslErrorHandler?,
+                            error: SslError?
+                        ) {
+                            // Halaman pembayaran tidak boleh lanjut dengan
+                            // sertifikat tidak valid (MITM).
+                            Log.e(TAG, "SSL error on payment page: ${error?.primaryError}")
+                            handler?.cancel()
                         }
 
                         override fun onReceivedError(
@@ -615,439 +638,6 @@ private fun PaymentWebView(
 }
 
 /**
- * Pola URL yang menandakan alur bayar selesai di halaman tersebut.
- * Hanya pola kuat (sukses/finish/settlement) — halaman instruksi VA atau
- * QR yang masih menunggu TIDAK mengandung pola ini, jadi tidak ada
- * pengecekan prematur yang mengusir user dari checkout.
+ * Klasifikasi URL pembayaran dipindahkan ke [PaymentWebViewPolicy] agar bisa
+ * diuji unit test dan dipakai bersama WebView Pet Shop.
  */
-private fun isCompletionUrl(url: String): Boolean {
-    val u = url.lowercase()
-    if (u.startsWith("petheal://")) return true
-    if (!u.startsWith("http://") && !u.startsWith("https://")) return false
-    // Halaman Snap transaksi (vtweb) tidak pernah mengandung penanda ini.
-    val markers = listOf(
-        "transaction_status=capture",
-        "transaction_status=settlement",
-        "/finish", "finish?",
-        "payment_success", "payment-success",
-        "success", "successful", "settlement", "berhasil"
-    )
-    return markers.any { u.contains(it) }
-}
-
-/**
- * Animated payment result dialog overlay.
- */
-@Composable
-fun PaymentResultDialog(
-    status: String,
-    orderId: String,
-    paymentType: String?,
-    titleOverride: String? = null,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val bgColor = Color.White
-    val textPrimary = OnBackground
-    val textSecondary = TextSecondary
-
-    val icon: ImageVector
-    val iconColor: Color
-    val title: String
-    val message: String
-    when (status) {
-        "success" -> { icon = Icons.Filled.CheckCircle; iconColor = Brand.primary; title = "Pembayaran Selesai"; message = "Pembayaran Anda tercatat. Status booking terbaru akan dimuat ulang otomatis." }
-        "pending" -> { icon = Icons.Filled.Schedule; iconColor = Tertiary; title = "Pembayaran Diproses"; message = "Pembayaran Anda sedang diverifikasi. Status booking akan diperbarui otomatis." }
-        "cancelled" -> { icon = Icons.Outlined.Cancel; iconColor = TextTertiary; title = "Pembayaran Dibatalkan"; message = "Tidak ada dana yang terpotong. Anda bisa memulai pembayaran lagi dari detail booking." }
-        else -> { icon = Icons.Filled.Cancel; iconColor = ErrorStrong; title = "Pembayaran Gagal"; message = "Checkout tidak selesai. Silakan coba lagi." }
-    }
-
-    val infiniteTransition = rememberInfiniteTransition()
-    val scale by infiniteTransition.animateFloat(
-        initialValue = 1f, targetValue = if (status == "success") 1.1f else 1f,
-        animationSpec = infiniteRepeatable(animation = tween(800), repeatMode = RepeatMode.Reverse)
-    )
-
-    Box(
-        modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.5f)).clickable(onClick = onDismiss)
-    ) {
-        Card(
-            modifier = modifier.fillMaxWidth().padding(24.dp),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = bgColor),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Box(
-                    modifier = Modifier.size(80.dp).clip(CircleShape).background(iconColor.copy(alpha = 0.1f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(imageVector = icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(50.dp).scale(scale))
-                }
-                titleOverride?.let {
-                    Text(text = it, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = textSecondary, textAlign = TextAlign.Center)
-                }
-                Text(text = title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = textPrimary, textAlign = TextAlign.Center)
-                Text(text = message, fontSize = 14.sp, color = textSecondary, textAlign = TextAlign.Center, lineHeight = 20.sp)
-                
-                if (orderId.isNotBlank()) {
-                    Surface(shape = RoundedCornerShape(8.dp), color = SurfaceMuted) {
-                        Text(text = "Order: $orderId", fontSize = 11.sp, color = textSecondary, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
-                    }
-                }
-                
-                if (paymentType != null) {
-                    Surface(shape = RoundedCornerShape(50), color = Outline) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Filled.Payment, contentDescription = null, modifier = Modifier.size(16.dp), tint = textSecondary)
-                            Spacer(Modifier.width(6.dp))
-                            Text(text = paymentType.replace("_", " ").uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Medium, color = textSecondary)
-                        }
-                    }
-                }
-                
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.padding(top = 8.dp)) {
-                    CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(16.dp), color = textSecondary.copy(alpha = 0.5f))
-                    Spacer(Modifier.width(8.dp))
-                    Text(text = "Kembali otomatis...", fontSize = 11.sp, color = textSecondary.copy(alpha = 0.7f))
-                }
-            }
-        }
-    }
-}
-
-/**
- * Error screen for when snap token creation fails.
- */
-@Composable
-fun PaymentErrorScreen(
-    title: String,
-    subtitle: String,
-    error: String,
-    onRetry: () -> Unit,
-    onNavigateBack: () -> Unit,
-    textPrimary: Color,
-    textSecondary: Color
-) {
-    Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Box(modifier = Modifier.size(92.dp).clip(RoundedCornerShape(28.dp)).background(ErrorStrong.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.Error, contentDescription = null, tint = ErrorStrong, modifier = Modifier.size(40.dp))
-        }
-        Spacer(Modifier.height(24.dp))
-        Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = textSecondary)
-        Spacer(Modifier.height(4.dp))
-        Text("Pembayaran Gagal Dimulai", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = textPrimary, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(8.dp))
-        Text(subtitle, fontSize = 13.sp, color = textSecondary, textAlign = TextAlign.Center, lineHeight = 20.sp)
-        Spacer(Modifier.height(12.dp))
-        Card(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = ErrorStrong.copy(alpha = 0.05f)),
-            border = BorderStroke(1.dp, ErrorStrong.copy(alpha = 0.12f))
-        ) {
-            Text(error, fontSize = 14.sp, color = Error, textAlign = TextAlign.Center, modifier = Modifier.padding(16.dp))
-        }
-        Spacer(Modifier.height(24.dp))
-        Button(onClick = onRetry, modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(12.dp), colors = ButtonDefaults.buttonColors(containerColor = Brand.primary, contentColor = Color.White)) {
-            Icon(Icons.Filled.Refresh, null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Coba Lagi", fontWeight = FontWeight.Bold)
-        }
-        Spacer(Modifier.height(12.dp))
-        OutlinedButton(onClick = onNavigateBack, modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(12.dp)) {
-            Icon(Icons.Filled.ArrowBack, null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text("Kembali", fontWeight = FontWeight.SemiBold)
-        }
-    }
-}
-
-/**
- * Payment result screen shown after the payment flow completes.
- */
-@Composable
-fun PaymentResultScreen(
-    orderId: String,
-    status: String,
-    message: String?,
-    booking: Booking? = null,
-    clinicName: String? = null,
-    clinicAddress: String? = null,
-    clinicColor: String? = null,
-    // Pembayaran BIAYA TAMBAHAN rekam medis (record di-refresh setelah bayar):
-    // menghasilkan bukti sekualitas bukti booking + rincian tindakan/obat.
-    medicalRecord: MedicalRecord? = null,
-    // payment_type dari callback Midtrans (nullable; '-' bila tak diketahui).
-    paymentMethodLabel: String? = null,
-    // Dipakai layar "pending": muat ulang booking dari server sampai
-    // pembayaran tercatat, lalu tampilan berubah menjadi sukses.
-    bookingId: Int? = null,
-    onRefreshBooking: (() -> Unit)? = null,
-    onNavigateToBookings: () -> Unit,
-    onNavigateBack: () -> Unit
-) {
-    val bgColor = Brand.page
-    val surfaceColor = Brand.card
-    val textPrimary = OnBackground
-    val textSecondary = TextSecondary
-    var showReceipt by rememberSaveable { mutableStateOf(false) }
-    var receiptAutoOpened by rememberSaveable { mutableStateOf(false) }
-
-    // MULTI-CLINIC: kop bukti mengikuti klinik milik dokumen yang dicetak.
-    // Parameter dari navigasi tetap dipakai bila cocok; record/booking jadi
-    // sumber utama supaya tidak pernah tercetak klinik yang salah.
-    val effectiveClinicName = medicalRecord?.clinic?.name ?: booking?.clinic?.name ?: clinicName
-    val effectiveClinicAddress = medicalRecord?.clinic?.address ?: booking?.clinic?.address ?: clinicAddress
-    val effectiveClinicColor = medicalRecord?.clinic?.primaryColor ?: booking?.clinic?.primaryColor ?: clinicColor
-
-    // Sumber kebenaran status adalah server. Callback Midtrans dapat memicu
-    // halaman ini dengan "pending" padahal settlement sudah tercatat; begitu
-    // booking yang dimuat ulang sudah LUNAS, tampilan ikut berubah.
-    //
-    // Penting: `dp_paid`/`partial` BUKAN lunas. Status itu berarti booking
-    // sudah pernah dibayar sebagian (mis. DP), sedangkan halaman ini bisa
-    // sedang menagih PELUNASAN. Menganggapnya lunas membuat layar menampilkan
-    // "Pembayaran Berhasil" padahal sisa tagihan belum dibayar.
-    val bookingFullyPaid = booking != null && (
-        booking.paymentStatus?.lowercase() == "paid" ||
-            (booking.remainingAmount
-                ?: ((booking.totalAmount ?: 0.0) - (booking.paidAmount ?: 0.0))) <= 0.01
-        )
-    val effectiveStatus = if (status == "pending" && bookingFullyPaid) "success" else status
-
-    LaunchedEffect(status, bookingId, bookingFullyPaid) {
-        if (status != "pending" || bookingId == null || bookingFullyPaid) return@LaunchedEffect
-
-        // ~1 menit, berhenti otomatis saat layar ditutup. Cukup untuk
-        // menangkap webhook settlement yang datang beberapa detik kemudian.
-        repeat(12) {
-            kotlinx.coroutines.delay(5000)
-            onRefreshBooking?.invoke()
-        }
-    }
-
-    // Bukti biaya tambahan HANYA dari data record nyata yang terbayar.
-    val extraReceipt = remember(medicalRecord, effectiveStatus, orderId, paymentMethodLabel) {
-        if (effectiveStatus == "success" && medicalRecord != null &&
-            (medicalRecord.extraPaymentPaidAmount ?: 0.0) > 0.01
-        ) {
-            medicalRecord.toExtraPaymentReceipt(
-                clinicName = medicalRecord.clinic?.name,
-                clinicAddress = medicalRecord.clinic?.address,
-                referenceOrderId = orderId,
-                paymentMethodLabel = paymentMethodLabel
-            )
-        } else null
-    }
-    val bookingProof = effectiveStatus == "success" && booking != null &&
-        ((booking.paidAmount ?: 0.0) > 0.01 ||
-            booking.paymentStatus?.lowercase() in setOf("paid", "dp_paid", "partial"))
-    val hasPaymentProof = bookingProof || extraReceipt != null
-
-    LaunchedEffect(hasPaymentProof) {
-        if (hasPaymentProof && !receiptAutoOpened) {
-            receiptAutoOpened = true
-            showReceipt = true
-        }
-    }
-
-    val icon: ImageVector
-    val titleColor: Color
-    val subtitle: String
-    val eyebrow: String
-    when (effectiveStatus) {
-        "success" -> {
-            icon = Icons.Filled.CheckCircle
-            titleColor = Brand.primary
-            subtitle = if (hasPaymentProof) {
-                "Pembayaran tercatat. Bukti pembayaran siap disimpan atau dibagikan."
-            } else {
-                "Pembayaran tercatat dan status booking dimuat ulang."
-            }
-            eyebrow = if (extraReceipt != null) {
-                "Biaya tambahan rekam medis"
-            } else {
-                "Pembayaran booking diperbarui"
-            }
-        }
-        "pending" -> {
-            icon = Icons.Filled.Schedule
-            titleColor = Tertiary
-            subtitle = "Pembayaran sudah dikirim dan sedang diverifikasi. Halaman ini memperbarui status secara otomatis."
-            eyebrow = "Menunggu konfirmasi"
-        }
-        else -> {
-            icon = Icons.Filled.Cancel
-            titleColor = ErrorStrong
-            subtitle = "Pembayaran tidak selesai. Anda bisa mencoba lagi dari detail booking."
-            eyebrow = "Checkout perlu perhatian"
-        }
-    }
-
-    Box(modifier = Modifier.fillMaxSize().background(bgColor)) {
-        Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            // Status bar sudah ditangani statusBarsPadding(); sisakan napas kecil saja.
-            Spacer(Modifier.height(8.dp))
-            Surface(
-                shape = RoundedCornerShape(32.dp),
-                color = titleColor.copy(alpha = 0.1f),
-                border = BorderStroke(1.dp, titleColor.copy(alpha = 0.15f))
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(112.dp)
-                        .clip(RoundedCornerShape(32.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(imageVector = icon, contentDescription = null, tint = titleColor, modifier = Modifier.size(60.dp))
-                }
-            }
-            Spacer(Modifier.height(28.dp))
-            Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = surfaceColor,
-                border = BorderStroke(1.dp, Outline)
-            ) {
-                Text(
-                    text = eyebrow,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = textSecondary
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-            Text(text = when (effectiveStatus) { "success" -> "Pembayaran Berhasil"; "pending" -> "Menunggu Konfirmasi"; else -> "Pembayaran Gagal" }, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = textPrimary, textAlign = TextAlign.Center)
-            Spacer(Modifier.height(10.dp))
-            Text(text = subtitle, fontSize = 14.sp, color = textSecondary, textAlign = TextAlign.Center, lineHeight = 22.sp)
-            Spacer(Modifier.height(24.dp))
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = surfaceColor),
-                elevation = CardDefaults.cardElevation(0.dp)
-            ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("ID Pesanan", fontSize = 12.sp, color = textSecondary, fontWeight = FontWeight.Medium)
-                        Text(orderId, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = textPrimary)
-                    }
-
-                    message?.let {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = when (effectiveStatus) {
-                                "success" -> Brand.primary.copy(alpha = 0.08f)
-                                "pending" -> Tertiary.copy(alpha = 0.08f)
-                                else -> ErrorStrong.copy(alpha = 0.08f)
-                            }
-                        ) {
-                            Text(
-                                it,
-                                fontSize = 13.sp,
-                                color = when (effectiveStatus) {
-                                    "success" -> Brand.primary
-                                    "pending" -> Tertiary
-                                    else -> ErrorStrong
-                                },
-                                modifier = Modifier.padding(14.dp),
-                                lineHeight = 20.sp
-                            )
-                        }
-                    }
-                }
-            }
-
-            if (extraReceipt != null) {
-                // Bukti biaya tambahan: kartu & sheet yang sama persis
-                // dengan bukti booking, isinya rincian tindakan/obat.
-                Spacer(Modifier.height(20.dp))
-                PaymentReceiptPreviewCard(
-                    receipt = extraReceipt,
-                    clinicColor = effectiveClinicColor,
-                    onOpen = { showReceipt = true }
-                )
-            } else if (hasPaymentProof && booking != null) {
-                Spacer(Modifier.height(20.dp))
-                PaymentReceiptPreviewCard(
-                    booking = booking,
-                    clinicName = effectiveClinicName,
-                    clinicAddress = effectiveClinicAddress,
-                    clinicColor = effectiveClinicColor,
-                    orderId = orderId,
-                    onOpen = { showReceipt = true }
-                )
-            }
-
-            Spacer(Modifier.height(32.dp))
-
-            // Status "pending" tidak boleh menjadi jalan buntu: beri aksi
-            // manual untuk memeriksa ulang ke server.
-            if (status == "pending") {
-                OutlinedButton(
-                    onClick = { onRefreshBooking?.invoke() },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, Tertiary.copy(alpha = 0.45f))
-                ) {
-                    Icon(Icons.Filled.Refresh, null, tint = Tertiary, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        "Cek status pembayaran",
-                        color = Tertiary,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp
-                    )
-                }
-                Spacer(Modifier.height(12.dp))
-            }
-
-            Button(onClick = onNavigateToBookings, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(16.dp), colors = ButtonDefaults.buttonColors(containerColor = Brand.primary, contentColor = Color.White)) {
-                Icon(Icons.Filled.List, null, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Buka Booking Saya", fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            }
-            Spacer(Modifier.height(12.dp))
-            OutlinedButton(
-                onClick = onNavigateBack,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, Outline)
-            ) {
-                Text("Kembali ke Beranda", color = textPrimary, fontWeight = FontWeight.SemiBold)
-            }
-        }
-    }
-
-    if (showReceipt && extraReceipt != null) {
-        PaymentReceiptSheet(
-            receipt = extraReceipt,
-            clinicColor = effectiveClinicColor,
-            onDismiss = { showReceipt = false }
-        )
-    } else if (showReceipt && booking != null) {
-        PaymentReceiptSheet(
-            booking = booking,
-            clinicName = effectiveClinicName,
-            clinicAddress = effectiveClinicAddress,
-            clinicColor = effectiveClinicColor,
-            orderId = orderId,
-            onDismiss = { showReceipt = false }
-        )
-    }
-}

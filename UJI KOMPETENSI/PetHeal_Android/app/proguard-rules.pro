@@ -60,3 +60,12 @@
 -keepclassmembers class com.christopheraldoo.petheal.ui.screens.payment.** {
     *;
 }
+# ── Sentry 8.67 vs compileSdk 34 ────────────────────────────────────────────
+# SDK Sentry menyebut kelas platform API 35 (ApplicationStartInfo,
+# ProfilingManager, ProfilingResult) yang belum ada di compileSdk 34. Sentry
+# memakainya hanya pada perangkat API 35+ dengan penjagaan versi, jadi aman
+# diabaikan saat minifikasi. Tanpa aturan ini `assembleRelease` gagal di R8
+# (audit 2026-12-13). Bila compileSdk dinaikkan ke 35, aturan ini bisa dihapus.
+-dontwarn android.app.ApplicationStartInfo
+-dontwarn android.os.ProfilingManager
+-dontwarn android.os.ProfilingResult

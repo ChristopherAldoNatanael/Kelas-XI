@@ -1,5 +1,6 @@
 package com.christopheraldoo.petheal.data.repository
 
+import com.christopheraldoo.petheal.data.local.PhotoVersionStore
 import android.util.Log
 import com.christopheraldoo.petheal.data.model.ServiceRequest
 import com.christopheraldoo.petheal.data.model.ServiceRequestAttachment
@@ -92,6 +93,8 @@ class ServiceRequestRepository @Inject constructor(
             val response = apiService.uploadServiceRequestPhoto(id, photo)
             val data = response.body()?.data
             if (response.isSuccessful && response.body()?.success == true && data != null) {
+                // Lampiran baru pada path yang sama: naikkan versi cache gambar.
+                PhotoVersionStore.bump(data.url)
                 Result.Success(data)
             } else {
                 Result.Error(errorMessage(response))

@@ -258,12 +258,19 @@ class PreferencesManager @Inject constructor(
     fun hasSessionSnapshot(): Boolean =
         sessionSnapshotPrefs.getBoolean(KEY_SESSION_READY, false)
 
-    /** Dipanggil bootstrap setelah aliran DataStore terbaca. */
+    /**
+     * Dipanggil bootstrap setelah aliran DataStore terbaca.
+     *
+     * Token dienkripsi dengan [TokenCipher] SEBELUM ditulis. Sebelumnya nilai
+     * mentah disalin ke SharedPreferences sehingga enkripsi di DataStore tidak
+     * ada gunanya: token 30 hari bisa dibaca langsung dari berkas
+     * `shared_prefs/petheal_session_snapshot.xml` pada perangkat root.
+     */
     fun updateSessionSnapshot(token: String?, clinicSlug: String?) {
         sessionSnapshotPrefs.edit()
             .apply {
                 if (token.isNullOrBlank()) remove(KEY_SESSION_TOKEN_SYNC)
-                else putString(KEY_SESSION_TOKEN_SYNC, token)
+                else putString(KEY_SESSION_TOKEN_SYNC, TokenCipher.encrypt(token))
                 if (clinicSlug.isNullOrBlank()) remove(KEY_SESSION_CLINIC_SYNC)
                 else putString(KEY_SESSION_CLINIC_SYNC, clinicSlug)
                 putBoolean(KEY_SESSION_READY, true)

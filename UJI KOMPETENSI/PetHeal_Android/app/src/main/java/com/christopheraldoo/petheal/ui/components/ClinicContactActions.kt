@@ -1,5 +1,6 @@
 package com.christopheraldoo.petheal.ui.components
 
+import com.christopheraldoo.petheal.ui.theme.PetHealRadius
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -122,7 +123,7 @@ fun ClinicContactActions(
                 if (whatsAppNumber == null) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(PetHealRadius.md),
                         color = InfoSoft
                     ) {
                         Text(
@@ -139,7 +140,7 @@ fun ClinicContactActions(
                 if (error != null) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(PetHealRadius.md),
                         color = ErrorSoft
                     ) {
                         Row(
@@ -185,7 +186,7 @@ fun ClinicContactActions(
 private fun BookingHelpTips() {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(PetHealRadius.lg),
         color = SurfaceMuted
     ) {
         Column(
@@ -204,7 +205,7 @@ private fun BookingHelpTips() {
                 )
                 Text(
                     "CARA BOOKING",
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp,
                     color = TextTertiary
@@ -227,7 +228,7 @@ private fun WhatsAppOption(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(enabled = enabled, onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(PetHealRadius.lg),
         color = if (enabled) Primary else SurfaceMuted,
         border = if (enabled) null else BorderStroke(1.dp, Outline)
     ) {
@@ -241,7 +242,7 @@ private fun WhatsAppOption(
                     .size(42.dp)
                     .background(
                         color = if (enabled) Color.White.copy(alpha = 0.18f) else OutlineStrong,
-                        shape = RoundedCornerShape(12.dp)
+                        shape = RoundedCornerShape(PetHealRadius.md)
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -303,7 +304,7 @@ private fun ContactShortcut(
             )
             Text(
                 subtitle,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 color = TextTertiary,
                 maxLines = 1
             )

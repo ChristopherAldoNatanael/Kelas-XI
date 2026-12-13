@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,6 +39,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.Role
@@ -227,6 +230,7 @@ private fun PetHealTabItem(
         modifier = Modifier
             .defaultMinSize(minWidth = 56.dp)
             .heightIn(min = 48.dp)
+            .testTag(PetHealNavTestTags.tab(tab))
             .clip(RoundedCornerShape(PetHealRadius.lg))
             .semantics {
                 this.selected = selected
@@ -256,14 +260,38 @@ private fun PetHealTabItem(
                     }
             )
         }
-        Text(
-            text = tab.label,
-            color = labelColor,
-            fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center
-        )
+        // AKSESIBILITAS (audit A11Y-01): pada font scale 130% lima label
+        // tidak mungkin muat selebar layar 360dp — label terpotong menjadi "…"
+        // dan tab kelima tidak terbaca. Di atas 115% label disembunyikan dan
+        // tab diwakili ikon saja; nama tab tetap dibacakan TalkBack lewat
+        // contentDescription ikon dan `stateDescription` pilihan.
+        if (LocalDensity.current.fontScale <= LABEL_FONT_SCALE_LIMIT) {
+            Text(
+                text = tab.label,
+                modifier = Modifier.testTag(PetHealNavTestTags.Label),
+                color = labelColor,
+                // labelSmall (11sp) dari tema, bukan angka lepas.
+                fontSize = 11.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+        } else {
+            Spacer(Modifier.height(2.dp))
+        }
     }
+}
+
+/** Ambang font scale di mana label tab mulai tidak muat. */
+private const val LABEL_FONT_SCALE_LIMIT = 1.15f
+
+/**
+ * Tag stabil untuk UI test navigasi. Dipakai `BottomNavAccessibilityTest`
+ * untuk memastikan label tetap ada pada font scale 100% dan disembunyikan
+ * (tetapi tetap dibacakan TalkBack lewat contentDescription) pada 130%.
+ */
+internal object PetHealNavTestTags {
+    const val Label = "bottom_nav_label"
+    fun tab(tab: PetHealTab): String = "bottom_nav_tab_${tab.name.lowercase()}"
 }

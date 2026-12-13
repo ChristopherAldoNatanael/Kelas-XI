@@ -16,3 +16,28 @@ local.properties
 
 # Firebase configuration (contains API keys)
 app/google-services.json
+
+# ── Material tanda tangan rilis (JANGAN pernah di-commit) ──────────────────
+# build.gradle.kts memuat berkas ini untuk signingConfigs.release; berisi
+# password keystore dalam bentuk teks biasa. Keystore-nya sendiri juga tidak
+# boleh ikut repositori: kebocoran berarti orang lain bisa menerbitkan update
+# palsu dengan applicationId yang sama (audit SEC-05).
+keystore.properties
+*.jks
+*.keystore
+*.pepk
+keystore/
+
+# ── Artefak kerja lokal (bukan bagian produk) ──────────────────
+# Skrip refactor sekali pakai + data antara: hanya alat bantu sesi,
+# tidak dipakai build maupun CI. Disimpan lokal agar tidak menambah
+# kebisingan repo.
+tools/_oneoff/
+
+# Tangkapan layar verifikasi perangkat: berisi nama akun asli & isi
+# notifikasi pribadi. Hasil verifikasi ditulis sebagai teks di
+# docs/engineering/TESTING_GUIDE.md, bukan gambar.
+docs/engineering/screenshots/
+
+# Berkas mentah hasil `uiautomator dump` (dibuat saat verifikasi manual).
+docs/*.xml

@@ -15,10 +15,13 @@ import java.util.Calendar
  * sehingga aplikasi tidak perlu meminta izin alarm eksak yang memberatkan
  * pengguna. Setiap obat memiliki PendingIntent sendiri agar satu obat tidak
  * membatalkan pengingat obat lain.
+ *
+ * **Audit FUN-03:** setiap jadwal juga dicatat di [MedicationReminderStore].
+ * Tanpa catatan itu, seluruh alarm hilang setelah reboot/perbarui aplikasi dan
+ * pengingat berhenti tanpa pemberitahuan. [MedicationReminderBootReceiver]
+ * memulihkan semuanya dari catatan tersebut.
  */
 object MedicationReminderScheduler {
-
-    private const val REQUEST_BASE = 720_000
 
     fun schedule(
         context: Context,
@@ -29,23 +32,8 @@ object MedicationReminderScheduler {
         time: LocalTime
     ): Boolean {
         val manager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return false
-        val requestCode = requestCode(recordId, medicineName)
-        val intent = Intent(context, MedicationReminderReceiver::class.java).apply {
-            putExtra(MedicationReminderReceiver.EXTRA_TITLE, "Waktunya obat $petName")
-            putExtra(
-                MedicationReminderReceiver.EXTRA_BODY,
-                listOfNotNull(medicineName, dose?.takeIf { it.isNotBlank() })
-                    .joinToString(" · ")
-            )
-            putExtra(MedicationReminderReceiver.EXTRA_RECORD_ID, recordId)
-        }
-
-        val pending = PendingIntent.getBroadcast(
-            context,
-            requestCode,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val requestCode = MedicationReminderStore.requestCode(recordId, medicineName)
+        val pending = pendingIntent(context, requestCode, recordId, petName, medicineName, dose)
 
         val first = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, time.hour)
@@ -57,7 +45,7 @@ object MedicationReminderScheduler {
             }
         }
 
-        return runCatching {
+        val scheduled = runCatching {
             manager.setInexactRepeating(
                 AlarmManager.RTC_WAKEUP,
                 first.timeInMillis,
@@ -66,20 +54,101 @@ object MedicationReminderScheduler {
             )
             true
         }.getOrDefault(false)
+
+        // Dicatat hanya bila alarm benar-benar terpasang, supaya pemulihan
+        // setelah reboot tidak membuat alarm untuk jadwal yang gagal dibuat.
+        if (scheduled) {
+            MedicationReminderStore.upsert(
+                context,
+                MedicationReminderStore.Reminder(
+                    recordId = recordId,
+                    petName = petName,
+                    medicineName = medicineName,
+                    dose = dose,
+                    hour = time.hour,
+                    minute = time.minute
+                )
+            )
+        }
+        return scheduled
     }
 
     fun cancel(context: Context, recordId: Int, medicineName: String) {
         val manager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val pending = PendingIntent.getBroadcast(
             context,
-            requestCode(recordId, medicineName),
+            MedicationReminderStore.requestCode(recordId, medicineName),
             Intent(context, MedicationReminderReceiver::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         manager.cancel(pending)
         pending.cancel()
+        MedicationReminderStore.remove(context, recordId, medicineName)
     }
 
-    private fun requestCode(recordId: Int, medicineName: String): Int =
-        REQUEST_BASE + (recordId * 31 + medicineName.hashCode()).and(0x7fffffff)
+    /**
+     * Memasang ulang SEMUA pengingat dari catatan lokal.
+     *
+     * Dipanggil setelah reboot, setelah aplikasi diperbarui, dan setelah zona
+     * waktu berubah — tiga peristiwa yang menghapus alarm yang sudah terpasang.
+     */
+    fun rescheduleAll(context: Context) {
+        val manager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        MedicationReminderStore.all(context).forEach { reminder ->
+            val pending = pendingIntent(
+                context,
+                MedicationReminderStore.requestCode(reminder.recordId, reminder.medicineName),
+                reminder.recordId,
+                reminder.petName,
+                reminder.medicineName,
+                reminder.dose
+            )
+            val first = nextOccurrence(reminder.hour, reminder.minute)
+            runCatching {
+                manager.setInexactRepeating(
+                    AlarmManager.RTC_WAKEUP,
+                    first,
+                    AlarmManager.INTERVAL_DAY,
+                    pending
+                )
+            }
+        }
+    }
+
+    private fun nextOccurrence(hour: Int, minute: Int): Long {
+        val calendar = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, hour)
+            set(Calendar.MINUTE, minute)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            if (timeInMillis <= System.currentTimeMillis()) add(Calendar.DAY_OF_YEAR, 1)
+        }
+        return calendar.timeInMillis
+    }
+
+    private fun pendingIntent(
+        context: Context,
+        requestCode: Int,
+        recordId: Int,
+        petName: String,
+        medicineName: String,
+        dose: String?
+    ): PendingIntent {
+        val intent = Intent(context, MedicationReminderReceiver::class.java).apply {
+            putExtra(MedicationReminderReceiver.EXTRA_TITLE, "Waktunya obat $petName")
+            putExtra(
+                MedicationReminderReceiver.EXTRA_BODY,
+                listOfNotNull(medicineName, dose?.takeIf { it.isNotBlank() })
+                    .joinToString(" · ")
+            )
+            putExtra(MedicationReminderReceiver.EXTRA_RECORD_ID, recordId)
+            putExtra(MedicationReminderReceiver.EXTRA_MEDICINE, medicineName)
+        }
+        return PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
 }

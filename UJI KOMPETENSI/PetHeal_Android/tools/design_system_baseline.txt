@@ -1,0 +1,6 @@
+# Baseline utang design system (angka = jumlah kemunculan saat baseline dibuat).
+# Nilai HANYA boleh turun. Perbarui dengan: tools/check_design_system.sh --update
+radius_literals 512
+font_size_literals 1300
+sub_11sp_texts 175
+hardcoded_text_literals 337

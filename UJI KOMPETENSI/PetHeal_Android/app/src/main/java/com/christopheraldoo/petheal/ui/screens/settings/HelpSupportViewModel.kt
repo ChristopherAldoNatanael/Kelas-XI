@@ -170,5 +170,5 @@ class HelpSupportViewModel @Inject constructor(
     }
 
     private fun formatDistance(km: Double): String =
-        if (km < 1.0) "${(km * 1000).toInt()} m" else String.format("%.1f km", km)
+        if (km < 1.0) "${(km * 1000).toInt()} m" else String.format(java.util.Locale.US, "%.1f km", km)
 }

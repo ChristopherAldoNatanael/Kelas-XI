@@ -154,7 +154,7 @@ fun SkeletonBookingCard() {
                     modifier = Modifier
                         .width(80.dp)
                         .height(24.dp)
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(RoundedCornerShape(PetHealRadius.xl))
                         .background(Brand.border)
                         .shimmerEffect(true)
                 )
@@ -188,14 +188,14 @@ fun SkeletonBookingCard() {
                     modifier = Modifier
                         .weight(1f)
                         .height(42.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(PetHealRadius.sm))
                         .background(Brand.border)
                         .shimmerEffect(true)
                 )
                 Box(
                     modifier = Modifier
                         .size(42.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(PetHealRadius.sm))
                         .background(Brand.border)
                         .shimmerEffect(true)
                 )

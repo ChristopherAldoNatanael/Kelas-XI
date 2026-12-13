@@ -108,6 +108,10 @@ fun PetHealNavHost(
         viewModel.sessionEvents.collect { event ->
             if (event === com.christopheraldoo.petheal.data.local.SessionEvents.SessionExpired) {
                 android.util.Log.i("PetHealNavHost", "Session expired (401) — navigating to login")
+                // SEC-02: bersihkan cache offline/rekam medis/gambar milik akun
+                // yang sesinya berakhir, lalu tutup akses rekam medis lokal.
+                com.christopheraldoo.petheal.ui.security.MedicalRecordAccessSession.lock()
+                viewModel.clearExpiredSession()
                 navController.navigate(Screen.Login.route) {
                     popUpTo(0) { inclusive = true }
                 }
@@ -726,10 +730,14 @@ fun PetHealNavHost(
         }
 
         composable(Screen.LabResults.route) {
-            LabResultsScreen(
-                onNavigateBack = { goBack() },
-                onOpenMedicalRecords = { navigateTab(com.christopheraldoo.petheal.ui.components.PetHealTab.Records) }
-            )
+            // SEC-03: hasil laboratorium adalah data medis — ikut gerbang kunci
+            // rekam medis, bukan hanya daftar rekam medis.
+            com.christopheraldoo.petheal.ui.security.MedicalRecordAccessGate {
+                LabResultsScreen(
+                    onNavigateBack = { goBack() },
+                    onOpenMedicalRecords = { navigateTab(com.christopheraldoo.petheal.ui.components.PetHealTab.Records) }
+                )
+            }
         }
 
         composable(Screen.MedicalRecords.route) {
@@ -750,6 +758,9 @@ fun PetHealNavHost(
             arguments = listOf(navArgument("recordId") { type = NavType.IntType })
         ) { backStackEntry ->
             val recordId = backStackEntry.arguments?.getInt("recordId") ?: return@composable
+            // SEC-03: detail rekam medis dapat dibuka dari notifikasi, tautan
+            // booking, atau deep link — semuanya wajib melewati gerbang kunci.
+            com.christopheraldoo.petheal.ui.security.MedicalRecordAccessGate {
             MedicalRecordDetailScreen(
                 recordId = recordId,
                 onNavigateBack = { goBack() },
@@ -779,6 +790,7 @@ fun PetHealNavHost(
                     )
                 }
             )
+            }
         }
 
         composable(

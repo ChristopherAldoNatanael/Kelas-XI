@@ -27,6 +27,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.io.File
 import java.util.concurrent.TimeUnit
+import com.christopheraldoo.petheal.data.remote.CertificatePins
 import javax.inject.Singleton
 
 @Module
@@ -38,6 +39,20 @@ object AppModule {
     // could not parse, surfacing only as "Failed to load clinics".
     private val BASE_URL = normalizeApiBaseUrl(BuildConfig.BACKEND_BASE_URL)
     private val STORAGE_BASE_URL = normalizeStorageBaseUrl(BASE_URL)
+
+    /** Hanya host (tanpa path) dari BASE_URL — dipakai pinning. */
+    private val API_HOST: String? = runCatching {
+        java.net.URI(BASE_URL).host
+    }.getOrNull()
+
+    /**
+     * Pinning opsional. Kosong = tidak memakai pinner sama sekali.
+     * Dihitung sekali agar tidak membuat objek baru per permintaan.
+     */
+    private val CERTIFICATE_PINNER = CertificatePins.buildPinner(
+        host = BuildConfig.CERTIFICATE_PIN_HOST.ifBlank { API_HOST },
+        rawPins = BuildConfig.CERTIFICATE_PINS
+    )
 
     /** Full URL prefix for Laravel public storage files */
     val STORAGE_URL = "${STORAGE_BASE_URL}storage/"
@@ -100,6 +115,15 @@ object AppModule {
         val builder = OkHttpClient.Builder()
             .cache(httpCache)
             .addInterceptor(networkInterceptor)
+            // Rilis HANYA boleh bicara lewat TLS: token Bearer dan data rekam
+            // medis tidak boleh jatuh ke HTTP polos gara-gara local.properties
+            // yang salah. Debug dibiarkan fleksibel untuk backend lokal.
+            .apply {
+                if (!BuildConfig.DEBUG) {
+                    connectionSpecs(listOf(okhttp3.ConnectionSpec.MODERN_TLS))
+                }
+                CERTIFICATE_PINNER?.let { certificatePinner(it) }
+            }
             // ✅ OPTIMIZED: Add cache control interceptor for API responses
             .addInterceptor { chain ->
                 var request = chain.request()

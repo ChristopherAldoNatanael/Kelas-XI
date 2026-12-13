@@ -1,5 +1,6 @@
 package com.christopheraldoo.petheal.data.repository
 
+import com.christopheraldoo.petheal.data.local.PhotoVersionStore
 import com.christopheraldoo.petheal.data.remote.userFriendlyExceptionMessage
 import android.util.Log
 import com.christopheraldoo.petheal.data.model.*
@@ -197,7 +198,12 @@ class PetRepository @Inject constructor(
             )
             val response = apiService.uploadPetPhoto(id, photoPart)
             if (response.isSuccessful) {
-                response.body()?.let { Result.Success(it) } ?: Result.Error("Failed to upload photo")
+                response.body()?.let {
+                    // Foto berubah pada path yang sama: naikkan versi supaya
+                    // Coil tidak menampilkan gambar lama (KNOWN_ISSUES #4).
+                    PhotoVersionStore.bump(it.data?.photoUrl)
+                    Result.Success(it)
+                } ?: Result.Error("Failed to upload photo")
             } else {
                 logError("uploadPetPhoto($id)", response.code(), response.body()?.message)
                 Result.Error(response.errorMessage("Failed to upload photo"))

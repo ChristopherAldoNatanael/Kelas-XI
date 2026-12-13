@@ -15,3 +15,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "PetHeal"
 include(":app")
+// Modul benchmark terpisah: mengukur build mendekati rilis tanpa menambah
+// dependensi benchmark ke APK produksi. Jalankan di perangkat/emulator:
+//   ./gradlew :benchmark:connectedBenchmarkAndroidTest
+include(":benchmark")

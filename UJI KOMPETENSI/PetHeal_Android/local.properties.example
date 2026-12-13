@@ -30,9 +30,11 @@ BACKEND_BASE_URL=https://your-ngrok-url.ngrok-free.app/api/
 # Local Emulator (ONLY if NOT using ngrok):
 # BACKEND_BASE_URL=http://10.0.2.2:8000/api/
 
-# Midtrans Configuration
-MIDTRANS_CLIENT_KEY=your-midtrans-client-key-here
-MIDTRANS_MERCHANT_ID=your-midtrans-merchant-id-here
+# Midtrans
+# Aplikasi TIDAK memakai SDK atau kredensial Midtrans di klien: pembayaran
+# memakai snap_token / redirect_url dari backend. Host halaman Snap ditentukan
+# build type (debug = sandbox, release = produksi), jadi tidak ada nilai yang
+# perlu diisi di sini.
 
 # Google OAuth Configuration
 GOOGLE_CLIENT_ID=your-google-client-id-here

@@ -1,5 +1,6 @@
 package com.christopheraldoo.petheal.data.repository
 
+import com.christopheraldoo.petheal.data.local.PhotoVersionStore
 import com.christopheraldoo.petheal.data.remote.userFriendlyExceptionMessage
 import com.christopheraldoo.petheal.data.local.PreferencesManager
 import com.christopheraldoo.petheal.data.model.*
@@ -54,7 +55,7 @@ class AuthRepository @Inject constructor(
     private val deviceTokenRepository: DeviceTokenRepository,
     private val notificationRepository: NotificationRepository,
     private val medicalRecordRepository: MedicalRecordRepository,
-    private val offlineCache: com.christopheraldoo.petheal.data.local.OfflineCache
+    private val accountDataJanitor: com.christopheraldoo.petheal.data.local.AccountDataJanitor
 ) {
     init {
         // Pre-load token ke cache NetworkInterceptor saat app start
@@ -682,10 +683,10 @@ class AuthRepository @Inject constructor(
             medicalRecordRepository.clearCaches()
             // Cache HTTP juga milik akun ini — jangan dipakai akun berikutnya.
             clearHttpCache()
-            // Snapshot offline (hewan, booking, rekam medis) juga harus hilang.
-            offlineCache.clear()
-            // Clear only the session data; keep auth provider for login UX
-            preferencesManager.clearSession()
+            // Snapshot offline (hewan, booking, rekam medis), cache gambar,
+            // berkas ekspor sementara, dan sesi — satu jalur pembersihan yang
+            // sama dengan sesi kedaluwarsa (lihat AccountDataJanitor).
+            accountDataJanitor.clearAccountScopedData()
 
             Result.Success(Unit)
         } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
@@ -700,10 +701,29 @@ class AuthRepository @Inject constructor(
             runCatching { notificationRepository.clearLocal() }
             medicalRecordRepository.clearCaches()
             clearHttpCache()
-            offlineCache.clear()
+            runCatching { accountDataJanitor.clearAccountScopedData() }
 
             Result.Error("Failed to logout from server: ${e.message ?: "Unknown error"}")
         }
+    }
+
+    /**
+     * Pembersihan lokal saat backend menyatakan sesi tidak valid (401).
+     *
+     * Dipanggil dari `NavigationViewModel` tepat sebelum aplikasi diarahkan ke
+     * layar masuk. Tanpa ini, snapshot offline berisi rekam medis dan hewan
+     * milik akun sebelumnya tetap dapat dibaca akun berikutnya pada perangkat
+     * yang sama (audit SEC-02).
+     *
+     * Tidak memanggil API apa pun: token sudah tidak valid, dan permintaan
+     * tambahan hanya memperpanjang waktu tunggu sebelum layar masuk tampil.
+     */
+    suspend fun handleExpiredSession() {
+        runCatching { notificationRepository.clearLocal() }
+        runCatching { medicalRecordRepository.clearCaches() }
+        runCatching { clearHttpCache() }
+        runCatching { accountDataJanitor.clearAccountScopedData() }
+        runCatching { firebaseAuth.signOut() }
     }
 
     suspend fun getProfile(): Result<User> {
@@ -768,6 +788,7 @@ class AuthRepository @Inject constructor(
             if (response.isSuccessful && response.body()?.success == true) {
                 val user = response.body()?.data
                 if (user != null) {
+                    PhotoVersionStore.bump(user.photo)
                     preferencesManager.saveUserInfo(
                         userId = user.id ?: preferencesManager.userId.first()?.toIntOrNull() ?: 0,
                         email = user.email ?: preferencesManager.userEmail.first().orEmpty(),

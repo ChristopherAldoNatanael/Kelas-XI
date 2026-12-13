@@ -1,5 +1,6 @@
 package com.christopheraldoo.petheal.ui.components
 
+import com.christopheraldoo.petheal.ui.theme.PetHealRadius
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -110,9 +111,9 @@ fun CaptchaField(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(PetHealRadius.md))
                     .background(Brand.primaryWash)
-                    .border(1.dp, Brand.primary.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                    .border(1.dp, Brand.primary.copy(alpha = 0.35f), RoundedCornerShape(PetHealRadius.md))
                     .padding(horizontal = 14.dp, vertical = 14.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -144,7 +145,7 @@ fun CaptchaField(
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
                 ),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(PetHealRadius.md),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Brand.primary,
                     unfocusedBorderColor = Brand.borderStrong,

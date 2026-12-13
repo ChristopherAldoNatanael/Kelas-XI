@@ -383,7 +383,7 @@ fun ErrorStateView(
         Box(
             modifier = Modifier
                 .size(72.dp)
-                .clip(RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(PetHealRadius.xl))
                 .background(ErrorStrong.copy(alpha = 0.10f)),
             contentAlignment = Alignment.Center
         ) {

@@ -134,12 +134,12 @@ fun WeightTrendChart(
         ) {
             Text(
                 text = points.first().label,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 color = labelColor
             )
             Text(
                 text = points.last().label,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = labelColor
             )
@@ -153,12 +153,12 @@ fun WeightTrendChart(
         ) {
             Text(
                 text = "Terendah ${formatKg(lowest)}",
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 color = labelColor
             )
             Text(
                 text = "Tertinggi ${formatKg(highest)}",
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 color = labelColor
             )
         }

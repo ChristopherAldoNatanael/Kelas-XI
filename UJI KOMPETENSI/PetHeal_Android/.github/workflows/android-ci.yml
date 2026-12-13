@@ -1,4 +1,4 @@
-name: Android CI (build + unit test)
+name: Android CI (build + unit + UI test)
 
 # Kapan berjalan: setiap push ke branch utama dan setiap pull request.
 # Tujuannya menangkap kesalahan kompilasi/unit test SEBELUM APK dibagikan,
@@ -77,10 +77,8 @@ jobs:
           cat > local.properties <<'PROPS'
           sdk.dir=/usr/local/lib/android/sdk
           BACKEND_BASE_URL=https://example.com/api/
-          MIDTRANS_CLIENT_KEY=ci-placeholder
-          MIDTRANS_MERCHANT_ID=ci-placeholder
-          MIDTRANS_BASE_URL=https://app.sandbox.midtrans.com/snap/v1/
-          MIDTRANS_SNAP_URL=https://app.sandbox.midtrans.com/snap/v2/vtweb/
+          # MIDTRANS_SNAP_URL tidak lagi dibaca dari local.properties: host Snap
+          # ditentukan build type (debug=sandbox, release=produksi).
           GOOGLE_CLIENT_ID=ci-placeholder
           PROPS
 
@@ -89,6 +87,24 @@ jobs:
 
       - name: Unit test (JVM, tanpa perangkat)
         run: ./gradlew --no-daemon testDebugUnitTest
+
+      # Gerbang kualitas: lint WAJIB 0 error (sebelum perbaikan 2026-12-13,
+      # lint gagal karena [JavascriptInterface] sehingga CI hijau tanpa arti).
+      - name: Lint (0 error)
+        run: ./gradlew --no-daemon lintDebug
+
+      # Ratchet design system: jumlah radius/font/spasi literal tidak boleh
+      # bertambah. Lihat tools/check_design_system.sh.
+      - name: Gerbang design system
+        run: bash tools/check_design_system.sh
+
+      - name: Simpan laporan lint
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-report
+          path: app/build/reports/lint-results-debug.html
+          if-no-files-found: ignore
 
       - name: Simpan laporan unit test
         if: always()
@@ -103,4 +119,217 @@ jobs:
         with:
           name: app-debug
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: ignore
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # UI test Compose di emulator. Dipisah dari `build` karena butuh emulator
+  # (menit CI jauh lebih mahal). Test-nya hermetik: composable stateless +
+  # instrumentasi penyimpanan lokal, tidak memanggil backend.
+  # ──────────────────────────────────────────────────────────────────────────
+  ui-test:
+    name: Compose UI test (emulator)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: build
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Siapkan JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Siapkan Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Buat google-services.json tiruan (hanya untuk CI)
+        run: |
+          mkdir -p app
+          cat > app/google-services.json <<'JSON'
+          {
+            "project_info": {
+              "project_number": "000000000000",
+              "project_id": "petheal-ci",
+              "storage_bucket": "petheal-ci.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+                  "android_client_info": { "package_name": "com.christopheraldoo.petheal" }
+                },
+                "oauth_client": [],
+                "api_key": [ { "current_key": "ci-placeholder" } ],
+                "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          JSON
+
+      - name: Buat local.properties placeholder
+        run: |
+          cat > local.properties <<'PROPS'
+          sdk.dir=/usr/local/lib/android/sdk
+          BACKEND_BASE_URL=https://example.com/api/
+          GOOGLE_CLIENT_ID=ci-placeholder
+          PROPS
+
+      - name: Aktifkan KVM (emulator x86_64)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Jalankan connectedDebugAndroidTest
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: ./gradlew --no-daemon connectedDebugAndroidTest
+
+      - name: Simpan laporan UI test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-report
+          path: |
+            app/build/reports/androidTests/connected
+            app/build/outputs/androidTest-results/connected
+          if-no-files-found: ignore
+
+  # ──────────────────────────────────────────────────────────────────────────
+  # Build rilis + unggah mapping ProGuard ke Sentry.
+  #
+  # Plugin Gradle Sentry tidak dipakai: versi 6.28 gagal membuat task
+  # `uploadSentryProguardMappingsRelease` di Gradle 8.9 sehingga
+  # `assembleRelease` tidak pernah berhasil (KNOWN_ISSUES #8). Mapping diunggah
+  # dengan sentry-cli, dan UUID-nya ditanam ke APK lewat SENTRY_PROGUARD_UUID
+  # agar Sentry dapat mencocokkan stack trace rilis.
+  #
+  # Rahasia TIDAK pernah ditulis di repo: token dibaca dari
+  # secrets.SENTRY_AUTH_TOKEN. Bila kosong, langkah unggah di-skip dan build
+  # tetap hijau — observability opsional tidak boleh menggagalkan rilis.
+  # ──────────────────────────────────────────────────────────────────────────
+  release:
+    name: Build rilis + mapping Sentry
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    needs: build
+    env:
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+      SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Siapkan JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Siapkan Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Buat google-services.json tiruan (hanya untuk CI)
+        run: |
+          mkdir -p app
+          cat > app/google-services.json <<'JSON'
+          {
+            "project_info": {
+              "project_number": "000000000000",
+              "project_id": "petheal-ci",
+              "storage_bucket": "petheal-ci.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+                  "android_client_info": { "package_name": "com.christopheraldoo.petheal" }
+                },
+                "oauth_client": [],
+                "api_key": [ { "current_key": "ci-placeholder" } ],
+                "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          JSON
+
+      - name: Buat local.properties placeholder
+        run: |
+          cat > local.properties <<'PROPS'
+          sdk.dir=/usr/local/lib/android/sdk
+          BACKEND_BASE_URL=https://example.com/api/
+          GOOGLE_CLIENT_ID=ci-placeholder
+          PROPS
+
+      - name: Tetapkan UUID ProGuard
+        id: uuid
+        run: |
+          UUID=$(python3 -c "import uuid;print(uuid.uuid4())")
+          echo "value=$UUID" >> "$GITHUB_OUTPUT"
+          echo "SENTRY_PROGUARD_UUID=$UUID" >> "$GITHUB_ENV"
+
+      - name: Build rilis
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Unggah mapping ProGuard ke Sentry
+        if: env.SENTRY_AUTH_TOKEN != ''
+        env:
+          SENTRY_PROGUARD_UUID: ${{ steps.uuid.outputs.value }}
+        run: |
+          VERSION="${GITHUB_REF_NAME}-${GITHUB_SHA::7}"
+          npx --yes @sentry/cli@2 releases new "petheal-android@$VERSION" \
+            --org "$SENTRY_ORG" --project "$SENTRY_PROJECT"
+          npx --yes @sentry/cli@2 upload-proguard \
+            app/build/outputs/mapping/release/mapping.txt \
+            --uuid "$SENTRY_PROGUARD_UUID" \
+            --org "$SENTRY_ORG" --project "$SENTRY_PROJECT"
+          npx --yes @sentry/cli@2 releases finalize "petheal-android@$VERSION" \
+            --org "$SENTRY_ORG" --project "$SENTRY_PROJECT"
+
+      - name: Catat bahwa unggah mapping di-skip
+        if: env.SENTRY_AUTH_TOKEN == ''
+        run: echo "SENTRY_AUTH_TOKEN tidak diset - mapping tidak diunggah (build tetap hijau)."
+
+      - name: Simpan mapping (artifact internal)
+        uses: actions/upload-artifact@v4
+        with:
+          name: proguard-mapping
+          path: app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Simpan APK rilis
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-unsigned
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: ignore

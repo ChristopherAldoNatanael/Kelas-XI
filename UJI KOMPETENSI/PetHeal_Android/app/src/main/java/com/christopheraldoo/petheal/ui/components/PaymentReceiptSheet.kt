@@ -1,5 +1,6 @@
 package com.christopheraldoo.petheal.ui.components
 
+import com.christopheraldoo.petheal.ui.theme.PetHealRadius
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -361,7 +362,7 @@ fun PaymentReceiptSheet(
                     Text(
                         "PNG 1080×1760 untuk galeri • PDF A4 untuk dokumen resmi",
                         modifier = Modifier.fillMaxWidth(),
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         color = TextTertiary,
                         textAlign = TextAlign.Center
                     )
@@ -405,7 +406,7 @@ fun PaymentReceiptPreviewCard(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(PetHealRadius.xl),
         color = SurfaceColor,
         border = androidx.compose.foundation.BorderStroke(1.dp, Outline)
     ) {
@@ -418,7 +419,7 @@ fun PaymentReceiptPreviewCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(PetHealRadius.md),
                     color = accent.copy(alpha = 0.12f)
                 ) {
                     Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
@@ -492,7 +493,7 @@ fun PaymentReceiptPreviewCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = Dimens.MinTouchTarget),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(PetHealRadius.md),
                 border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = accent)
             ) {
@@ -508,7 +509,7 @@ private fun ReceiptPaper(receipt: PaymentReceipt, accent: Color) {
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(PetHealRadius.xxl),
         color = SurfaceColor,
         border = androidx.compose.foundation.BorderStroke(1.dp, Outline)
     ) {
@@ -541,7 +542,7 @@ private fun ReceiptPaper(receipt: PaymentReceipt, accent: Color) {
                     Spacer(Modifier.height(8.dp))
                     Text(
                         "BUKTI PEMBAYARAN",
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = TextTertiary,
                         letterSpacing = 1.sp
@@ -560,7 +561,7 @@ private fun ReceiptPaper(receipt: PaymentReceipt, accent: Color) {
 
             Text(
                 if (receipt.status == ReceiptStatus.DP) "DP DIBAYAR" else "TOTAL DIBAYAR",
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = TextTertiary,
                 letterSpacing = 1.sp
@@ -623,7 +624,7 @@ private fun ReceiptPaper(receipt: PaymentReceipt, accent: Color) {
 
             Text(
                 "Dokumen ini dibuat otomatis dan tidak memerlukan tanda tangan.",
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 color = TextTertiary,
                 lineHeight = 15.sp
             )
@@ -650,7 +651,7 @@ private fun ReceiptStatusPill(status: ReceiptStatus, color: Color) {
             )
             Text(
                 status.label,
-                fontSize = 9.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 color = color
             )

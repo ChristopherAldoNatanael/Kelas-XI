@@ -126,7 +126,9 @@ fun BookingStartScreen(
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
-        viewModel.loadBookingStartData()
+        // Muat sekali dengan jaringan; saat layar kembali terlihat (mis. setelah
+        // menambah hewan) cukup baca cache HTTP — tidak memaksa jaringan lagi.
+        viewModel.loadBookingStartData(forceRefresh = true)
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) viewModel.loadBookingStartData()
         }

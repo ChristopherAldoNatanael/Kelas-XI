@@ -17,6 +17,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.content.FileProvider
+import com.christopheraldoo.petheal.data.local.ExportLedger
 import com.christopheraldoo.petheal.data.model.PetShopReceipt
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -135,6 +136,7 @@ object PetShopReceiptExporter {
                 context.contentResolver.openOutputStream(uri)?.use {
                     it.write(bitmapToBytes(bitmap))
                 } ?: return false
+                ExportLedger.record(context, uri, fileName, "image")
                 true
             } else {
                 // Android 7–9: tidak ada MediaStore.RelativePath, simpan ke folder
@@ -210,6 +212,7 @@ object PetShopReceiptExporter {
                     .insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
                     ?: return false
                 context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: return false
+                ExportLedger.record(context, uri, fileName, "pdf")
                 true
             } else {
                 val dir = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "PetHeal")

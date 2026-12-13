@@ -1,6 +1,7 @@
 package com.christopheraldoo.petheal.ui.screens.booking
 
 import android.util.Log
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.christopheraldoo.petheal.data.local.PreferencesManager
@@ -247,7 +248,11 @@ class BookingViewModel @Inject constructor(
     private val paymentMethodRepository: PaymentMethodRepository,
     private val medicalRecordRepository: MedicalRecordRepository,
     private val clinicRepository: ClinicRepository,
-    private val preferencesManager: PreferencesManager
+    private val preferencesManager: PreferencesManager,
+    // Menjaga pilihan formulir booking saat proses aplikasi dimatikan sistem
+    // (audit FUN-11). Sebelumnya seluruh pilihan hilang dan pengguna kembali
+    // ke formulir kosong setelah membayar di aplikasi lain.
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     private var hasLoadedBookings = false
@@ -583,7 +588,7 @@ class BookingViewModel @Inject constructor(
                 is Result.Success -> {
                     val booking = r.data
                     val label = booking.queueLabel
-                        ?: booking.queueNumber?.let { String.format("A-%02d", it) }
+                        ?: booking.queueNumber?.let { String.format(java.util.Locale.US, "A-%02d", it) }
                     val position = booking.queuePosition
                     // Sertakan nama klinik: pemilik bisa punya booking di lebih
                     // dari satu klinik, dan nomor antrian hanya berlaku di
@@ -844,11 +849,17 @@ class BookingViewModel @Inject constructor(
                 selectedServiceId = services.firstOrNull()?.id,
                 selectedServiceName = services.firstOrNull()?.name.orEmpty()
             )
+            // Kembalikan pilihan pengguna bila layar ini dipulihkan setelah
+            // proses aplikasi dimatikan. Hanya nilai yang masih valid terhadap
+            // data server yang dipakai.
+            restoreCreateDraft(services, firstWorkingDate)
+            val restored = _createState.value
+            val restoredService = services.firstOrNull { it.id == restored.selectedServiceId }
             // Harga hanya berasal dari layanan nyata. Layanan tanpa harga
             // (data master belum lengkap) TIDAK usah dapat nominal warisan —
             // total tetap 0 dan CTA tetap terkunci.
-            setTotalAmount(services.firstOrNull()?.price ?: 0.0)
-            loadSlots(doctorId, firstWorkingDate)
+            setTotalAmount(restoredService?.price ?: 0.0)
+            loadSlots(doctorId, restored.selectedDate)
         }
     }
 
@@ -979,6 +990,7 @@ class BookingViewModel @Inject constructor(
 
     fun selectPet(petId: Int) {
         _createState.value = _createState.value.copy(selectedPetId = petId)
+        persistCreateDraft()
     }
 
     fun selectService(service: Service) {
@@ -990,6 +1002,7 @@ class BookingViewModel @Inject constructor(
         // Layanan tanpa harga menghapus nominal lama (0 = belum tervalidasi),
         // bukan mewarisi harga layanan sebelumnya.
         setTotalAmount(service.price ?: 0.0)
+        persistCreateDraft()
     }
 
     fun selectDate(date: LocalDate, doctorId: Int) {
@@ -1002,11 +1015,13 @@ class BookingViewModel @Inject constructor(
             slotsError = null,
             error = null
         )
+        persistCreateDraft()
         loadSlots(doctorId, date)
     }
 
     fun selectTime(time: String) {
         _createState.value = _createState.value.copy(selectedTime = time, error = null)
+        persistCreateDraft()
     }
 
     fun selectPaymentMethod(paymentMethod: PaymentMethod) {
@@ -1101,6 +1116,57 @@ class BookingViewModel @Inject constructor(
 
     fun selectPaymentType(paymentType: String) {
         _createState.value = _createState.value.copy(selectedPaymentType = paymentType)
+        persistCreateDraft()
+    }
+
+    // ── Pemulihan formulir booking setelah proses dimatikan (FUN-11) ──────
+
+    private fun persistCreateDraft() {
+        val state = _createState.value
+        savedStateHandle[KEY_DRAFT_PET] = state.selectedPetId
+        savedStateHandle[KEY_DRAFT_SERVICE] = state.selectedServiceId
+        savedStateHandle[KEY_DRAFT_DATE] = state.selectedDate.toString()
+        savedStateHandle[KEY_DRAFT_TIME] = state.selectedTime
+        savedStateHandle[KEY_DRAFT_NOTES] = state.notes
+        savedStateHandle[KEY_DRAFT_PAYMENT] = state.selectedPaymentType
+    }
+
+    private fun restoreCreateDraft(services: List<Service>, fallbackDate: LocalDate?) {
+        val petId: Int? = savedStateHandle[KEY_DRAFT_PET]
+        val serviceId: Int? = savedStateHandle[KEY_DRAFT_SERVICE]
+        val rawDate: String? = savedStateHandle[KEY_DRAFT_DATE]
+        val time: String? = savedStateHandle[KEY_DRAFT_TIME]
+        val notes: String? = savedStateHandle[KEY_DRAFT_NOTES]
+        val paymentType: String? = savedStateHandle[KEY_DRAFT_PAYMENT]
+
+        val restoredService = services.firstOrNull { it.id == serviceId }
+        val restoredDate = runCatching { rawDate?.let(LocalDate::parse) }.getOrNull()
+            ?.takeIf { it == fallbackDate }
+
+        if (restoredService == null && restoredDate == null && time == null &&
+            notes.isNullOrBlank() && paymentType == null && petId == null
+        ) {
+            return
+        }
+
+        _createState.value = _createState.value.copy(
+            selectedPetId = petId ?: _createState.value.selectedPetId,
+            selectedServiceId = restoredService?.id ?: _createState.value.selectedServiceId,
+            selectedServiceName = restoredService?.name ?: _createState.value.selectedServiceName,
+            selectedDate = restoredDate ?: _createState.value.selectedDate,
+            selectedTime = time?.takeIf { restoredDate != null },
+            notes = notes ?: _createState.value.notes,
+            selectedPaymentType = paymentType ?: _createState.value.selectedPaymentType
+        )
+    }
+
+    private companion object {
+        const val KEY_DRAFT_PET = "draft_pet_id"
+        const val KEY_DRAFT_SERVICE = "draft_service_id"
+        const val KEY_DRAFT_DATE = "draft_date"
+        const val KEY_DRAFT_TIME = "draft_time"
+        const val KEY_DRAFT_NOTES = "draft_notes"
+        const val KEY_DRAFT_PAYMENT = "draft_payment_type"
     }
 
     fun setTotalAmount(amount: Double) {
@@ -1112,10 +1178,17 @@ class BookingViewModel @Inject constructor(
 
     fun setNotes(notes: String) {
         _createState.value = _createState.value.copy(notes = notes)
+        persistCreateDraft()
     }
 
     fun createBooking(doctorId: Int) {
         val s = _createState.value
+        // Anti-kirim-ganda (audit FUN-01): tombol memang menampilkan spinner,
+        // tetapi state `enabled` di layar hanya bergantung pada `canProceed`.
+        // Ketukan kedua sebelum recomposition selesai bisa mengirim dua
+        // POST /bookings (dua jadwal + dua ajakan bayar). Penjaga ini yang
+        // menjadi batas terakhir, bukan UI.
+        if (BookingSubmitPolicy.shouldIgnoreSubmit(s.isLoading, s.isCreated)) return
         // The submit button is disabled until all of these are set, so this is
         // a defensive path only — but never fail silently if it is ever hit.
         val petId   = s.selectedPetId ?: return setCreateError("Pilih hewan terlebih dahulu.")
@@ -1200,7 +1273,14 @@ class BookingViewModel @Inject constructor(
     // Layar ini hanya memilih "untuk siapa" dan "dengan siapa". Layanan,
     // tanggal, jam, dan pembayaran tetap di CreateBookingScreen agar tidak
     // ada duplikasi logika pembuatan booking.
-    fun loadBookingStartData() {
+    /**
+     * Memuat data layar awal booking (hewan + dokter + klinik).
+     *
+     * @param forceRefresh paksa baca jaringan. Hanya dipakai saat daftar masih
+     * kosong; pemanggilan rutin (termasuk saat layar kembali terlihat) memakai
+     * cache HTTP supaya tidak ada 2-3 permintaan setiap resume (audit PERF-01).
+     */
+    fun loadBookingStartData(forceRefresh: Boolean = false) {
         viewModelScope.launch {
             val current = _startState.value
             _startState.value = current.copy(
@@ -1225,7 +1305,10 @@ class BookingViewModel @Inject constructor(
                 is Result.Success -> r.data
                 else -> current.pets
             }
-            var doctors = when (val r = doctorRepository.getDoctors(forceRefresh = false)) {
+            // Satu permintaan saja. Sebelumnya blok ini SELALU menembak
+            // permintaan kedua dengan forceRefresh=true setiap kali layar
+            // resume — tiga permintaan per resume (pets + doctors + doctors).
+            var doctors = when (val r = doctorRepository.getDoctors(forceRefresh = forceRefresh)) {
                 is Result.Success -> r.data
                 else -> current.doctors
             }
@@ -1235,15 +1318,6 @@ class BookingViewModel @Inject constructor(
                     is Result.Error -> _startState.value =
                         _startState.value.copy(error = r.message)
                     else -> Unit
-                }
-            } else {
-                viewModelScope.launch {
-                    when (val r = doctorRepository.getDoctors(forceRefresh = true)) {
-                        is Result.Success -> if (r.data.isNotEmpty()) {
-                            _startState.value = _startState.value.copy(doctors = r.data)
-                        }
-                        else -> Unit
-                    }
                 }
             }
             // Klinik terpilih bisa lenyap dari katalog (klinik/nonaktif /

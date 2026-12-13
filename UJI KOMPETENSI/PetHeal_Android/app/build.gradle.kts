@@ -7,7 +7,6 @@ plugins {
     id("kotlin-kapt")
     id("com.google.dagger.hilt.android")
     id("com.google.gms.google-services")
-    id("io.sentry.android.gradle")
 }
 
 // Load local.properties
@@ -29,6 +28,17 @@ android {
     namespace = "com.christopheraldoo.petheal"
     compileSdk = 34
 
+    testOptions {
+        unitTests {
+            // `android.util.Log` dan helper framework lain adalah stub di
+            // android.jar yang melempar "not mocked". Kode produksi memang
+            // memanggil Log, jadi unit test VM/repository akan gagal karena
+            // baris log — bukan karena logika. Dengan ini stub mengembalikan
+            // nilai default (null/0) sehingga perilaku bisnis yang diuji.
+            isReturnDefaultValues = true
+        }
+    }
+
     defaultConfig {
         applicationId = "com.christopheraldoo.petheal"
         minSdk = 24
@@ -39,10 +49,11 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // Midtrans Configuration (loaded from local.properties)
-        buildConfigField("String", "MIDTRANS_CLIENT_KEY", "\"${localProperties.getProperty("MIDTRANS_CLIENT_KEY", "your-midtrans-client-key-here")}\"")
-        buildConfigField("String", "MIDTRANS_MERCHANT_ID", "\"${localProperties.getProperty("MIDTRANS_MERCHANT_ID", "your-midtrans-merchant-id-here")}\"")
-        buildConfigField("String", "MIDTRANS_BASE_URL", "\"https://api.sandbox.midtrans.com/v2/\"")
+        // Midtrans: aplikasi TIDAK memakai SDK, hanya membuka halaman Snap di
+        // WebView. Host Snap bergantung pada build type (debug = sandbox,
+        // release = produksi) — lihat blok buildTypes di bawah. Sebelumnya host
+        // sandbox tertulis di defaultConfig sehingga build rilis pun membuka
+        // halaman sandbox untuk pesanan nyata (audit SEC-04/FUN-10).
         buildConfigField("String", "MIDTRANS_SNAP_URL", "\"https://app.sandbox.midtrans.com/snap/v2/\"")
         
         // Backend URL
@@ -54,6 +65,31 @@ android {
         // Sentry — DSN publik (memang tertanam di APK). Diisi dari
         // local.properties agar repo tidak bergantung pada satu project.
         buildConfigField("String", "SENTRY_DSN", "\"${localProperties.getProperty("SENTRY_DSN", "")}\"")
+
+        // Certificate pinning OPSIONAL (default kosong = tidak aktif).
+        // Prosedur aktivasi & rotasi: data/remote/CertificatePins.kt dan
+        // docs/engineering/SECURITY_GUIDELINES.md.
+        buildConfigField(
+            "String",
+            "CERTIFICATE_PINS",
+            "\"${localProperties.getProperty("CERTIFICATE_PINS", "")}\""
+        )
+        buildConfigField(
+            "String",
+            "CERTIFICATE_PIN_HOST",
+            "\"${localProperties.getProperty("CERTIFICATE_PIN_HOST", "")}\""
+        )
+
+        // UUID ProGuard untuk mengaitkan stack trace rilis dengan berkas
+        // mapping-nya. Plugin Gradle Sentry tidak dipakai (tidak kompatibel
+        // dengan Gradle 8.9 — lihat KNOWN_ISSUES #8), jadi nilai ini diisi CI
+        // (SENTRY_PROGUARD_UUID) dan diunggah dengan `sentry-cli upload-proguard
+        // --uuid`. Di build lokal nilainya kosong dan SDK tidak memakainya.
+        buildConfigField(
+            "String",
+            "SENTRY_PROGUARD_UUID",
+            "\"${providers.environmentVariable("SENTRY_PROGUARD_UUID").orElse("").get()}\""
+        )
     }
 
     signingConfigs {
@@ -84,6 +120,11 @@ android {
             // Disable logging in release builds
             buildConfigField("boolean", "ENABLE_HTTP_LOGGING", "false")
 
+            // Pembayaran produksi: host Snap versi produksi. Nilai debug tetap
+            // sandbox di defaultConfig, jadi tidak ada build yang bisa salah
+            // lingkungan tanpa terlihat di build config.
+            buildConfigField("String", "MIDTRANS_SNAP_URL", "\"https://app.midtrans.com/snap/v2/\"")
+
             // APK/AAB rilis harus bertanda tangan. Tanpa keystore.properties
             // (mis. di mesin CI lain) build tetap jalan, tetapi berkas keluar
             // sebagai *-unsigned dan tidak bisa dipasang.
@@ -92,6 +133,18 @@ android {
             } else {
                 null
             }
+        }
+
+        // Varian khusus Macrobenchmark: build seperti rilis (R8, tanpa log)
+        // tetapi ditandatangani kunci debug agar bisa dipasang di perangkat uji.
+        // Tanpa varian ini, benchmark hanya mengukur build debug yang jauh
+        // lebih lambat daripada yang dipakai pengguna.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            proguardFiles("proguard-rules.pro")
+            buildConfigField("boolean", "ENABLE_HTTP_LOGGING", "false")
         }
     }
 
@@ -183,15 +236,9 @@ dependencies {
     implementation("com.google.firebase:firebase-messaging-ktx")
     implementation("com.google.android.gms:play-services-auth:21.0.0")
 
-    // Midtrans SDK
-    implementation("com.midtrans:uikit:2.0.0-SANDBOX") {
-        // SDK Midtrans ikut membawa desugar_jdk_libs 1.1.5 sebagai dependency
-        // biasa; begitu core library desugaring aktif, dex 'j$.' lama tercampur
-        // dengan ext dex dan D8 menolak merge (mergeExtDexDebug gagal).
-        // java.time tetap tersedia dari coreLibraryDesugaring 2.0.4 di atas.
-        exclude(group = "com.android.tools", module = "desugar_jdk_libs")
-        exclude(group = "com.android.tools", module = "desugar_jdk_libs_configuration")
-    }
+    // Catatan: SDK com.midtrans:uikit TIDAK dipakai (pembayaran memakai
+    // WebView + Snap redirect URL dari backend). Dependency-nya dihapus agar
+    // tidak menambah ukuran APK dan permukaan serangan tanpa fungsi.
 
     // WebView for Snap Payment
     implementation("androidx.webkit:webkit:1.8.0")
@@ -201,29 +248,38 @@ dependencies {
     // Monitoring menampilkan error Android juga.
     implementation("io.sentry:sentry-android:8.67.0")
 
+    // ExifInterface androidx: android.media.ExifInterface punya bug keamanan
+    // pada versi lama (lint [ExifInterface]) dan tidak konsisten soal orientasi.
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
+
+    // Profileinstaller terbaru: versi 1.3.x menolak memasang baseline profile
+    // di Android 15+ (SDK 35+) sehingga Macrobenchmark gagal dan pengguna baru
+    // tidak mendapat AOT profile sama sekali.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
+
     // Testing
     testImplementation("junit:junit:4.13.2")
+    // org.json asli untuk unit test: android.jar menyediakan stub yang
+    // melempar "not mocked", padahal serialisasi pengingat obat memakainya.
+    testImplementation("org.json:json:20240303")
+    // Dispatcher deterministik untuk menguji ViewModel (viewModelScope memakai
+    // Dispatchers.Main yang tidak ada di JVM).
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3")
+    // MockK: repository adalah kelas final tanpa interface; MockK meniru kelas
+    // final di JVM tanpa mengubah kode produksi (tanpa `open`).
+    testImplementation("io.mockk:mockk:1.13.13")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.5.1")
+
+    // Compose UI test: menguji composable sungguhan di perangkat tanpa Hilt
+    // (composable stateless dipanggil langsung). Manifest debug menyediakan
+    // ComponentActivity kosong yang dipakai createComposeRule().
+    androidTestImplementation(platform("androidx.compose:compose-bom:2023.10.01"))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
 kapt {
     correctErrorTypes = true
 }
 
-// ProGuard mapping hanya diunggah bila token tersedia (env build/CI atau
-// local.properties). Tanpa token, build tetap jalan dan mapping tidak diunggah.
-sentry {
-    autoInstallation {
-        enabled.set(false)
-    }
-    org.set("petheal")
-    projectName.set("petheal")
-
-    val sentryToken = System.getenv("SENTRY_AUTH_TOKEN")
-        ?: localProperties.getProperty("SENTRY_AUTH_TOKEN", "")
-
-    authToken.set(sentryToken.ifBlank { null })
-    autoUploadProguardMapping.set(sentryToken.isNotBlank())
-    telemetry.set(false)
-}

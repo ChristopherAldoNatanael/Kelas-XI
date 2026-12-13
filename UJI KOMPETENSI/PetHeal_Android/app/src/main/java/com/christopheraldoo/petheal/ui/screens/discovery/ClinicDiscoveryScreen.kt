@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -453,16 +454,20 @@ private fun CategoryRail(
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .width(78.dp)
+                    // 78dp membuat "Laboratorium" terpotong di tengah kata
+                    // ("Laboratoriu / m"). Lebar minimum kini mengikuti isi
+                    // kartu agar kata hanya dipenggal bila benar-benar panjang
+                    // (audit UX-06), dan teks tidak lagi 10.5sp.
+                    .widthIn(min = 88.dp)
                     .clip(RoundedCornerShape(PetHealRadius.md))
                     .background(if (isSelected) Primary.copy(alpha = 0.10f) else SurfaceVariant)
                     .clickable { onSelect(category.slug) }
-                    .padding(vertical = 10.dp, horizontal = 4.dp)
+                    .padding(vertical = 10.dp, horizontal = 6.dp)
             ) {
                 Text(
                     text = category.name.orEmpty(),
-                    fontSize = 10.5.sp,
-                    lineHeight = 13.sp,
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

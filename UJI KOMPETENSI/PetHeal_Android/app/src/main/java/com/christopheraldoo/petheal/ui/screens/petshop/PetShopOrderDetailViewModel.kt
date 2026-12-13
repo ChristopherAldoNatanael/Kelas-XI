@@ -185,9 +185,15 @@ class PetShopOrderDetailViewModel @Inject constructor(
             when (val result = repository.createPayment(order.id)) {
                 is Result.Success -> {
                     val payment = result.data
-                    val url = payment.redirectUrl?.takeIf { it.isNotBlank() }
+                    // Hanya URL https milik Midtrans yang boleh dibuka di
+                    // WebView pembayaran. `redirect_url` dari server diutamakan;
+                    // token Snap dirangkai dengan host sesuai build type
+                    // (debug = sandbox, release = produksi).
+                    val url = payment.redirectUrl
+                        ?.takeIf { com.christopheraldoo.petheal.ui.screens.payment.PaymentWebViewPolicy.isTrustedNavigation(it) }
                         ?: payment.snapToken?.takeIf { it.isNotBlank() }
                             ?.let { "${BuildConfig.MIDTRANS_SNAP_URL}$it" }
+                            ?.takeIf { com.christopheraldoo.petheal.ui.screens.payment.PaymentWebViewPolicy.isTrustedNavigation(it) }
 
                     _uiState.update {
                         it.copy(

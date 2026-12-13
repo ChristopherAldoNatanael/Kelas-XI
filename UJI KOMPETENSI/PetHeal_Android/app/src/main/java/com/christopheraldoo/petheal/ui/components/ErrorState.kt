@@ -76,7 +76,7 @@ fun ErrorState(
         Box(
             modifier = Modifier
                 .size(100.dp)
-                .clip(RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(PetHealRadius.xl))
                 .background(backgroundColor)
                 .scale(animatedScale),
             contentAlignment = Alignment.Center

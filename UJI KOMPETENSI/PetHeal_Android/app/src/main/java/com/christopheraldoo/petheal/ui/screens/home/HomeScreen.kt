@@ -278,20 +278,13 @@ fun HomeScreen(
                     notificationAsked = true
                     notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 } else {
-                    runCatching {
-                        context.startActivity(
-                            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                        )
-                    }
+                    // API 26+: pengaturan notifikasi; API 24-25: detail aplikasi.
+                    com.christopheraldoo.petheal.util.AppSettings
+                        .openNotificationSettings(context)
                 }
             }
-            else -> runCatching {
-                context.startActivity(
-                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                )
-            }
+            else -> com.christopheraldoo.petheal.util.AppSettings
+                .openNotificationSettings(context)
         }
     }
 
@@ -2022,9 +2015,14 @@ private fun SetupChecklistCard(
                         fontWeight = if (item.done) FontWeight.Medium else FontWeight.SemiBold,
                         color = if (item.done) Brand.textSecondary else Brand.textPrimary
                     )
-                    if (item.done) {
-                        Text("Selesai", fontSize = 11.sp, color = Brand.textTertiary)
-                    }
+                    // Setiap baris menyebut statusnya. Sebelumnya baris yang
+                    // belum selesai tidak punya label sama sekali sehingga
+                    // terbaca seperti kegagalan render (audit FUN-06).
+                    Text(
+                        text = if (item.done) "Selesai" else "Belum",
+                        fontSize = 11.sp,
+                        color = if (item.done) Brand.textTertiary else Brand.textSecondary
+                    )
                 }
             }
 

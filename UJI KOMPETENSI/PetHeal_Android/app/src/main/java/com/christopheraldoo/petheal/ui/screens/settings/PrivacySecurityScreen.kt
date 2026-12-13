@@ -1,5 +1,9 @@
 package com.christopheraldoo.petheal.ui.screens.settings
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.res.stringResource
+import com.christopheraldoo.petheal.R
+import com.christopheraldoo.petheal.data.local.ExportLedger
 import com.christopheraldoo.petheal.ui.theme.Background
 import com.christopheraldoo.petheal.ui.theme.OnBackground
 import com.christopheraldoo.petheal.ui.theme.TextSecondary
@@ -20,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Key
@@ -210,6 +215,37 @@ fun PrivacySecurityScreen(
         )
     }
 
+    var showDeleteExportsDialog by remember { mutableStateOf(false) }
+    if (showDeleteExportsDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteExportsDialog = false },
+            title = {
+                Text(
+                    stringResource(R.string.privacy_delete_exports_title),
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = { Text(stringResource(R.string.privacy_delete_exports_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val removed = ExportLedger.deleteAll(context)
+                    showDeleteExportsDialog = false
+                    val message = if (removed > 0) {
+                        context.getString(R.string.privacy_delete_exports_done, removed)
+                    } else {
+                        context.getString(R.string.privacy_delete_exports_none)
+                    }
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                }) { Text(stringResource(R.string.refund_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteExportsDialog = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            }
+        )
+    }
+
     var showClearCacheDialog by remember { mutableStateOf(false) }
     if (showClearCacheDialog) {
         AlertDialog(
@@ -371,6 +407,22 @@ fun PrivacySecurityScreen(
                     icon = Icons.Default.CleaningServices,
                     label = "Bersihkan Cache",
                     onClick = { showClearCacheDialog = true }
+                )
+                Divider(color = secondaryColor.copy(alpha = 0.2f))
+                // Dokumen ekspor (bukti pembayaran / salinan rekam medis)
+                // tersimpan di folder publik milik pengguna. Aplikasi tidak
+                // menghapusnya diam-diam, tetapi pengguna harus bisa
+                // menghapusnya di sini — termasuk di perangkat bersama.
+                SettingsActionRow(
+                    icon = Icons.Default.DeleteSweep,
+                    label = stringResource(R.string.privacy_delete_exports),
+                    onClick = { showDeleteExportsDialog = true }
+                )
+                Text(
+                    stringResource(R.string.privacy_delete_exports_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = secondaryColor,
+                    modifier = Modifier.padding(start = 40.dp, end = 4.dp, bottom = 4.dp)
                 )
             }
 

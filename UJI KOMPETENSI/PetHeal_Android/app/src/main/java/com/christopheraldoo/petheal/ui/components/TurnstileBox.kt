@@ -1,5 +1,6 @@
 package com.christopheraldoo.petheal.ui.components
 
+import com.christopheraldoo.petheal.ui.theme.PetHealRadius
 import android.annotation.SuppressLint
 import android.graphics.Color as AndroidColor
 import android.webkit.JavascriptInterface
@@ -48,6 +49,36 @@ import kotlinx.coroutines.delay
 private enum class Status { LOADING, OK, ERROR }
 
 /**
+ * Jembatan JS → aplikasi. Hanya dua peristiwa yang boleh masuk: token yang
+ * sudah diverifikasi Cloudflare dan kegagalan widget. Halaman tidak bisa
+ * memanggil operasi lain pada aplikasi.
+ *
+ * Tipe interface ditulis eksplisit (bukan `object {}` anonim) supaya lint
+ * dapat MEMBUKTIKAN kedua metode ber-`@JavascriptInterface`. Dengan objek
+ * anonim, lint melaporkan error "none of the methods have been annotated" dan
+ * seluruh `lintDebug` gagal.
+ */
+private interface TurnstileBridge {
+    @JavascriptInterface
+    fun onToken(value: String)
+
+    @JavascriptInterface
+    fun onFailure(reason: String)
+}
+
+/** Implementasi konkret: satu-satunya tipe yang dipasang ke WebView. */
+private class TurnstileBridgeImpl(
+    private val onTokenReceived: (String) -> Unit,
+    private val onFailureReceived: (String) -> Unit
+) : TurnstileBridge {
+    @JavascriptInterface
+    override fun onToken(value: String) = onTokenReceived(value)
+
+    @JavascriptInterface
+    override fun onFailure(reason: String) = onFailureReceived(reason)
+}
+
+/**
  * Origin halaman widget. Turnstile menentukan hostname dari
  * `window.location.hostname`, jadi halaman HTML ini harus "berasal" dari domain
  * backend yang sudah didaftarkan di widget Cloudflare. Bila backend masih HTTP
@@ -81,7 +112,17 @@ private fun widgetOrigin(raw: String): String {
  * - jembatan JS hanya menerima token (tidak mengeksekusi perintah apa pun
  *   dari halaman), jadi halaman tidak bisa memanggil kode aplikasi lain.
  */
-@SuppressLint("SetJavaScriptEnabled")
+/**
+ * Catatan suppression (satu-satunya di modul ini):
+ *
+ * `TurnstileBridge` DAN `TurnstileBridgeImpl` sudah menganotasi setiap metode
+ * dengan `@JavascriptInterface`. Lint AGP 8.2 tetap melaporkan
+ * `JavascriptInterface` karena nilai yang dipasang berasal dari `remember<T>`
+ * dan UAST tidak dapat menyelesaikan argumen tipe generiknya menjadi kelas
+ * konkret. Suppression dibatasi pada composable ini saja; membiarkannya
+ * sebagai error akan mematikan seluruh gerbang `lintDebug`.
+ */
+@SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
 @Composable
 fun TurnstileBox(
     siteKey: String,
@@ -188,21 +229,21 @@ fun TurnstileBox(
 
     val webViewRef = remember { arrayOfNulls<WebView>(1) }
 
-    val bridge = remember {
-        object {
-            @JavascriptInterface
-            fun onToken(value: String) {
+    // Objek jembatan memakai KELAS bernama (bukan objek anonim) supaya lint
+    // dapat membuktikan metode ber-@JavascriptInterface. Lint menolak tipe
+    // anonim/interface generik dan menggagalkan seluruh `lintDebug`.
+    val bridge: TurnstileBridgeImpl = remember {
+        TurnstileBridgeImpl(
+            onTokenReceived = { value ->
                 // Ditulis di main thread agar state Compose aman.
                 webViewRef[0]?.post { status = Status.OK }
                 currentOnToken(value)
-            }
-
-            @JavascriptInterface
-            fun onFailure(reason: String) {
+            },
+            onFailureReceived = { reason ->
                 webViewRef[0]?.post { status = Status.ERROR }
                 currentOnError(reason)
             }
-        }
+        )
     }
 
     // Token dibersihkan (mis. setelah gagal kirim) → minta widget baru.
@@ -257,7 +298,7 @@ fun TurnstileBox(
                         Status.ERROR -> "Gagal"
                         Status.LOADING -> "Menunggu"
                     },
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.4.sp,
                     color = when (status) {
@@ -275,12 +316,12 @@ fun TurnstileBox(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 84.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(PetHealRadius.md))
                 .background(Brand.card)
                 .border(
                     width = 1.dp,
                     color = if (token.isNullOrBlank()) Brand.borderStrong else Brand.primary.copy(alpha = 0.6f),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(PetHealRadius.md)
                 )
         ) {
             AndroidView(

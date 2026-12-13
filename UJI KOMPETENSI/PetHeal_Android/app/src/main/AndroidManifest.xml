@@ -19,14 +19,14 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
-    <!-- Storage — Android 9 and below -->
-    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
-        android:maxSdkVersion="32" />
-    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-        android:maxSdkVersion="28" />
+    <!-- Tidak ada izin penyimpanan/media: pemilihan foto memakai sistem
+         picker (ActivityResultContracts.GetContent) yang tidak membutuhkan
+         izin, dan semua penulisan dokumen memakai MediaStore (API 29+) atau
+         cache + FileProvider (API 24-28). Audit keamanan 2026-12-13. -->
 
-    <!-- Storage — Android 13+ (API 33+) -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <!-- Pengingat obat lokal: AlarmManager menghapus alarm setelah reboot,
+         jadi jadwal dipulihkan dari catatan lokal. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Midtrans: Hardware acceleration required for WebView -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
@@ -56,10 +56,16 @@
              BuildConfig), bukan oleh ContentProvider auto-init. Auto-init akan
              melempar "DSN is required" bila metadata kosong. -->
         <meta-data android:name="io.sentry.auto-init" android:value="false" />
+          <!-- Kebijakan orientasi: aplikasi ini dirancang untuk penggunaan
+               satu tangan di layar tegak (form booking, pembayaran WebView,
+               dan tabel rekam medis tidak punya tata letak landscape yang
+               teruji). Dikunci portrait agar tidak tampil rusak saat perangkat
+               diputar; lihat docs/engineering/DESIGN_SYSTEM.md. -->
           <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop">
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -86,7 +92,20 @@
         <!-- Pengingat obat lokal (tanpa server, tanpa izin alarm eksak). -->
         <receiver
             android:name=".service.MedicationReminderReceiver"
-            android:exported="false" />        <!-- Default notification channel metadata -->
+            android:exported="false" />
+        <!-- Memulihkan pengingat obat setelah reboot / pembaruan aplikasi /
+             perubahan zona waktu (audit FUN-03). Hanya membaca catatan lokal. -->
+        <receiver
+            android:name=".service.MedicationReminderBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>        <!-- Default notification channel metadata -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="petheal_notifications" />

@@ -19,6 +19,7 @@ import android.provider.MediaStore
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.FileProvider
+import com.christopheraldoo.petheal.data.local.ExportLedger
 import com.christopheraldoo.petheal.ui.theme.Background
 import com.christopheraldoo.petheal.ui.theme.InfoStrong
 import com.christopheraldoo.petheal.ui.theme.OnBackground
@@ -314,6 +315,8 @@ fun saveReceiptToGallery(
         values.clear()
         values.put(MediaStore.Images.Media.IS_PENDING, 0)
         resolver.update(uri, values, null, null)
+        // Dicatat supaya pengguna bisa menghapusnya nanti dari Privasi.
+        ExportLedger.record(context, uri, fileName, KIND_IMAGE)
         uri
     } catch (_: Exception) {
         resolver.delete(uri, null, null)
@@ -384,6 +387,7 @@ fun saveReceiptPdfToDownloads(
         values.clear()
         values.put(MediaStore.Downloads.IS_PENDING, 0)
         resolver.update(uri, values, null, null)
+        ExportLedger.record(context, uri, fileName, KIND_PDF)
         uri
     } catch (_: Exception) {
         resolver.delete(uri, null, null)
@@ -539,3 +543,7 @@ private fun stroke(color: Int, width: Float): Paint = Paint(Paint.ANTI_ALIAS_FLA
 
 private fun withAlpha(color: Int, alpha: Int): Int =
     (color and 0x00FFFFFF) or ((alpha.coerceIn(0, 255)) shl 24)
+
+/** Jenis berkas di ExportLedger - dipakai layar Privasi untuk label. */
+private const val KIND_IMAGE = "image"
+private const val KIND_PDF = "pdf"

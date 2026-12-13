@@ -161,12 +161,6 @@ fun ProfileScreen(
         }
     }
 
-    val storagePermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) galleryLauncher.launch("image/*")
-    }
-
     fun launchCamera() {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
             PackageManager.PERMISSION_GRANTED
@@ -180,19 +174,8 @@ fun ProfileScreen(
     }
 
     fun launchGallery() {
-        val storagePermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            Manifest.permission.READ_MEDIA_IMAGES
-        } else {
-            Manifest.permission.READ_EXTERNAL_STORAGE
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(context, storagePermission) ==
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            galleryLauncher.launch("image/*")
-        } else {
-            storagePermissionLauncher.launch(storagePermission)
-        }
+        // Pemilih dokumen sistem tidak membutuhkan izin baca media.
+        galleryLauncher.launch("image/*")
     }
 
     // Sheet harus tertutup penuh dulu sebelum kamera dibuka (pola form hewan).

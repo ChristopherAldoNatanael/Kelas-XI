@@ -1,5 +1,6 @@
 package com.christopheraldoo.petheal.ui.components
 
+import com.christopheraldoo.petheal.ui.theme.PetHealRadius
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -182,7 +183,7 @@ fun BookingDateRail(
                         text = date.dayOfWeek
                             .getDisplayName(TextStyle.SHORT, Locale("id", "ID"))
                             .uppercase(Locale("id", "ID")),
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = dayColor
                     )
@@ -284,7 +285,7 @@ fun BookingTimeSlots(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             text = label.uppercase(Locale("id", "ID")),
-                            fontSize = 10.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.sp,
                             color = TextTertiary
@@ -416,7 +417,7 @@ private fun SlotCustomHoursNotice(meta: SlotMeta?) {
     val safeMeta = meta ?: return
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(PetHealRadius.md),
         color = WarningSoft.copy(alpha = 0.55f)
     ) {
         Row(
@@ -440,7 +441,7 @@ private fun SlotCustomHoursNotice(meta: SlotMeta?) {
                 safeMeta.reason?.takeIf { it.isNotBlank() }?.let { reason ->
                     Text(
                         text = reason,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         color = TextSecondary
                     )
                 }
