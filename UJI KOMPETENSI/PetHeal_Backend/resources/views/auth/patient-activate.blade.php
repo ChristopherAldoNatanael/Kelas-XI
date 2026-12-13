@@ -46,7 +46,10 @@
         <div class="field">
             <label for="password">Kata sandi</label>
             <input id="password" type="password" name="password" required minlength="8"
-                   autocomplete="new-password" placeholder="Minimal 8 karakter, ada huruf besar, huruf kecil, dan angka">
+                   autocomplete="new-password"
+                   aria-describedby="pws-status-password pws-rules-password"
+                   placeholder="Minimal 8 karakter, ada huruf besar, huruf kecil, dan angka">
+            <x-password-strength for="password" />
         </div>
 
         <div class="field">

@@ -70,6 +70,40 @@
             line-height: 1.6;
         }
         .lede strong { color: var(--ink); font-weight: 600; }
+        .step-label {
+            margin: 22px 0 10px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: var(--green-deep);
+        }
+        .qr {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 14px;
+            border: 1px solid #D6EEDF;
+            border-radius: 14px;
+            background: #fff;
+        }
+        .qr img {
+            width: 132px;
+            height: 132px;
+            flex-shrink: 0;
+            border-radius: 8px;
+            background: #fff;
+        }
+        .qr-title { font-size: 14px; font-weight: 700; color: var(--ink); }
+        .qr-account {
+            margin-top: 2px;
+            font-size: 12.5px;
+            color: var(--muted);
+            word-break: break-all;
+        }
+        .qr-hint { margin-top: 8px; font-size: 11.5px; line-height: 1.5; color: var(--muted); }
+        .inline-link { color: var(--green-deep); font-weight: 600; text-decoration: none; }
+        .inline-link:hover { text-decoration: underline; }
         .steps {
             margin: 20px 0 4px;
             padding-left: 18px;
@@ -199,16 +233,40 @@
                 Akun <strong>{{ $account }}</strong> mengelola data klinik. Mulai sekarang,
                 masuk ke panel memerlukan kode dari aplikasi authenticator.
             </p>
+            <p class="step-label">1 · Pindai QR (paling mudah)</p>
+            @if (! empty($qr))
+                <div class="qr">
+                    <img src="{{ $qr }}" width="132" height="132"
+                         alt="Kode QR untuk didaftarkan di aplikasi authenticator">
+                    <div>
+                        <p class="qr-title">{{ $issuer }}</p>
+                        <p class="qr-account">{{ $account }}</p>
+                        <p class="qr-hint">Saat dipindai, nama di atas terisi otomatis — tidak perlu diketik.</p>
+                    </div>
+                </div>
+            @else
+                <p class="hint">QR tidak tersedia di server ini. Gunakan kunci manual di bawah.</p>
+            @endif
+
+            <p class="step-label">2 · Atau daftarkan manual</p>
             <ol class="steps">
                 <li>Buka Google Authenticator, Microsoft Authenticator, atau 1Password.</li>
-                <li>Pilih <strong>Enter a setup key</strong>, lalu masukkan kunci di bawah.</li>
-                <li>Masukkan kode 6 digit yang muncul untuk menyelesaikan aktivasi.</li>
+                <li>Pilih <strong>Enter a setup key</strong> (di aplikasi berbahasa Indonesia: <em>Masukkan kunci penyiapan</em>).</li>
+                <li>Nama akun: ketik <strong>{{ $issuer }} ({{ $account }})</strong>.</li>
+                <li>Kunci: tempel di bawah, <strong>tanpa spasi</strong>.</li>
             </ol>
             <div class="secret">
                 <code id="secret">{{ $secret }}</code>
-                <button type="button" class="copy" data-copy="#secret">Salin</button>
+                <button type="button" class="copy" data-copy-value="{{ $secretRaw ?? '' }}">Salin kunci</button>
             </div>
-            <p class="hint">Tipe: berbasis waktu (TOTP) · 6 digit · periode 30 detik.</p>
+            <p class="hint">
+                Tipe: berbasis waktu (TOTP) · 6 digit · periode 30 detik.
+                @if (! empty($otpauth))
+                    · <a class="inline-link" href="{{ $otpauth }}">Buka langsung di authenticator (ponsel)</a>
+                @endif
+            </p>
+
+            <p class="step-label">3 · Masukkan kode 6 digit</p>
         @else
             <h1>Verifikasi dua langkah</h1>
             <p class="lede">
@@ -249,12 +307,16 @@
     </main>
 
     <script>
-        document.querySelectorAll('[data-copy]').forEach(function (button) {
+        document.querySelectorAll('[data-copy], [data-copy-value]').forEach(function (button) {
             button.addEventListener('click', function () {
-                var target = document.querySelector(button.getAttribute('data-copy'));
-                if (!target) return;
-
-                var text = target.textContent.trim();
+                // `data-copy-value` dipakai untuk kunci TOTP: yang disalin adalah
+                // kunci tanpa spasi, bukan teks yang tampil (dikelompokkan 4 huruf).
+                var literal = button.getAttribute('data-copy-value');
+                var target = button.getAttribute('data-copy')
+                    ? document.querySelector(button.getAttribute('data-copy'))
+                    : null;
+                var text = literal !== null ? literal.trim() : (target ? target.textContent.trim() : '');
+                if (!text) return;
                 var done = function () {
                     var label = button.textContent;
                     button.textContent = 'Tersalin';
@@ -262,14 +324,24 @@
                 };
 
                 if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(text).then(done).catch(function () {});
+                    navigator.clipboard.writeText(text).then(done).catch(fallback);
                 } else {
-                    var range = document.createRange();
-                    range.selectNodeContents(target);
-                    var selection = window.getSelection();
-                    selection.removeAllRanges();
-                    selection.addRange(range);
-                    document.execCommand('copy');
+                    fallback();
+                }
+
+                // Cadangan untuk peramban tanpa Clipboard API (mis. panel dibuka
+                // lewat http di alamat IP LAN): salin lewat textarea sementara.
+                function fallback() {
+                    var area = document.createElement('textarea');
+                    area.value = text;
+                    area.setAttribute('readonly', '');
+                    area.style.position = 'fixed';
+                    area.style.top = '-1000px';
+                    area.style.opacity = '0';
+                    document.body.appendChild(area);
+                    area.select();
+                    try { document.execCommand('copy'); } catch (error) {}
+                    document.body.removeChild(area);
                     done();
                 }
             });

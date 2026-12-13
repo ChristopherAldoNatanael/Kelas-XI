@@ -172,3 +172,28 @@ val uiState by viewModel.uiState.collectAsStateLifecycleAware()
   Build rilis memakai `app/src/main/res/xml/network_security_config.xml` yang
   menolak semua cleartext.
 - `isShrinkResources = true` pada rilis; jangan matikan tanpa mengukur ukuran.
+
+## 13. Pola halaman bergaya pengaturan (contoh: Profil)
+
+Halaman yang isinya daftar pengaturan memakai susunan ini, bukan tombol besar
+bertumpuk:
+
+1. **Judul besar** (`24sp` bold) + satu baris penjelas `13sp` — memberi konteks
+   sebelum daftar, tanpa perlu app bar berjudul dua kali.
+2. **Kartu identitas** (radius 20dp): avatar 66dp, nama, email, chip peran,
+   aksi "Ubah" berbentuk chip kecil di kanan. Aksi sekunder tidak boleh sebesar
+   tombol utama.
+3. **Strip aktivitas cepat**: satu kartu berisi 4 aksi (ikon 38dp + label 11.5sp)
+   dengan garis pemisah tipis; minimal tinggi 56dp per aksi.
+4. **Label bagian** huruf kapital `11sp`, letterSpacing `0.9sp`, warna
+   `Brand.textTertiary`.
+5. **Kartu baris** (radius 18dp, border 1dp `Brand.border`, tanpa bayangan):
+   ikon dalam chip 34dp, judul `14sp`, subjudul opsional `12sp` maksimal 2 baris,
+   chevron 18dp `Brand.textTertiary`. Baris destruktif memakai `Brand.danger`
+   dan chip `Brand.roseSoft`, tetap membuka dialog konfirmasi.
+6. **Versi aplikasi** di paling bawah (`BuildConfig.VERSION_NAME`), `11sp`
+   `Brand.textTertiary`, rata tengah.
+
+Implementasi acuan: `ui/screens/profile/ProfileContent.kt`. Isi layar dipisah
+dari `ProfileScreen.kt` supaya berkas layar hanya mengurus state, dialog, dan
+snackbar.

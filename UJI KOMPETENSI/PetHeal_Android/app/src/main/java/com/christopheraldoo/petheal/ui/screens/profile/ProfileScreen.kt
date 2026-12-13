@@ -2,6 +2,7 @@ package com.christopheraldoo.petheal.ui.screens.profile
 
 import com.christopheraldoo.petheal.R
 import com.christopheraldoo.petheal.ui.theme.Background
+import com.christopheraldoo.petheal.ui.theme.Brand
 import com.christopheraldoo.petheal.ui.theme.OnBackground
 import com.christopheraldoo.petheal.ui.theme.OnPrimaryStrong
 import com.christopheraldoo.petheal.ui.theme.Outline
@@ -473,22 +474,11 @@ fun ProfileScreen(
     }
 
     if (showRefundAccountDialog) {
-        RefundAccountDialog(
-            bankName = state.user?.refundBankName.orEmpty(),
-            accountNumber = state.user?.refundAccountNumber.orEmpty(),
-            accountHolder = state.user?.refundAccountHolder.orEmpty(),
-            isSaving = state.isSavingRefundAccount,
-            error = state.refundAccountError,
-            message = state.refundAccountMessage,
-            onDismiss = {
-                if (!state.isSavingRefundAccount) {
-                    showRefundAccountDialog = false
-                    viewModel.clearRefundAccountNotice()
-                }
-            },
-            onSave = { bank, number, holder ->
-                viewModel.saveRefundAccount(bank, number, holder)
-            }
+        // Lembar rekening: bank & validasi dari server, tanpa API bank.
+        RefundAccountSheet(
+            profileName = state.user?.name,
+            onDismiss = { showRefundAccountDialog = false },
+            onSaved = { viewModel.loadProfile() }
         )
     }
 
@@ -504,333 +494,37 @@ fun ProfileScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(BgDark)
+            .background(Brand.page)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-
-            // ── Hero Header ──────────────────────────────────────────────────
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(SurfaceDark)
-                    .padding(top = 48.dp, bottom = 28.dp, start = 20.dp, end = 20.dp)
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    // Avatar (ketuk badge kamera untuk ganti foto)
-                    val isPhotoBusy = isProcessingPhoto || state.isUploadingPhoto
-                    Box(contentAlignment = Alignment.BottomEnd) {
-                        Box(
-                            modifier = Modifier
-                                .size(96.dp)
-                                .clip(CircleShape)
-                                .border(3.dp, Primary, CircleShape)
-                                .background(BorderDark),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            val preview = previewPhotoUri
-                            val photo = buildPhotoUrl(state.user?.photo)
-                            if (preview != null) {
-                                MediumImage(
-                                    model = preview,
-                                    contentDescription = "Pratinjau foto profil",
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize().clip(CircleShape)
-                                )
-                            } else if (!photo.isNullOrBlank()) {
-                                MediumImage(
-                                    model = photo,
-                                    contentDescription = "Profile Photo",
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize().clip(CircleShape)
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Filled.Person,
-                                    contentDescription = null,
-                                    tint = TextSecDark,
-                                    modifier = Modifier.size(48.dp)
-                                )
-                            }
-                            if (isPhotoBusy) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(CircleShape)
-                                        .background(Color.Black.copy(alpha = 0.45f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    CircularProgressIndicator(
-                                        color = Color.White,
-                                        strokeWidth = 3.dp,
-                                        modifier = Modifier.size(28.dp)
-                                    )
-                                }
-                            }
-                        }
-                        // Camera badge — kini fungsional.
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(if (isPhotoBusy) TextSecDark else Primary)
-                                .border(2.dp, BgDark, CircleShape)
-                                .clickable(enabled = !isPhotoBusy) { showPhotoSheet = true },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Filled.CameraAlt,
-                                contentDescription = "Ganti foto profil",
-                                tint = PrimaryFg,
-                                modifier = Modifier.size(16.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(12.dp))
-
-                    // Name
-                    if (state.isLoading) {
-                        Box(
-                            modifier = Modifier
-                                .width(140.dp)
-                                .height(20.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(BorderDark)
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Box(
-                            modifier = Modifier
-                                .width(180.dp)
-                                .height(14.dp)
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(BorderDark)
-                        )
-                    } else {
-                        Text(
-                            text = state.user?.name ?: "—",
-                            color = TextPrimary,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = state.user?.email ?: "",
-                            color = TextSecDark,
-                            fontSize = 13.sp
-                        )
-                    }
-
-                    Spacer(Modifier.height(16.dp))
-
-                    // Edit Profile button
-                    Button(
-                        onClick = onNavigateToEdit,
-                        shape = RoundedCornerShape(18.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Primary,
-                            contentColor = Color.White
-                        ),
-                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Edit,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text("Ubah Profil", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                    }
-
-                    // (Trust pill "Secure Account" / "Support Ready" dihapus —
-                    // klaim statis tanpa sumber data nyata; bukan fitur, hanya
-                    // dekorasi yang bisa ditanya penguji.)
-                    Spacer(Modifier.height(16.dp))
-                }
+        // Isi halaman dipisah ke ProfileContent.kt; layar ini hanya mengurus
+        // state (foto, dialog) dan snackbar.
+        ProfileContent(
+            state = state,
+            isPhotoBusy = isProcessingPhoto || state.isUploadingPhoto,
+            previewPhotoUri = previewPhotoUri,
+            onChangePhoto = {
+                if (!isProcessingPhoto && !state.isUploadingPhoto) showPhotoSheet = true
+            },
+            onEditProfile = onNavigateToEdit,
+            onOpenNotifications = onNavigateToNotifications,
+            onOpenChats = onNavigateToChats,
+            onOpenServiceRequests = onNavigateToServiceRequests,
+            onOpenLabResults = onNavigateToLabResults,
+            onOpenRefundAccount = { showRefundAccountDialog = true },
+            onOpenCaregivers = onNavigateToCaregivers,
+            onOpenPrivacy = onNavigateToPrivacy,
+            onOpenHelp = onNavigateToHelp,
+            onOpenAbout = onNavigateToAbout,
+            onLogout = { showLogoutDialog = true },
+            onDeleteAccount = {
+                deleteStep = 1
+                deleteUnderstood = false
+                deleteConfirmText = ""
+                deleteCode = ""
+                viewModel.resetDeleteOtp()
+                showDeleteDialog = true
             }
-
-            // ── Body ─────────────────────────────────────────────────────────
-            Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 132.dp)
-        ) {
-                Spacer(Modifier.height(16.dp))
-
-                // Account section
-                ProfileSectionCard(title = "Informasi Profil") {
-                    ProfileInfoRow(
-                        icon = Icons.Outlined.Person,
-                        label = "Nama Lengkap",
-                        value = state.user?.name ?: "—"
-                    )
-                    Divider(color = BorderDark, thickness = 0.5.dp)
-                    ProfileInfoRow(
-                        icon = Icons.Outlined.Email,
-                        label = "Email",
-                        value = state.user?.email ?: "—"
-                    )
-                    Divider(color = BorderDark, thickness = 0.5.dp)
-                    ProfileInfoRow(
-                        icon = Icons.Outlined.Phone,
-                        label = "Telepon",
-                        value = state.user?.phone?.takeIf { it.isNotBlank() }
-                            ?.let(::formatPhoneForDisplay)
-                            ?: "Belum diisi"
-                    )
-                    // Tanpa nomor, klinik tidak bisa menghubungi pasien saat
-                    // jadwal berubah atau dana harus dikembalikan. Baris ini
-                    // memberi jalan isi tanpa harus mencari menu Edit Profil.
-                    if (state.user?.phone.isNullOrBlank() && state.user?.id != null) {
-                        Divider(color = BorderDark, thickness = 0.5.dp)
-                        ProfileActionRow(
-                            icon = Icons.Outlined.Chat,
-                            label = "Lengkapi nomor WhatsApp",
-                            onClick = onNavigateToEdit
-                        )
-                    }
-                    Divider(color = BorderDark, thickness = 0.5.dp)
-                    ProfileInfoRow(
-                        icon = Icons.Outlined.Shield,
-                        label = "Tipe Akun",
-                        value = when (state.user?.role?.lowercase()) {
-                            "doctor" -> "Dokter"
-                            "admin", "clinic_admin" -> "Admin Klinik"
-                            "super_admin" -> "Super Admin"
-                            else -> "Pemilik Hewan"
-                        }
-                    )
-                }
-
-                Spacer(Modifier.height(16.dp))
-
-                // App section
-                ProfileSectionCard(title = "Pengaturan Akun") {
-                    ProfileActionRow(
-                        icon = Icons.Outlined.Notifications,
-                        label = "Notifikasi",
-                        onClick = onNavigateToNotifications
-                    )
-                    Divider(color = BorderDark, thickness = 0.5.dp)
-                    ProfileActionRow(
-                        icon = Icons.Outlined.Chat,
-                        label = "Pesan dokter",
-                        subtitle = "Percakapan dengan dokter klinik",
-                        onClick = onNavigateToChats
-                    )
-                    Divider(color = BorderDark, thickness = 0.5.dp)
-                    ProfileActionRow(
-                        icon = Icons.Outlined.SupportAgent,
-                        label = "Permintaan Layanan",
-                        onClick = onNavigateToServiceRequests
-                    )
-                    Divider(color = BorderDark, thickness = 0.5.dp)
-                    ProfileActionRow(
-                        icon = Icons.Outlined.Biotech,
-                        label = "Hasil laboratorium",
-                        subtitle = "Hasil pemeriksaan yang sudah diverifikasi dokter",
-                        onClick = onNavigateToLabResults
-                    )
-                    Divider(color = BorderDark, thickness = 0.5.dp)
-                    ProfileActionRow(
-                        icon = Icons.Outlined.AccountBalance,
-                        label = "Rekening pengembalian dana",
-                        subtitle = refundAccountSummary(state.user),
-                        onClick = { showRefundAccountDialog = true }
-                    )
-                    Divider(color = BorderDark, thickness = 0.5.dp)
-                    ProfileActionRow(
-                        icon = Icons.Outlined.FamilyRestroom,
-                        label = "Akses Keluarga",
-                        onClick = onNavigateToCaregivers
-                    )
-                    Divider(color = BorderDark, thickness = 0.5.dp)
-                    ProfileActionRow(
-                        icon = Icons.Outlined.Lock,
-                        label = "Privasi & Keamanan",
-                        onClick = onNavigateToPrivacy
-                    )
-                    Divider(color = BorderDark, thickness = 0.5.dp)
-                    ProfileActionRow(
-                        icon = Icons.Outlined.HelpOutline,
-                        label = "Bantuan & Dukungan",
-                        onClick = onNavigateToHelp
-                    )
-                    Divider(color = BorderDark, thickness = 0.5.dp)
-                    ProfileActionRow(
-                        icon = Icons.Outlined.Info,
-                        label = "Tentang Aplikasi",
-                        onClick = onNavigateToAbout
-                    )
-                }
-
-                Spacer(Modifier.height(24.dp))
-
-                // Logout button
-                OutlinedButton(
-                    onClick = { showLogoutDialog = true },
-                    shape = RoundedCornerShape(18.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = Error
-                    ),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, ErrorSoft),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Logout,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text("Keluar", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                }
-
-                Spacer(Modifier.height(12.dp))
-
-                // PHASE 7: danger zone — verified two-step deletion.
-                OutlinedButton(
-                    onClick = {
-                        deleteStep = 1
-                        deleteUnderstood = false
-                        deleteConfirmText = ""
-                        deleteCode = ""
-                        viewModel.resetDeleteOtp()
-                        showDeleteDialog = true
-                    },
-                    shape = RoundedCornerShape(18.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = Error
-                    ),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Error.copy(alpha = 0.35f)),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(52.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.DeleteForever,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text("Hapus Akun", fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                }
-                Text(
-                    "Menghapus seluruh data Anda secara permanen",
-                    fontSize = 12.sp,
-                    color = TextSecDark,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
-            }
-        }
+        )
 
         // Error snackbar (lifted above the floating nav)
         state.error?.let { err ->
@@ -1270,101 +964,6 @@ private fun EmailChangeDialog(
 }
 
 @Composable
-private fun ProfileSectionCard(
-    title: String,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = title.uppercase(),
-            color = TextSecDark,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 1.2.sp,
-            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(24.dp))
-                .background(SurfaceDark)
-                .border(1.dp, BorderDark, RoundedCornerShape(24.dp))
-        ) {
-            content()
-        }
-    }
-}
-
-@Composable
-private fun ProfileInfoRow(
-    icon: ImageVector,
-    label: String,
-    value: String
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 14.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(Primary.copy(alpha = 0.10f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = null, tint = Primary, modifier = Modifier.size(18.dp))
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(label, color = TextSecDark, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-            Spacer(Modifier.height(2.dp))
-            Text(value, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-        }
-    }
-}
-
-@Composable
-private fun ProfileActionRow(
-    icon: ImageVector,
-    label: String,
-    subtitle: String? = null,
-    onClick: () -> Unit
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(Primary.copy(alpha = 0.10f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = null, tint = Primary, modifier = Modifier.size(18.dp))
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            subtitle?.takeIf { it.isNotBlank() }?.let {
-                Text(it, color = TextSecDark, fontSize = 11.sp, maxLines = 1)
-            }
-        }
-        Icon(
-            imageVector = Icons.Filled.ChevronRight,
-            contentDescription = null,
-            tint = TextSecDark,
-            modifier = Modifier.size(20.dp)
-        )
-    }
-}
-
-@Composable
 private fun EditField(
     label: String,
     value: String,
@@ -1508,112 +1107,4 @@ private fun ProfilePhotoSheet(
             }
         }
     }
-}
-
-
-/** Ringkasan singkat tanpa menampilkan nomor rekening penuh. */
-private fun refundAccountSummary(user: com.christopheraldoo.petheal.data.model.User?): String {
-    val bank = user?.refundBankName?.takeIf { it.isNotBlank() }
-    val number = user?.refundAccountNumber?.takeIf { it.isNotBlank() }
-    if (bank == null || number == null) {
-        return "Belum diatur · diperlukan untuk refund transfer"
-    }
-    val masked = if (number.length > 4) "•••• " + number.takeLast(4) else number
-    return "$bank · $masked"
-}
-
-@Composable
-private fun RefundAccountDialog(
-    bankName: String,
-    accountNumber: String,
-    accountHolder: String,
-    isSaving: Boolean,
-    error: String?,
-    message: String?,
-    onDismiss: () -> Unit,
-    onSave: (String, String, String) -> Unit
-) {
-    var bank by remember { mutableStateOf(bankName) }
-    var number by remember { mutableStateOf(accountNumber) }
-    var holder by remember { mutableStateOf(accountHolder) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("Rekening pengembalian dana", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                Text(
-                    "Dipakai klinik saat mengembalikan pembayaran melalui transfer bank.",
-                    fontSize = 11.sp,
-                    lineHeight = 16.sp,
-                    color = TextSecDark
-                )
-            }
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = bank,
-                    onValueChange = { bank = it.take(100) },
-                    label = { Text("Nama bank") },
-                    placeholder = { Text("mis. BCA / Mandiri") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = number,
-                    onValueChange = { number = it.filter { ch -> ch.isDigit() }.take(50) },
-                    label = { Text("Nomor rekening") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = holder,
-                    onValueChange = { holder = it.take(150) },
-                    label = { Text("Nama pemilik rekening") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                error?.let {
-                    Text(it, fontSize = 11.sp, lineHeight = 15.sp, color = Error)
-                }
-                message?.let {
-                    Text(it, fontSize = 11.sp, lineHeight = 15.sp, color = SuccessDeep)
-                }
-                Text(
-                    "Pastikan nama pemilik rekening sama dengan nama pasien agar refund tidak tertahan.",
-                    fontSize = 10.5.sp,
-                    lineHeight = 15.sp,
-                    color = TextSecDark
-                )
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onSave(bank, number, holder) },
-                enabled = !isSaving,
-                colors = ButtonDefaults.buttonColors(containerColor = Primary)
-            ) {
-                if (isSaving) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        color = Color.White,
-                        strokeWidth = 2.dp
-                    )
-                } else {
-                    Text("Simpan", fontWeight = FontWeight.Bold)
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isSaving) {
-                Text("Tutup", color = TextSecDark)
-            }
-        }
-    )
 }

@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\User;
 use App\Rules\StrongPassword;
 use App\Services\AdminTwoFactorService;
 use App\Services\LoginSecurityService;
+use App\Services\QrCodeService;
 use App\Services\TotpService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,6 +30,7 @@ class AdminTwoFactorController extends Controller
         private readonly AdminTwoFactorService $twoFactor,
         private readonly TotpService $totp,
         private readonly LoginSecurityService $loginSecurity,
+        private readonly QrCodeService $qrCode,
     ) {}
 
     public function setup(Request $request)
@@ -44,11 +47,23 @@ class AdminTwoFactorController extends Controller
             return redirect()->route('admin.2fa.challenge');
         }
 
+        // Nama yang muncul di aplikasi authenticator. Manual maupun hasil pindai
+        // QR sama-sama memakai label ini, jadi admin tidak perlu menebak apa
+        // yang harus diketik pada kolom "Account".
+        $issuer = $this->issuerFor($pending['user']);
+        $otpauth = $this->totp->provisioningUri($issuer, (string) $pending['user']->email, $pending['secret']);
+
         return view('admin.auth.two-factor', [
             'mode' => 'setup',
             'secret' => $this->spaced($pending['secret']),
-            'otpauth' => $this->totp->provisioningUri('PetHeal', $pending['user']->email, $pending['secret']),
+            // Tombol salin memakai kunci tanpa spasi: beberapa aplikasi
+            // authenticator memperlakukan spasi sebagai karakter tambahan.
+            'secretRaw' => $pending['secret'],
+            'otpauth' => $otpauth,
+            'qr' => $this->qrCode->pngDataUri($otpauth),
+            'issuer' => $issuer,
             'account' => $pending['user']->email,
+            'isSuperAdmin' => $pending['user']->role === 'super_admin',
         ]);
     }
 
@@ -67,7 +82,7 @@ class AdminTwoFactorController extends Controller
         if (! $this->totp->verify($pending['secret'], (string) $request->input('code'))) {
             $this->logFailure($request, $pending['user']->id, '2fa_setup_failed');
 
-            return back()->withErrors(['code' => 'Kode tidak cocok. Pastikan jam perangkat Anda benar, lalu coba lagi.']);
+            return back()->withErrors(['code' => 'Kode tidak cocok. Pastikan kunci diketik tanpa spasi (atau pindai QR), jam perangkat memakai waktu otomatis, lalu coba lagi.']);
         }
 
         $pending['user']->forceFill([
@@ -87,6 +102,12 @@ class AdminTwoFactorController extends Controller
         $this->twoFactor->complete($request, $pending['user'], $pending['remember']);
 
         return $this->afterLogin($request, $pending['user']);
+    }
+
+    /** Nama akun yang tampil di aplikasi authenticator. */
+    private function issuerFor(User $user): string
+    {
+        return $user->role === 'super_admin' ? 'PetHeal Superadmin' : 'PetHeal Admin';
     }
 
     public function challenge(Request $request)

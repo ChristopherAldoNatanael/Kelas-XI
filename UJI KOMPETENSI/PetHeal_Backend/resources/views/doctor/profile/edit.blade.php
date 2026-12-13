@@ -195,7 +195,9 @@
                         <div>
                             <label for="password" class="mb-1 block text-[10px] font-bold uppercase tracking-wider text-slate-500">{{ __('doctor.new_password') }}</label>
                             <input type="password" id="password" name="password" required autocomplete="new-password" minlength="8"
+                                   aria-describedby="pws-status-password pws-rules-password"
                                    class="admin-input @error('password') admin-input-error @enderror">
+                            <x-password-strength for="password" />
                             @error('password')<p class="mt-1 text-xs text-rose-600">{{ $message }}</p>@enderror
                         </div>
 

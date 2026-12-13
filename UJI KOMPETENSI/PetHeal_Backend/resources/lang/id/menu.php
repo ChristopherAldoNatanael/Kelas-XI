@@ -34,6 +34,11 @@ return [
     'logout' => 'Keluar',
     'users' => 'Pengguna',
 
+    // Katalog bank & rekening refund (super_admin). Label halaman ada di
+    // resources/lang/{id,en}/admin.php bagian bank_catalog/refund_accounts.
+    'bank_catalog' => 'Katalog Bank',
+    'refund_accounts' => 'Rekening Refund',
+
     // Pet Shop (Penjualan Produk)
     'pet_shop' => 'Penjualan Produk',
     'pet_shop_dashboard' => 'Ringkasan Pet Shop',

@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Exceptions\FirebaseTokenException;
 use App\Http\Controllers\Controller;
+use App\Http\Resources\RefundAccountResource;
 use App\Models\AuditLog;
+use App\Models\AuthDevice;
 use App\Models\Booking;
 use App\Models\Clinic;
 use App\Models\DeviceToken;
@@ -18,13 +20,13 @@ use App\Models\WeightRecord;
 use App\Rules\PersonName;
 use App\Rules\StrictEmail;
 use App\Rules\StrongPassword;
-use App\Services\CaptchaService;
 use App\Services\DeviceLockout;
 use App\Services\FirebaseService;
 use App\Services\HumanVerificationGate;
 use App\Services\ImageService;
 use App\Services\LoginSecurityService;
 use App\Services\OtpService;
+use App\Services\SecurityMonitoringService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -47,9 +49,9 @@ class AuthController extends Controller
     public function __construct(
         FirebaseService $firebaseService,
         OtpService $otpService,
-        private readonly CaptchaService $captcha,
         private readonly LoginSecurityService $loginSecurity,
         private readonly HumanVerificationGate $humanVerification,
+        private readonly SecurityMonitoringService $securityMonitor,
     ) {
         $this->firebaseService = $firebaseService;
         $this->otpService = $otpService;
@@ -283,8 +285,11 @@ class AuthController extends Controller
             ], 403);
         }
 
-        // Create Sanctum token
-        $token = $user->createToken('mobile-app')->plainTextToken;
+        // Create Sanctum token + catat perangkat (daftar "perangkat yang
+        // masuk" dan deteksi login dari perangkat baru).
+        $tokenModel = $user->createToken('mobile-app');
+        $token = $tokenModel->plainTextToken;
+        $this->securityMonitor->registerLogin($user, $request, $tokenModel->accessToken);
 
         // Store FCM device token if provided
         $this->syncDeviceToken($request, $user);
@@ -506,11 +511,14 @@ class AuthController extends Controller
         $this->otpService->consume($email, OtpService::PURPOSE_REGISTER);
         $this->syncDeviceToken($request, $user);
 
+        $tokenModel = $user->createToken('mobile-app');
+        $this->securityMonitor->registerLogin($user, $request, $tokenModel->accessToken);
+
         return response()->json([
             'success' => true,
             'message' => 'Registration successful',
             'data' => [
-                'token' => $user->createToken('mobile-app')->plainTextToken,
+                'token' => $tokenModel->plainTextToken,
                 'user' => $this->userResponse($user),
             ],
         ]);
@@ -613,8 +621,9 @@ class AuthController extends Controller
             ]);
         }
 
-        // Create Sanctum token
-        $token = $user->createToken('mobile-app')->plainTextToken;
+        // Create Sanctum token + catat perangkat.
+        $tokenModel = $user->createToken('mobile-app');
+        $this->securityMonitor->registerLogin($user, $request, $tokenModel->accessToken);
 
         // Store FCM device token if provided
         $this->syncDeviceToken($request, $user);
@@ -623,7 +632,7 @@ class AuthController extends Controller
             'success' => true,
             'message' => 'Login successful',
             'data' => [
-                'token' => $token,
+                'token' => $tokenModel->plainTextToken,
                 'user' => $this->userResponse($user),
             ],
         ]);
@@ -711,8 +720,9 @@ class AuthController extends Controller
             'clinic_id' => null,
         ]);
 
-        // Create Sanctum token
-        $token = $user->createToken('mobile-app')->plainTextToken;
+        // Create Sanctum token + catat perangkat.
+        $tokenModel = $user->createToken('mobile-app');
+        $this->securityMonitor->registerLogin($user, $request, $tokenModel->accessToken);
 
         // Store FCM device token if provided
         $this->syncDeviceToken($request, $user);
@@ -721,7 +731,7 @@ class AuthController extends Controller
             'success' => true,
             'message' => 'Registration successful',
             'data' => [
-                'token' => $token,
+                'token' => $tokenModel->plainTextToken,
                 'user' => $this->userResponse($user),
             ],
         ]);
@@ -733,7 +743,20 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         // Revoke current token
-        $request->user()->currentAccessToken()->delete();
+        // Route ini hanya bisa dicapai dengan Bearer token (ApiAuthenticate),
+        // jadi token aktif selalu ada.
+        $accessToken = $request->user()->currentAccessToken();
+        $currentTokenId = (int) $accessToken->id;
+        $accessToken->delete();
+
+        // Perangkat ini berhenti sebagai sesi aktif. Barisnya TIDAK dihapus:
+        // riwayat keamanan tetap utuh dan login berikutnya dari perangkat yang
+        // sama tidak dianggap "perangkat baru".
+        if ($currentTokenId) {
+            AuthDevice::where('user_id', $request->user()->id)
+                ->where('token_id', $currentTokenId)
+                ->update(['revoked_at' => now(), 'token_id' => null]);
+        }
 
         // Remove FCM token if provided
         if ($request->has('fcm_token')) {
@@ -762,12 +785,12 @@ class AuthController extends Controller
             'role' => $user->role,
             'photo' => $user->photo,
             'phone' => $user->phone,
-            'refund_bank_name' => $user->refund_bank_name,
-            'refund_account_number' => $user->refund_account_number,
-            'refund_account_holder' => $user->refund_account_holder,
-            'refund_account_complete' => filled($user->refund_bank_name)
-                && filled($user->refund_account_number)
-                && filled($user->refund_account_holder),
+            // Rekening refund dikelola endpoint terpisah; nomor selalu
+            // tersamar dan tidak ada klaim verifikasi bank.
+            'refund_accounts' => RefundAccountResource::collection(
+                $user->refundAccounts()->with('bank')->orderByDesc('is_primary')->get()
+            )->resolve(),
+            'refund_account_complete' => $user->refundAccounts()->exists(),
             'firebase_uid' => $user->firebase_uid,
             'created_at' => $user->created_at,
             'updated_at' => $user->updated_at,
@@ -797,36 +820,30 @@ class AuthController extends Controller
      */
     public function updateProfile(Request $request)
     {
+        // Kontrak lama memakai tiga kolom ini di endpoint profil. Sekarang
+        // rekening hanya boleh diubah lewat /api/auth/refund-accounts supaya
+        // validasi, enkripsi, dan audit tetap berjalan. Klien lama ditolak
+        // dengan pesan yang jelas — bukan dibalas "sukses" tanpa menyimpan.
+        $legacyRefundFields = ['refund_bank_name', 'refund_account_number', 'refund_account_holder'];
+
+        if ($request->hasAny($legacyRefundFields)) {
+            return response()->json([
+                'success' => false,
+                'code' => 'refund_account_endpoint_moved',
+                'message' => 'Rekening pengembalian dana tidak lagi diubah lewat profil. Gunakan endpoint /api/auth/refund-accounts.',
+            ], 422);
+        }
+
         $request->validate([
             'name' => ['sometimes', 'string', new PersonName],
             'phone' => 'sometimes|nullable|string|max:20',
             'photo' => 'sometimes|nullable|string',
-            'refund_bank_name' => 'sometimes|nullable|string|max:100',
-            'refund_account_number' => 'sometimes|nullable|string|max:50',
-            'refund_account_holder' => 'sometimes|nullable|string|max:150',
-        ], [
-            'refund_bank_name.max' => 'Nama bank terlalu panjang.',
-            'refund_account_number.max' => 'Nomor rekening terlalu panjang.',
-            'refund_account_holder.max' => 'Nama pemilik rekening terlalu panjang.',
+            // Rekening refund TIDAK boleh diubah lewat profil. Gunakan
+            // /api/auth/refund-accounts agar validasi, enkripsi, dan audit
+            // tetap berjalan.
         ]);
 
         $user = $request->user();
-
-        $refundFields = ['refund_bank_name', 'refund_account_number', 'refund_account_holder'];
-        $touchesRefundAccount = collect($refundFields)->contains(fn ($field) => $request->has($field));
-        if ($touchesRefundAccount) {
-            $values = collect($refundFields)->mapWithKeys(
-                fn ($field) => [$field => trim((string) $request->input($field, $user->{$field}))]
-            );
-            $filledCount = $values->filter(fn ($value) => $value !== '')->count();
-
-            if ($filledCount > 0 && $filledCount < count($refundFields)) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Lengkapi nama bank, nomor rekening, dan nama pemilik rekening.',
-                ], 422);
-            }
-        }
 
         if ($request->has('name')) {
             $user->name = PersonName::normalize((string) $request->input('name'));
@@ -840,12 +857,6 @@ class AuthController extends Controller
             $user->photo = $request->input('photo');
         }
 
-        foreach ($refundFields as $field) {
-            if ($request->has($field)) {
-                $user->{$field} = trim((string) $request->input($field)) ?: null;
-            }
-        }
-
         $user->save();
 
         $data = [
@@ -855,12 +866,12 @@ class AuthController extends Controller
             'role' => $user->role,
             'photo' => $user->photo,
             'phone' => $user->phone,
-            'refund_bank_name' => $user->refund_bank_name,
-            'refund_account_number' => $user->refund_account_number,
-            'refund_account_holder' => $user->refund_account_holder,
-            'refund_account_complete' => filled($user->refund_bank_name)
-                && filled($user->refund_account_number)
-                && filled($user->refund_account_holder),
+            // Rekening refund dikelola endpoint terpisah; nomor selalu
+            // tersamar dan tidak ada klaim verifikasi bank.
+            'refund_accounts' => RefundAccountResource::collection(
+                $user->refundAccounts()->with('bank')->orderByDesc('is_primary')->get()
+            )->resolve(),
+            'refund_account_complete' => $user->refundAccounts()->exists(),
             'firebase_uid' => $user->firebase_uid,
             'created_at' => $user->created_at,
             'updated_at' => $user->updated_at,
@@ -1015,6 +1026,12 @@ class AuthController extends Controller
         // dicabut, supaya sesi yang dicuri tidak ikut diperpanjang.
         $user->tokens()->delete();
 
+        AuthDevice::where('user_id', $user->id)->update([
+            'revoked_at' => now(),
+            'token_id' => null,
+        ]);
+        $this->securityMonitor->recordPasswordChanged($user, $request);
+
         return response()->json([
             'success' => true,
             'message' => 'Password reset successful',
@@ -1036,9 +1053,13 @@ class AuthController extends Controller
         $current = $user->currentAccessToken();
         $keepId = $current?->id;
 
-        // Hapus semua token lain, lalu buat satu token baru untuk perangkat ini
-        // agar pengguna tidak ter-logout dari dirinya sendiri.
+        // Hapus semua token lain dan pertahankan token perangkat ini, supaya
+        // pengguna tidak ikut ter-logout dari perangkat yang sedang dipakai.
         $user->tokens()->when($keepId, fn ($q) => $q->where('id', '!=', $keepId))->delete();
+
+        // Sisi perangkat ikut ditandai supaya daftar "Perangkat yang masuk"
+        // dan riwayat keamanan konsisten dengan token yang benar-benar hidup.
+        $this->securityMonitor->revokeOtherDevices($user, $keepId, $request);
 
         AuditLog::create([
             'user_id' => $user->id,

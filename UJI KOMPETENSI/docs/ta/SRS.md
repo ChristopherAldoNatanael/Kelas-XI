@@ -86,6 +86,9 @@ Prioritas: **M** = wajib (must), **S** = sebaiknya (should), **C** = bisa (could
 | FR-06 | Akun ditahan sementara setelah 10 kegagalan masuk dalam 15 menit | M |
 | FR-07 | Pemilik dapat meminta penghapusan akun (diproses sesuai kebijakan retensi) | S |
 | FR-08 | Login Google (Firebase) tersedia untuk pemilik | S |
+| FR-10 | Pemilik memilih bank tujuan pengembalian dana dari daftar resmi penyedia (133 bank & dompet digital); sistem menolak input non-angka dan nomor di luar 6–20 digit | M |
+| FR-11 | Sistem menanyakan nama pemilik rekening ke penyedia Bank Account Inquiry dan menampilkannya read-only; rekening hanya dapat disimpan setelah berstatus terverifikasi | S |
+| FR-09 | Pemilik dapat melihat perangkat yang masuk ke akunnya, mengganti nama perangkat, dan mengeluarkan perangkat lain (satu per satu atau sekaligus) tanpa keluar dari perangkat yang sedang dipakai | M |
 
 ### 4.2 Penemuan klinik
 
@@ -172,6 +175,8 @@ Prioritas: **M** = wajib (must), **S** = sebaiknya (should), **C** = bisa (could
 | FR-81 | Permintaan akses/koreksi/hapus data dapat diajukan dan dilacak | M |
 | FR-82 | Retensi data: audit 365 hari, kode OTP 1 hari, rekam medis sesuai kebijakan | M |
 | FR-83 | Backup harian terenkripsi + checksum | M |
+| FR-84 | Sistem mendeteksi dan mencatat aktivitas mencurigakan (login perangkat baru, banyak IP dalam sehari, percobaan masuk gagal berulang) serta menampilkannya ke pemilik | M |
+| FR-85 | Setiap pengeluaran perangkat/sesi dicatat di riwayat keamanan dan audit | M |
 
 ---
 

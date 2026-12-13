@@ -54,6 +54,59 @@ interface ApiService {
     @DELETE("auth/account")
     suspend fun deleteAccount(): Response<MessageResponse>
 
+    // ============= PERANGKAT & KEAMANAN AKUN =============
+    // Lihat docs/SECURITY_DEVICES.md di backend. Semua data milik akun yang
+    // sedang login; tidak ada parameter user_id dari klien.
+    @GET("auth/devices")
+    suspend fun getDevices(): Response<DevicesResponse>
+
+    @PATCH("auth/devices/{id}")
+    suspend fun renameDevice(
+        @Path("id") id: Int,
+        @Body request: RenameDeviceRequest
+    ): Response<DeviceResponse>
+
+    @DELETE("auth/devices/{id}")
+    suspend fun revokeDevice(@Path("id") id: Int): Response<MessageResponse>
+
+    // Mengeluarkan semua sesi LAIN; perangkat yang sedang dipakai tetap masuk.
+    @DELETE("auth/sessions")
+    suspend fun revokeOtherSessions(): Response<MessageResponse>
+
+    @GET("auth/security-events")
+    suspend fun getSecurityEvents(
+        @Query("per_page") perPage: Int = 20,
+        @Query("severity") severity: String? = null
+    ): Response<SecurityEventsResponse>
+
+    @POST("auth/security-events/read")
+    suspend fun markSecurityEventsRead(): Response<MarkReadResponse>
+
+    // Rekening pengembalian dana — validasi lokal di server, tanpa API bank.
+    @GET("banks")
+    suspend fun getBanks(@Query("search") search: String? = null): Response<BanksResponse>
+
+    @POST("auth/refund-accounts/validate")
+    suspend fun validateRefundAccount(@Body body: ValidateRefundAccountRequest): Response<ValidateRefundAccountResponse>
+
+    @GET("auth/refund-accounts")
+    suspend fun getRefundAccounts(): Response<RefundAccountsResponse>
+
+    @POST("auth/refund-accounts")
+    suspend fun createRefundAccount(@Body body: SaveRefundAccountRequest): Response<RefundAccountResponse>
+
+    @PUT("auth/refund-accounts/{id}")
+    suspend fun updateRefundAccount(
+        @Path("id") id: Long,
+        @Body body: SaveRefundAccountRequest
+    ): Response<RefundAccountResponse>
+
+    @DELETE("auth/refund-accounts/{id}")
+    suspend fun deleteRefundAccount(@Path("id") id: Long): Response<MessageResponse>
+
+    @POST("auth/refund-accounts/{id}/primary")
+    suspend fun setPrimaryRefundAccount(@Path("id") id: Long): Response<RefundAccountResponse>
+
     // Verifikasi email sebelum hapus akun / ganti email. Kode dikirim ke email
     // akun (hapus) atau ke alamat baru (ganti email); akun hanya berubah
     // setelah kode diverifikasi.

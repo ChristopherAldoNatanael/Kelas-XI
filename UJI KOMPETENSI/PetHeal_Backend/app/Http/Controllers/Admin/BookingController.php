@@ -11,6 +11,7 @@ use App\Models\DoctorScheduleException;
 use App\Models\Pet;
 use App\Models\Service;
 use App\Models\User;
+use App\Models\UserRefundAccount;
 use App\Services\DoctorScheduleService;
 use App\Services\FCMService;
 use App\Services\QueueService;
@@ -483,6 +484,10 @@ class BookingController extends Controller
         $refundWaLink = WhatsApp::link($patientPhone, $refundWaMessage);
         $canRefundViaMidtrans = $refundable > 0 && $booking->refundableOnlinePayment() !== null;
 
+        // Rekening tersamar saja yang dikirim ke view; nomor utuh hanya lewat
+        // `revealRefundAccount()` yang tercatat di audit log.
+        $refundDestination = $this->refundDestinationFor($booking);
+
         return view('admin.bookings.show', compact(
             'booking',
             'refunds',
@@ -492,8 +497,108 @@ class BookingController extends Controller
             'patientPhone',
             'refundWaMessage',
             'refundWaLink',
-            'canRefundViaMidtrans'
+            'canRefundViaMidtrans',
+            'refundDestination'
         ));
+    }
+
+    /**
+     * Buka nomor rekening tujuan refund untuk admin klinik.
+     *
+     * Halaman detail sengaja hanya memuat nomor tersamar: nomor utuh baru
+     * dikirim setelah admin memintanya, dan setiap pembukaan tercatat di
+     * `audit_logs` (siapa, kapan, booking mana). Tanpa ini nomor rekening pasien
+     * ikut tersimpan di cache browser, screenshot, dan riwayat halaman.
+     */
+    public function revealRefundAccount($id)
+    {
+        $booking = $this->scopedBookingQuery($id)->firstOrFail();
+        $destination = $this->refundDestinationFor($booking);
+        $account = $destination['account'];
+
+        if (! $account) {
+            return response()->json([
+                'success' => false,
+                'code' => 'no_refund_account',
+                'message' => $destination['has_blocked_only']
+                    ? __('admin.refund_account_reveal_blocked')
+                    : __('admin.refund_account_reveal_missing'),
+            ], 404);
+        }
+
+        $number = $account->revealAccountNumber();
+
+        if ($number === '') {
+            // Ciphertext rusak (mis. APP_KEY berganti). Jangan tampilkan apa pun;
+            // minta rekening diisi ulang supaya klinik tidak transfer ke nomor
+            // yang tidak bisa dipastikan.
+            return response()->json([
+                'success' => false,
+                'code' => 'unreadable_account',
+                'message' => __('admin.refund_account_reveal_unreadable'),
+            ], 409);
+        }
+
+        $bankName = optional($account->bank)->name ?? __('admin.refund_accounts.unknown_bank');
+
+        AuditLog::log(
+            'refund_account.reveal',
+            'Nomor rekening tujuan refund dibuka untuk booking #'.$booking->id
+                .' ('.$bankName.', akun berakhiran '.substr($number, -4).')',
+            $booking
+        );
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'bank_name' => $bankName,
+                'account_number' => $number,
+                'account_holder_name' => $account->account_holder_name,
+                'verification_status' => $account->verification_status,
+                'verification_status_label' => $account->statusLabel(),
+            ],
+        ]);
+    }
+
+    /**
+     * Rekening tujuan refund untuk satu booking.
+     *
+     * Hanya rekening milik pemilik booking dan hanya yang masih boleh dipakai
+     * (`UserRefundAccount::scopeUsable`). Rekening yang sudah ditolak atau
+     * dinonaktifkan tidak pernah ditawarkan supaya klinik tidak mengirim uang
+     * ke rekening yang sudah tidak sah.
+     *
+     * @return array{account: ?UserRefundAccount, has_blocked_only: bool}
+     */
+    private function refundDestinationFor(Booking $booking): array
+    {
+        // Utama didahulukan, sisanya urut waktu dibuat — sama dengan urutan di
+        // aplikasi pemilik, jadi admin melihat pilihan yang konsisten.
+        $owner = User::query()->find($booking->user_id);
+        $accounts = $owner?->refundAccounts()
+            ->with('bank')
+            ->orderByDesc('is_primary')
+            ->orderBy('created_at')
+            ->get() ?? collect();
+
+        $usable = $accounts->filter(fn (UserRefundAccount $account) => $account->isUsable());
+
+        return [
+            'account' => $usable->first(),
+            'has_blocked_only' => $accounts->isNotEmpty() && $usable->isEmpty(),
+        ];
+    }
+
+    /** Booking milik klinik yang sedang aktif di sesi admin. */
+    private function scopedBookingQuery($id)
+    {
+        $query = Booking::query()->where('id', $id);
+
+        if ($clinicId = currentClinicId()) {
+            $query->where('clinic_id', $clinicId);
+        }
+
+        return $query;
     }
 
     /**

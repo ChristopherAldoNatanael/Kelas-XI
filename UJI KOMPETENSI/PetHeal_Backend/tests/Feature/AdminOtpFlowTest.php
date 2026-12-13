@@ -192,13 +192,14 @@ class AdminOtpFlowTest extends TestCase
         Mail::assertNothingSent();
     }
 
-    public function test_password_change_requires_code_and_current_password(): void
+    public function test_password_change_requires_code_from_email(): void
     {
         Mail::fake();
 
+        // Sesi admin saja tidak cukup: kode email wajib, dan kata sandi saat ini
+        // tidak lagi diminta (admin bisa lupa sandinya sendiri).
         $this->actingAs($this->admin)
             ->post('/admin/settings/password', [
-                'current_password' => 'UjiKuat2026',
                 'new_password' => 'SandiBaruKuat2026',
                 'new_password_confirmation' => 'SandiBaruKuat2026',
             ])
@@ -209,6 +210,8 @@ class AdminOtpFlowTest extends TestCase
 
     public function test_password_change_with_valid_code_updates_password_and_is_single_use(): void
     {
+        // Sengaja tanpa `current_password`: alur selesai hanya dengan kode email
+        // + sandi baru yang memenuhi kebijakan.
         Mail::fake();
 
         $this->actingAs($this->admin)
@@ -219,7 +222,6 @@ class AdminOtpFlowTest extends TestCase
 
         $this->actingAs($this->admin)
             ->post('/admin/settings/password', [
-                'current_password' => 'UjiKuat2026',
                 'new_password' => 'SandiBaruKuat2026',
                 'new_password_confirmation' => 'SandiBaruKuat2026',
                 'code' => str_split($code),
@@ -233,7 +235,6 @@ class AdminOtpFlowTest extends TestCase
         // Kode yang sama tidak bisa dipakai untuk perubahan kedua.
         $this->actingAs($this->admin)
             ->post('/admin/settings/password', [
-                'current_password' => 'SandiBaruKuat2026',
                 'new_password' => 'SandiKetigaKuat2026',
                 'new_password_confirmation' => 'SandiKetigaKuat2026',
                 'code' => str_split($code),
@@ -261,6 +262,8 @@ class AdminOtpFlowTest extends TestCase
             ->assertOk()
             ->assertSee('Kode akses admin')
             ->assertSee('Simpan password baru')
-            ->assertSee($this->admin->email, false);
+            ->assertSee($this->admin->email, false)
+            // Field kata sandi lama sudah tidak ada di formulir.
+            ->assertDontSee('name="current_password"', false);
     }
 }

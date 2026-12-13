@@ -37,6 +37,9 @@ Baca sesuai kebutuhan, **jangan** menyalin isi dokumen lain ke sini.
 | Backup & restore | `docs/production/RESTORE_DRILL.md` | Prosedur + lembar hasil |
 | Roadmap pekerjaan besar | `docs/ROADMAP_TUGAS_AKHIR.md` | Status per item |
 | Keamanan (temuan → perbaikan → bukti) | `SECURITY_GAPS.md` | Audit A1–E4 |
+| Audit hasil kerja agent 2026-12-12 (status per temuan) | `AUDIT_AI_AGENT_2026-12-12.md` | Semua temuan P0/P1 sudah diperbaiki; P2 sisa = aksi manual |
+| Perangkat, sesi & aktivitas mencurigakan | `PetHeal_Backend/docs/SECURITY_DEVICES.md` | Skema, aturan deteksi, API, UI |
+| Rekening pengembalian dana (validasi lokal) | `PetHeal_Backend/docs/REFUND_ACCOUNT.md` | 136 bank, validasi format di Laravel tanpa API bank/berbayar |
 | Kontrak API | `PetHeal_Backend/API_DOCUMENTATION.md` + `public/openapi.json` | Dijaga `OpenApiContractTest` |
 | Aturan multi-tenant | `PetHeal_Backend/docs/TENANCY_RULES.md`, `CONSTRAINTS.md` | Fail-closed |
 | Skema database | `PetHeal_Backend/docs/DB_SCHEMA.md` | 96 tabel |
@@ -119,9 +122,13 @@ cukup dicatat sebagai utang keamanan.
 | Coverage PHPUnit | `phpunit.xml`, laporan di artifact CI |
 | Larastan level 5 + baseline | `phpstan.neon`, `phpstan-baseline.neon` |
 | OpenAPI dari kode | `config/scramble.php`, `public/openapi.json`, `tests/Feature/OpenApiContractTest.php` |
-| Test backend hijau | 780 test (sebelumnya 42 gagal karena captcha/2FA/policy) |
+| Test backend hijau | 812 test (sebelumnya 42 gagal karena captcha/2FA/policy) |
 | Perbaikan bug `forceFill` | `app/Models/User.php` (2FA & status nonaktif kini benar-benar tersimpan) |
 | Cache offline Android + banner | `data/local/OfflineCache.kt`, `ui/components/OfflineCacheBanner.kt` |
+| Perangkat & keamanan (Android) | `ui/screens/settings/DevicesSecurityScreen.kt`, `data/repository/SecurityRepository.kt` |
+| Rekening refund (Android) | `ui/screens/profile/RefundAccountSheet.kt`, `data/repository/RefundAccountRepository.kt` |
 | Test instrumentasi Android | `app/src/androidTest/.../SecurityAndCacheInstrumentedTest.kt` |
 | E2E web | `PetHeal_Backend/e2e/` (8 test) |
 | Dokumen TA | `docs/ta/*` |
+| Perangkat & keamanan akun | `PetHeal_Backend/docs/SECURITY_DEVICES.md` — daftar perangkat, cabut sesi, pemantauan aktivitas otomatis |
+| Rekening refund + validasi lokal | `PetHeal_Backend/docs/REFUND_ACCOUNT.md`, `tests/Feature/BankAccountValidationTest.php`, `tests/Feature/RefundAccountApiTest.php` |

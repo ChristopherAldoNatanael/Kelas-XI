@@ -60,20 +60,44 @@ object SecurityInputs {
         return null
     }
 
-    data class PasswordRule(val label: String, val satisfied: Boolean)
+    /**
+     * Satu syarat kebijakan sandi.
+     *
+     * `key` dipakai UI untuk memilih teks terjemahan (labels `reset_rule_*`),
+     * `label` disimpan sebagai cadangan untuk pesan/log lama.
+     */
+    data class PasswordRule(
+        val key: String,
+        val label: String,
+        val satisfied: Boolean
+    )
 
     /** Daftar syarat untuk ditampilkan sebagai checklist hidup. */
     fun passwordRules(password: String): List<PasswordRule> = listOf(
         PasswordRule(
-            "Minimal $MIN_PASSWORD_LENGTH karakter",
-            password.length >= MIN_PASSWORD_LENGTH
+            key = "length",
+            label = "Minimal $MIN_PASSWORD_LENGTH karakter",
+            satisfied = password.length >= MIN_PASSWORD_LENGTH
         ),
-        PasswordRule("Ada huruf besar", password.any { it.isUpperCase() }),
-        PasswordRule("Ada huruf kecil", password.any { it.isLowerCase() }),
-        PasswordRule("Ada angka", password.any { it.isDigit() }),
         PasswordRule(
-            "Bukan kata sandi umum",
-            password.isNotBlank() && COMMON_PASSWORDS.none {
+            key = "upper",
+            label = "Ada huruf besar",
+            satisfied = password.any { it.isUpperCase() }
+        ),
+        PasswordRule(
+            key = "lower",
+            label = "Ada huruf kecil",
+            satisfied = password.any { it.isLowerCase() }
+        ),
+        PasswordRule(
+            key = "digit",
+            label = "Ada angka",
+            satisfied = password.any { it.isDigit() }
+        ),
+        PasswordRule(
+            key = "common",
+            label = "Bukan kata sandi umum",
+            satisfied = password.isNotBlank() && COMMON_PASSWORDS.none {
                 password.lowercase().contains(it)
             }
         )
@@ -87,11 +111,11 @@ object SecurityInputs {
         val rules = passwordRules(password)
         val failed = rules.firstOrNull { !it.satisfied } ?: return null
 
-        return when (failed.label) {
-            "Ada huruf besar" -> "Kata sandi harus mengandung huruf besar."
-            "Ada huruf kecil" -> "Kata sandi harus mengandung huruf kecil."
-            "Ada angka" -> "Kata sandi harus mengandung angka."
-            "Bukan kata sandi umum" -> "Kata sandi terlalu umum dan mudah ditebak."
+        return when (failed.key) {
+            "upper" -> "Kata sandi harus mengandung huruf besar."
+            "lower" -> "Kata sandi harus mengandung huruf kecil."
+            "digit" -> "Kata sandi harus mengandung angka."
+            "common" -> "Kata sandi terlalu umum dan mudah ditebak."
             else -> failed.label
         }
     }

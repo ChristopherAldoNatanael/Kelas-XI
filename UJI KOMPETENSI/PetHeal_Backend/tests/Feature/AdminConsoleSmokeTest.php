@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
+use App\Models\Bank;
 use App\Models\Booking;
 use App\Models\Clinic;
 use App\Models\Doctor;
@@ -10,8 +11,10 @@ use App\Models\MedicalRecord;
 use App\Models\Pet;
 use App\Models\Service;
 use App\Models\User;
+use App\Models\UserRefundAccount;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -169,6 +172,9 @@ class AdminConsoleSmokeTest extends TestCase
             // MULTI-CLINIC DISCOVERY: kategori layanan standar = dasar
             // perbandingan harga antar klinik (super_admin only).
             '/admin/service-categories',
+            // Katalog bank & peninjauan rekening refund (super_admin only).
+            '/admin/banks',
+            '/admin/refund-accounts',
             '/admin/services/create',
         ];
 
@@ -654,6 +660,93 @@ class AdminConsoleSmokeTest extends TestCase
                 ->assertOk()
                 ->assertSee(__('admin.audit_action_admin_password_change', [], $locale), false)
                 ->assertDontSee('admin.password.change', false);
+        }
+    }
+
+    /**
+     * Katalog bank & peninjauan rekening refund adalah wewenang super_admin.
+     *
+     * Dua hal yang mudah rusak saat halaman baru ditambahkan:
+     * 1. middleware `super_admin` lupa dipasang → klinik bisa melihat data
+     *    lintas klinik;
+     * 2. teks hardcoded Indonesia → mode EN menampilkan campuran bahasa.
+     * Keduanya dikunci di sini, termasuk nama menu sidebar.
+     */
+    public function test_bank_catalog_and_refund_pages_are_bilingual_and_super_admin_only(): void
+    {
+        $suffix = strtolower(Str::random(6));
+
+        $clinic = Clinic::create([
+            'name' => 'Smoke Catalog '.$suffix,
+            'slug' => 'smoke-catalog-'.$suffix,
+            'address' => 'Jl. Smoke Catalog',
+            'is_active' => true,
+        ]);
+
+        $admin = User::create([
+            'name' => 'smokecatalog'.$suffix,
+            'email' => 'smokecatalog'.$suffix.'@smoke.test',
+            'password' => Hash::make('UjiKuat2026'),
+            'role' => 'clinic_admin',
+            'clinic_id' => $clinic->id,
+        ]);
+
+        $super = User::create([
+            'name' => 'smokecatalogsuper'.$suffix,
+            'email' => 'smokecatalogsuper'.$suffix.'@smoke.test',
+            'password' => Hash::make('UjiKuat2026'),
+            'role' => 'super_admin',
+            'clinic_id' => null,
+        ]);
+
+        foreach (['/admin/banks', '/admin/refund-accounts'] as $page) {
+            $this->actingAs($admin)->get($page)->assertForbidden();
+        }
+
+        // Baris dengan ciphertext lama (APP_KEY berganti) tidak boleh membuat
+        // halaman tinjauan 500. Nomor tampil sebagai penanda netral.
+        $bank = Bank::create([
+            'code' => 'smk'.$suffix,
+            'name' => 'Bank Smoke '.$suffix,
+            'bank_category' => Bank::CATEGORY_SWASTA,
+            'account_number_min_length' => 10,
+            'account_number_max_length' => 16,
+            'validation_rule_status' => Bank::RULE_FALLBACK,
+            'is_active' => true,
+        ]);
+
+        DB::table('user_refund_accounts')->insert([
+            'user_id' => $super->id,
+            'bank_id' => $bank->id,
+            'account_number' => 'ciphertext-lama-tidak-terbaca',
+            'account_number_hash' => hash('sha256', 'smoke-catalog-'.$suffix),
+            'account_holder_name' => 'Pemilik Lama',
+            'verification_status' => UserRefundAccount::STATUS_PENDING_REVIEW,
+            'is_primary' => true,
+            'ownership_confirmed_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        foreach (['id', 'en'] as $locale) {
+            $banks = $this->actingAs($super)
+                ->withSession(['app_locale' => $locale])
+                ->get('/admin/banks');
+            $banks->assertOk();
+            $banks->assertSee(__('menu.bank_catalog', [], $locale), false);
+            $banks->assertSee(__('admin.bank_catalog.title', [], $locale), false);
+            $banks->assertDontSee('admin.bank_catalog', false);
+            $banks->assertDontSee('admin.bank_categories', false);
+
+            $refunds = $this->actingAs($super)
+                ->withSession(['app_locale' => $locale])
+                ->get('/admin/refund-accounts');
+            $refunds->assertOk();
+            $refunds->assertSee(__('menu.refund_accounts', [], $locale), false);
+            $refunds->assertSee(__('admin.refund_accounts.title', [], $locale), false);
+            $refunds->assertSee('••••', false);
+            $refunds->assertSee(__('admin.refund_accounts.statuses.pending_review', [], $locale), false);
+            $refunds->assertDontSee('admin.refund_accounts', false);
         }
     }
 }

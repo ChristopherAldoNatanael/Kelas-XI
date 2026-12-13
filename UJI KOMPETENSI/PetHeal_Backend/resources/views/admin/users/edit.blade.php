@@ -49,7 +49,9 @@
             <div>
                 <label for="password" class="admin-label">{{ __('common.password') }}</label>
                 <input id="password" type="password" name="password" autocomplete="new-password"
+                       aria-describedby="pws-status-password pws-rules-password"
                        placeholder="{{ __('admin.password_unchanged_hint') }}" class="admin-input">
+                <x-password-strength for="password" />
                 <p class="admin-hint">{{ __('admin.new_password_hint') }}</p>
                 @error('password') <p class="admin-error">{{ $message }}</p> @enderror
             </div>

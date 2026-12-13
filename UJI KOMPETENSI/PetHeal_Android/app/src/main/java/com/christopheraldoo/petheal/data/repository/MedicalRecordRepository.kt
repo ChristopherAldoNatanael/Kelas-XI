@@ -127,7 +127,7 @@ class MedicalRecordRepository @Inject constructor(
             }
 
             if (collected.isEmpty() && failureMessage != null) {
-                cachedRecords() ?: Result.Error(failureMessage ?: "Failed to get medical records")
+                cachedRecords() ?: Result.Error(failureMessage)
             } else {
                 if (page > MAX_PAGES && lastPage > MAX_PAGES) {
                     Log.w(TAG, "getMedicalRecords: berhenti di batas $MAX_PAGES halaman (last_page=$lastPage)")

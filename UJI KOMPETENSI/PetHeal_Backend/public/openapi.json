@@ -1762,23 +1762,10 @@
                                                         "null"
                                                     ]
                                                 },
-                                                "refund_bank_name": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "refund_account_number": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "refund_account_holder": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
+                                                "refund_accounts": {
+                                                    "type": "array",
+                                                    "description": "Rekening refund dikelola endpoint terpisah; nomor selalu\ntersamar dan tidak ada klaim verifikasi bank.",
+                                                    "items": {}
                                                 },
                                                 "refund_account_complete": {
                                                     "type": "boolean"
@@ -1814,9 +1801,7 @@
                                                 "role",
                                                 "photo",
                                                 "phone",
-                                                "refund_bank_name",
-                                                "refund_account_number",
-                                                "refund_account_holder",
+                                                "refund_accounts",
                                                 "refund_account_complete",
                                                 "firebase_uid",
                                                 "created_at",
@@ -1881,27 +1866,6 @@
                                             "string",
                                             "null"
                                         ]
-                                    },
-                                    "refund_bank_name": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "maxLength": 100
-                                    },
-                                    "refund_account_number": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "maxLength": 50
-                                    },
-                                    "refund_account_holder": {
-                                        "type": [
-                                            "string",
-                                            "null"
-                                        ],
-                                        "maxLength": 150
                                     }
                                 }
                             }
@@ -1950,23 +1914,10 @@
                                                         "null"
                                                     ]
                                                 },
-                                                "refund_bank_name": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "refund_account_number": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
-                                                },
-                                                "refund_account_holder": {
-                                                    "type": [
-                                                        "string",
-                                                        "null"
-                                                    ]
+                                                "refund_accounts": {
+                                                    "type": "array",
+                                                    "description": "Rekening refund dikelola endpoint terpisah; nomor selalu\ntersamar dan tidak ada klaim verifikasi bank.",
+                                                    "items": {}
                                                 },
                                                 "refund_account_complete": {
                                                     "type": "boolean"
@@ -2002,9 +1953,7 @@
                                                 "role",
                                                 "photo",
                                                 "phone",
-                                                "refund_bank_name",
-                                                "refund_account_number",
-                                                "refund_account_holder",
+                                                "refund_accounts",
                                                 "refund_account_complete",
                                                 "firebase_uid",
                                                 "created_at",
@@ -2021,9 +1970,6 @@
                                 }
                             }
                         }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
                     },
                     "429": {
                         "description": "Too many requests",
@@ -2043,6 +1989,9 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -5660,6 +5609,611 @@
                                     },
                                     "required": [
                                         "success",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/devices": {
+            "get": {
+                "operationId": "deviceSecurity.index",
+                "summary": "Daftar perangkat yang masih aktif + ringkasan aktivitas belum dibaca",
+                "tags": [
+                    "DeviceSecurity"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "devices": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "platform": {
+                                                                "type": "string"
+                                                            },
+                                                            "app_version": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "ip_address": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "last_seen_at": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "created_at": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "is_current": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "is_trusted": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "name",
+                                                            "platform",
+                                                            "app_version",
+                                                            "ip_address",
+                                                            "last_seen_at",
+                                                            "created_at",
+                                                            "is_current",
+                                                            "is_trusted"
+                                                        ]
+                                                    }
+                                                },
+                                                "current_device_id": {
+                                                    "type": "string"
+                                                },
+                                                "unread_security_events": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "devices",
+                                                "current_device_id",
+                                                "unread_security_events"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "success",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/auth/devices/{device}": {
+            "patch": {
+                "operationId": "deviceSecurity.update",
+                "summary": "Ganti nama perangkat agar mudah dikenali (\"HP Ibu\", \"Tablet Klinik\")",
+                "tags": [
+                    "DeviceSecurity"
+                ],
+                "parameters": [
+                    {
+                        "name": "device",
+                        "in": "path",
+                        "required": true,
+                        "description": "The device ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "minLength": 2,
+                                        "maxLength": 60
+                                    }
+                                },
+                                "required": [
+                                    "name"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Nama perangkat diperbarui."
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "platform": {
+                                                    "type": "string"
+                                                },
+                                                "app_version": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "ip_address": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last_seen_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "created_at": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "is_current": {
+                                                    "type": "boolean"
+                                                },
+                                                "is_trusted": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "id",
+                                                "name",
+                                                "platform",
+                                                "app_version",
+                                                "ip_address",
+                                                "last_seen_at",
+                                                "created_at",
+                                                "is_current",
+                                                "is_trusted"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "success",
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "deviceSecurity.destroy",
+                "summary": "Keluarkan satu perangkat (token-nya langsung tidak berlaku)",
+                "tags": [
+                    "DeviceSecurity"
+                ],
+                "parameters": [
+                    {
+                        "name": "device",
+                        "in": "path",
+                        "required": true,
+                        "description": "The device ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Perangkat berhasil dikeluarkan."
+                                        }
+                                    },
+                                    "required": [
+                                        "success",
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "const": "current_device"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Ini perangkat yang sedang Anda pakai. Gunakan \"Keluar\" untuk mengakhiri sesi ini."
+                                        }
+                                    },
+                                    "required": [
+                                        "success",
+                                        "code",
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                }
+            }
+        },
+        "/auth/security-events": {
+            "get": {
+                "operationId": "deviceSecurity.events",
+                "summary": "Riwayat aktivitas keamanan (terbaru dulu)",
+                "tags": [
+                    "DeviceSecurity"
+                ],
+                "parameters": [
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 50
+                        }
+                    },
+                    {
+                        "name": "severity",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "info",
+                                "warning",
+                                "critical",
+                                null
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer"
+                                                    },
+                                                    "type": {
+                                                        "type": "string"
+                                                    },
+                                                    "severity": {
+                                                        "type": "string"
+                                                    },
+                                                    "title": {
+                                                        "type": "string"
+                                                    },
+                                                    "description": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "device_name": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "ip_address": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    },
+                                                    "read": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "created_at": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "type",
+                                                    "severity",
+                                                    "title",
+                                                    "description",
+                                                    "device_name",
+                                                    "ip_address",
+                                                    "read",
+                                                    "created_at"
+                                                ]
+                                            }
+                                        },
+                                        "pagination": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer"
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                },
+                                                "per_page": {
+                                                    "type": "integer"
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "last_page",
+                                                "per_page",
+                                                "total"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "unread": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "unread"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "success",
+                                        "data",
+                                        "pagination",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/auth/security-events/read": {
+            "post": {
+                "operationId": "deviceSecurity.markEventsRead",
+                "summary": "Tandai semua aktivitas sudah dibaca",
+                "tags": [
+                    "DeviceSecurity"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Aktivitas keamanan ditandai sudah dibaca."
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "updated": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "updated"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "success",
+                                        "message",
                                         "data"
                                     ]
                                 }
@@ -24128,6 +24682,736 @@
                 "security": []
             }
         },
+        "/banks": {
+            "get": {
+                "operationId": "refundAccount.banks",
+                "tags": [
+                    "RefundAccount"
+                ],
+                "parameters": [
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 60
+                        }
+                    },
+                    {
+                        "name": "category",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "enum": [
+                                "bumn",
+                                "swasta_nasional",
+                                "bpd",
+                                "syariah",
+                                "asing",
+                                "digital",
+                                "ewallet",
+                                null
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "banks": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "total": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "policy": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "official_bank_verification": {
+                                                            "type": "boolean"
+                                                        },
+                                                        "fallback_min_length": {
+                                                            "type": "integer"
+                                                        },
+                                                        "fallback_max_length": {
+                                                            "type": "integer"
+                                                        },
+                                                        "note": {
+                                                            "type": "string",
+                                                            "const": "PetHeal hanya memeriksa format dan panjang nomor sesuai aturan yang dikonfigurasi. PetHeal tidak dapat memastikan rekening aktif atau nama pemilik terdaftar di bank."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "official_bank_verification",
+                                                        "fallback_min_length",
+                                                        "fallback_max_length",
+                                                        "note"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "banks",
+                                                "total",
+                                                "policy"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "success",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/banks/{code}/validation-rules": {
+            "get": {
+                "operationId": "refundAccount.validationRules",
+                "summary": "Aturan validasi satu bank, termasuk status sumber aturannya",
+                "tags": [
+                    "RefundAccount"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "success",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                }
+            }
+        },
+        "/auth/refund-accounts/validate": {
+            "post": {
+                "operationId": "refundAccount.validateAccount",
+                "summary": "Validasi format tanpa menyimpan apa pun",
+                "tags": [
+                    "RefundAccount"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BankAccountValidateRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "valid": {
+                                                    "type": "boolean"
+                                                },
+                                                "errors": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "bank_id": {
+                                                            "type": "string",
+                                                            "const": "Bank yang dipilih tidak dikenal."
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "bank_id"
+                                                    ]
+                                                },
+                                                "bank": {
+                                                    "type": [
+                                                        "object",
+                                                        "null"
+                                                    ],
+                                                    "properties": {
+                                                        "code": {
+                                                            "type": "string"
+                                                        },
+                                                        "name": {
+                                                            "type": "string"
+                                                        },
+                                                        "short_name": {
+                                                            "type": [
+                                                                "string",
+                                                                "null"
+                                                            ]
+                                                        },
+                                                        "category": {
+                                                            "type": "string"
+                                                        },
+                                                        "min_length": {
+                                                            "type": "integer"
+                                                        },
+                                                        "max_length": {
+                                                            "type": "integer"
+                                                        },
+                                                        "length_label": {
+                                                            "type": "string"
+                                                        },
+                                                        "rule_status": {
+                                                            "type": "string"
+                                                        },
+                                                        "rule_label": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                                "Aturan panjang terverifikasi",
+                                                                "Aturan panjang belum terverifikasi",
+                                                                "Kebijakan format internal PetHeal"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "code",
+                                                        "name",
+                                                        "short_name",
+                                                        "category",
+                                                        "min_length",
+                                                        "max_length",
+                                                        "length_label",
+                                                        "rule_status",
+                                                        "rule_label"
+                                                    ]
+                                                },
+                                                "account_number_masked": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "account_holder_name": {
+                                                    "type": "string",
+                                                    "const": ""
+                                                },
+                                                "name_matches_profile": {
+                                                    "type": "boolean"
+                                                },
+                                                "name_warning": {
+                                                    "type": "string",
+                                                    "const": ""
+                                                },
+                                                "note": {
+                                                    "type": "string",
+                                                    "const": "Validasi format tidak memastikan rekening aktif atau kepemilikan rekening."
+                                                }
+                                            },
+                                            "required": [
+                                                "valid",
+                                                "errors",
+                                                "bank",
+                                                "account_number_masked",
+                                                "account_holder_name",
+                                                "name_matches_profile",
+                                                "name_warning",
+                                                "note"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "success",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/auth/refund-accounts": {
+            "get": {
+                "operationId": "refundAccount.index",
+                "tags": [
+                    "RefundAccount"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "accounts": {
+                                                    "type": "array",
+                                                    "items": {}
+                                                },
+                                                "total": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                },
+                                                "has_primary": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "accounts",
+                                                "total",
+                                                "has_primary"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "success",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "refundAccount.store",
+                "tags": [
+                    "RefundAccount"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreRefundAccountRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Rekening berhasil disimpan. Format sesuai; status belum diverifikasi bank."
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "success",
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/auth/refund-accounts/{refundAccount}": {
+            "put": {
+                "operationId": "refundAccount.update",
+                "tags": [
+                    "RefundAccount"
+                ],
+                "parameters": [
+                    {
+                        "name": "refundAccount",
+                        "in": "path",
+                        "required": true,
+                        "description": "The refund account ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateRefundAccountRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Rekening berhasil diperbarui."
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "success",
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "refundAccount.destroy",
+                "tags": [
+                    "RefundAccount"
+                ],
+                "parameters": [
+                    {
+                        "name": "refundAccount",
+                        "in": "path",
+                        "required": true,
+                        "description": "The refund account ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Rekening berhasil dihapus."
+                                        }
+                                    },
+                                    "required": [
+                                        "success",
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                }
+            }
+        },
+        "/auth/refund-accounts/{refundAccount}/primary": {
+            "post": {
+                "operationId": "refundAccount.setPrimary",
+                "tags": [
+                    "RefundAccount"
+                ],
+                "parameters": [
+                    {
+                        "name": "refundAccount",
+                        "in": "path",
+                        "required": true,
+                        "description": "The refund account ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "success": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "Rekening utama berhasil diubah."
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {}
+                                        }
+                                    },
+                                    "required": [
+                                        "success",
+                                        "message",
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                }
+            }
+        },
         "/services": {
             "get": {
                 "operationId": "service.index",
@@ -28284,6 +29568,40 @@
             }
         },
         "schemas": {
+            "BankAccountValidateRequest": {
+                "type": "object",
+                "properties": {
+                    "bank_id": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "bank_code": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 30
+                    },
+                    "account_number": {
+                        "type": "string",
+                        "maxLength": 40
+                    },
+                    "account_holder_name": {
+                        "type": "string",
+                        "maxLength": 150
+                    },
+                    "ownership_confirmed": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "account_number",
+                    "account_holder_name"
+                ],
+                "title": "BankAccountValidateRequest"
+            },
             "Booking": {
                 "type": "object",
                 "properties": {
@@ -29474,6 +30792,76 @@
                 ],
                 "title": "Service"
             },
+            "StoreRefundAccountRequest": {
+                "type": "object",
+                "properties": {
+                    "bank_id": {
+                        "type": "integer"
+                    },
+                    "account_number": {
+                        "type": "string",
+                        "maxLength": 40
+                    },
+                    "account_holder_name": {
+                        "type": "string",
+                        "maxLength": 150
+                    },
+                    "ownership_confirmed": {
+                        "enum": [
+                            "yes",
+                            "on",
+                            "1",
+                            1,
+                            "true",
+                            true
+                        ]
+                    },
+                    "is_primary": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "bank_id",
+                    "account_number",
+                    "account_holder_name"
+                ],
+                "title": "StoreRefundAccountRequest"
+            },
+            "UpdateRefundAccountRequest": {
+                "type": "object",
+                "properties": {
+                    "bank_id": {
+                        "type": "integer"
+                    },
+                    "account_number": {
+                        "type": "string",
+                        "maxLength": 40
+                    },
+                    "account_holder_name": {
+                        "type": "string",
+                        "maxLength": 150
+                    },
+                    "ownership_confirmed": {
+                        "enum": [
+                            "yes",
+                            "on",
+                            "1",
+                            1,
+                            "true",
+                            true
+                        ]
+                    },
+                    "is_primary": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "bank_id",
+                    "account_number",
+                    "account_holder_name"
+                ],
+                "title": "UpdateRefundAccountRequest"
+            },
             "Vaccination": {
                 "type": "object",
                 "properties": {
@@ -29630,6 +31018,25 @@
             },
             "ModelNotFoundException": {
                 "description": "Not found",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview."
+                                }
+                            },
+                            "required": [
+                                "message"
+                            ]
+                        }
+                    }
+                }
+            },
+            "AuthorizationException": {
+                "description": "Authorization error",
                 "content": {
                     "application/json": {
                         "schema": {

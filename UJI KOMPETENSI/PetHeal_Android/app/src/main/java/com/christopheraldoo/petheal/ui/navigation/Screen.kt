@@ -146,6 +146,7 @@ sealed class Screen(val route: String) {
     // ── Notifications & Settings ────────────────────────────────────────────
     object Notifications : Screen("notifications")
     object PrivacySecurity : Screen("privacy-security")
+    object DevicesSecurity : Screen("devices-security")
     object HelpSupport : Screen("help-support")
     object About : Screen("about")
 

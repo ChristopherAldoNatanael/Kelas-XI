@@ -43,6 +43,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.christopheraldoo.petheal.BuildConfig
 import com.christopheraldoo.petheal.R
 import com.christopheraldoo.petheal.ui.components.CaptchaField
+import com.christopheraldoo.petheal.ui.components.PasswordStrengthMeter
 import com.christopheraldoo.petheal.ui.components.TurnstileBox
 import com.christopheraldoo.petheal.ui.components.Dimens
 import com.christopheraldoo.petheal.ui.theme.OnBackground
@@ -150,8 +151,6 @@ fun RegisterScreen(
     val nameIssue = if (name.isBlank()) null else SecurityInputs.nameError(name)
     val emailIssue = if (email.isBlank()) null else SecurityInputs.emailError(email)
     val passwordIssue = if (password.isBlank()) null else SecurityInputs.passwordError(password)
-    val passwordRules = SecurityInputs.passwordRules(password)
-    val passwordStrength = SecurityInputs.passwordStrength(password)
     // Nomor dinormalkan ke bentuk 08… sebelum dikirim, jadi data pasien di sisi
     // admin selalu satu format dan tautan WhatsApp-nya tidak perlu ditebak.
     val normalizedPhone = canonicalPhoneInput(phone)
@@ -467,49 +466,8 @@ fun RegisterScreen(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // Indikator kekuatan: memberi alasan, bukan sekadar "lemah".
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(Outline)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .fillMaxWidth(passwordStrength)
-                            .clip(RoundedCornerShape(50))
-                            .background(
-                                when {
-                                    passwordStrength >= 0.85f -> AuthPrimary
-                                    passwordStrength >= 0.55f -> Brand.amber
-                                    else -> Brand.rose
-                                }
-                            )
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    passwordRules.forEach { rule ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = if (rule.satisfied) Icons.Filled.CheckCircle
-                                              else Icons.Outlined.RadioButtonUnchecked,
-                                contentDescription = null,
-                                tint = if (rule.satisfied) AuthPrimary else Outline,
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = rule.label,
-                                fontSize = 11.5.sp,
-                                color = if (rule.satisfied) AuthTextSecondary else AuthTextSecondary
-                            )
-                        }
-                    }
-                }
+                // Komponen sama dipakai layar atur ulang sandi.
+                PasswordStrengthMeter(password = password)
 
                 if (passwordIssue != null) {
                     Spacer(modifier = Modifier.height(4.dp))

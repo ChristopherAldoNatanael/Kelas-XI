@@ -1,5 +1,7 @@
 package com.christopheraldoo.petheal.data.remote
 
+import android.os.Build
+import com.christopheraldoo.petheal.BuildConfig
 import com.christopheraldoo.petheal.data.local.PreferencesManager
 import com.christopheraldoo.petheal.data.local.SessionEvents
 import com.christopheraldoo.petheal.di.ApplicationScope
@@ -92,9 +94,13 @@ class NetworkInterceptor @Inject constructor(
             builder.header("Authorization", "Bearer $token")
         }
 
-        // Kunci percobaan login per perangkat: server mengunci perangkat ini
-        // setelah kata sandi salah berulang (salah ke-3 = 1 menit, menaik).
+        // Identitas perangkat (stabil): dipakai untuk lockout per perangkat,
+        // daftar "Perangkat yang masuk", dan pengenalan login dari perangkat
+        // baru. Nama perangkat hanya label yang bisa diganti pengguna.
         builder.header("X-Device-Id", preferencesManager.deviceId())
+        builder.header("X-Device-Name", DEVICE_NAME)
+        builder.header("X-Platform", "android")
+        builder.header("X-App-Version", BuildConfig.VERSION_NAME)
 
         // PHASE 7: tenant hint. Backend memvalidasi bila ada (403 saat tidak
         // cocok); katalog anonim juga mengirim ?clinic_slug=.
@@ -123,6 +129,17 @@ class NetworkInterceptor @Inject constructor(
 
     private companion object {
         const val CACHE_WAIT_TIMEOUT_MS = 1_500L
+
+        /** Contoh: "Xiaomi Redmi Note 12". Cukup untuk dikenali pemilik akun. */
+        val DEVICE_NAME: String = run {
+            val brand = Build.MANUFACTURER
+                .replaceFirstChar { it.uppercase() }
+                .ifBlank { "Android" }
+            val model = Build.MODEL.ifBlank { "" }
+
+            if (model.startsWith(brand, ignoreCase = true)) model.trim()
+            else "$brand $model".trim()
+        }
 
         // 401 tidak boleh menghapus percobaan login/register/reset itu sendiri
         // (tidak ada sesi untuk dihapus, dan error field akan tertutup alur

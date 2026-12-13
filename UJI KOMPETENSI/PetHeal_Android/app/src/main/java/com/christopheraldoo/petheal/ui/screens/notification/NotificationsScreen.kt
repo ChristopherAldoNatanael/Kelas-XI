@@ -106,6 +106,7 @@ fun NotificationsScreen(
     onOpenBookings: () -> Unit = {},
     onOpenPets: () -> Unit = {},
     onOpenCaregivers: () -> Unit = {},
+    onOpenDevicesSecurity: () -> Unit = {},
     viewModel: NotificationsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateLifecycleAware()
@@ -269,6 +270,10 @@ fun NotificationsScreen(
                                     notif.type == "booking_reminder" ||
                                     notif.type == "payment_reminder" -> ({ onOpenBookings() })
                                 notif.type == "vaccination_reminder" -> ({ onOpenPets() })
+                                // Peringatan keamanan dibuat server (login perangkat
+                                // baru, banyak IP, percobaan masuk gagal). Tujuan
+                                // satu-satunya adalah layar Perangkat & Keamanan.
+                                notif.type == "security" -> ({ onOpenDevicesSecurity() })
                                 else -> null
                             }
                             NotificationCard(

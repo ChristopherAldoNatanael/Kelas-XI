@@ -37,10 +37,7 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Register any application services.
      */
-    public function register(): void
-    {
-        //
-    }
+    public function register(): void {}
 
     /**
      * Bootstrap any application services.
@@ -230,6 +227,13 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('uploads', function (Request $request) {
             return Limit::perMinute(10)->by($request->user()?->id ?: $request->ip());
+        });
+
+        // Pembukaan data sensitif di panel admin (mis. nomor rekening tujuan
+        // refund). Batasnya rendah karena aksi ini tercatat di audit log dan
+        // tidak perlu diulang terus-menerus dalam satu sesi kerja.
+        RateLimiter::for('admin-sensitive', function (Request $request) {
+            return Limit::perMinute(6)->by('admin-sensitive|'.($request->user()?->id ?: $request->ip()));
         });
 
         RateLimiter::for('payment', function (Request $request) {

@@ -55,3 +55,43 @@ fun formatDateSafe(value: String?, pattern: String): String {
         }
     }
 }
+
+/**
+ * Waktu relatif untuk aktivitas keamanan: "baru saja", "5 menit lalu",
+ * "2 jam lalu", "3 hari lalu", lalu tanggal untuk yang lebih lama.
+ *
+ * Menerima ISO-8601 dari server (dengan zona waktu) maupun datetime lokal
+ * (format lama tanpa zona). Nilai rusak/kosong tidak pernah melempar exception.
+ */
+fun formatRelativeTime(
+    value: String?,
+    now: java.time.LocalDateTime = java.time.LocalDateTime.now()
+): String {
+    if (value.isNullOrBlank()) return "-"
+
+    val moment: java.time.LocalDateTime? = try {
+        java.time.OffsetDateTime.parse(value)
+            .atZoneSameInstant(java.time.ZoneId.systemDefault())
+            .toLocalDateTime()
+    } catch (_: Exception) {
+        try {
+            java.time.LocalDateTime.parse(value.replace(" ", "T").take(19))
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    // Nilai yang tidak bisa dibaca lebih baik ditampilkan sebagai "-" daripada
+    // potongan teks acak di riwayat keamanan.
+    if (moment == null) return "-"
+
+    val minutes = java.time.Duration.between(moment, now).toMinutes()
+
+    return when {
+        minutes < 1L -> "baru saja"
+        minutes < 60L -> "$minutes menit lalu"
+        minutes < 24L * 60L -> "${minutes / 60} jam lalu"
+        minutes < 7L * 24L * 60L -> "${minutes / (24 * 60)} hari lalu"
+        else -> formatDateSafe(value, "d MMM yyyy")
+    }
+}

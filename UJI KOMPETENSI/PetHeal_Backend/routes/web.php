@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\AdminPasswordResetController;
 use App\Http\Controllers\Admin\AdminTwoFactorController;
+use App\Http\Controllers\Admin\BankController;
 use App\Http\Controllers\Admin\BookingController;
 use App\Http\Controllers\Admin\ClinicalWorkspaceController;
 use App\Http\Controllers\Admin\ClinicClosureController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\Admin\PetShopProductController;
 use App\Http\Controllers\Admin\PetShopSalesController;
 use App\Http\Controllers\Admin\PrivacyRequestController;
 use App\Http\Controllers\Admin\QueueController;
+use App\Http\Controllers\Admin\RefundAccountController;
 use App\Http\Controllers\Admin\ServiceCategoryController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\ServiceRequestController;
@@ -219,6 +221,15 @@ Route::middleware(['admin.auth'])->prefix('admin')->name('admin.')->group(functi
         Route::post('/service-categories', [ServiceCategoryController::class, 'store'])->name('service-categories.store');
         Route::put('/service-categories/{serviceCategory}', [ServiceCategoryController::class, 'update'])->name('service-categories.update');
         Route::delete('/service-categories/{serviceCategory}', [ServiceCategoryController::class, 'destroy'])->name('service-categories.destroy');
+
+        // Katalog bank lokal: mengubah batas panjang/status aturan bukan
+        // wewenang klinik, jadi hanya super_admin.
+        Route::get('/banks', [BankController::class, 'index'])->name('banks.index');
+        Route::put('/banks/{bank}', [BankController::class, 'update'])->name('banks.update');
+
+        // Peninjauan rekening refund lintas klinik (nomor selalu disamarkan).
+        Route::get('/refund-accounts', [RefundAccountController::class, 'index'])->name('refund-accounts.index');
+        Route::post('/refund-accounts/{refundAccount}/review', [RefundAccountController::class, 'review'])->name('refund-accounts.review');
     });
 
     // Laporan bulanan terpadu: kunjungan, pendapatan, retensi, no-show.
@@ -314,6 +325,11 @@ Route::middleware(['admin.auth'])->prefix('admin')->name('admin.')->group(functi
     Route::post('/bookings/{id}/complete', [BookingController::class, 'complete'])->name('bookings.complete');
     Route::post('/bookings/{id}/cancel', [BookingController::class, 'cancel'])->name('bookings.cancel');
     Route::post('/bookings/{id}/send-reminder', [BookingController::class, 'sendReminder'])->name('bookings.send-reminder');
+    // Nomor rekening tujuan refund hanya dikirim lewat aksi eksplisit dan
+    // setiap pembukaan tercatat di audit log (lihat BookingController).
+    Route::post('/bookings/{id}/refund-account/reveal', [BookingController::class, 'revealRefundAccount'])
+        ->middleware('throttle:admin-sensitive')
+        ->name('bookings.refund-account.reveal');
     Route::get('/export/bookings', [BookingController::class, 'exportPdf'])->name('bookings.export');
 
     // Doctors

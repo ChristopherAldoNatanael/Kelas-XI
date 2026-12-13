@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Traits\HasPhotoUrl;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -37,9 +38,8 @@ class User extends Authenticatable
         'password',
         'role',
         'phone',
-        'refund_bank_name',
-        'refund_account_number',
-        'refund_account_holder',
+        // Kolom rekening lama (`refund_*`) tidak lagi mass-assignable: satu-
+        // satunya jalur adalah `user_refund_accounts` lewat RefundAccountManager.
         'photo',
         'clinic_id',
         'email_verified_at',
@@ -54,6 +54,12 @@ class User extends Authenticatable
         'disabled_at',
         'email_verified_at',
         'password_policy_version',
+        'refund_bank_code',
+        'refund_account_verified_name',
+        'refund_account_verified_at',
+        'refund_account_status',
+        'refund_account_provider',
+        'refund_account_provider_ref',
         'two_factor_secret',
         'two_factor_confirmed_at',
     ];
@@ -85,6 +91,11 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        // Sisa kolom rekening plaintext dari versi lama. Sudah dikosongkan
+        // migrasi 2026_12_12_000001, tetap disembunyikan sebagai pengaman.
+        'refund_account_number',
+        'refund_account_holder',
+        'refund_bank_name',
     ];
 
     /**
@@ -102,6 +113,12 @@ class User extends Authenticatable
             'disabled_at' => 'datetime',
             'last_login_at' => 'datetime',
         ];
+    }
+
+    /** Rekening pengembalian dana milik pengguna (banyak rekening). */
+    public function refundAccounts(): HasMany
+    {
+        return $this->hasMany(UserRefundAccount::class);
     }
 
     /** Staf nonaktif harus ditolak di setiap titik masuk. */

@@ -520,18 +520,51 @@
                             @if($refundable > 0)
                                 {{-- Kontak pasien: pembatalan sering terjadi sebelum pasien
                                      pernah datang, jadi klinik belum punya nomor rekening. --}}
-                                @if($booking->user?->refund_account_number)
-                                    <div class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50/70 px-4 py-3 dark:border-emerald-900/60 dark:bg-emerald-900/20">
-                                        <p class="text-xs font-bold text-emerald-900 dark:text-emerald-200">Rekening pengembalian dana</p>
+                                @php
+                                    // Kode status dari model; label web mengikuti katalog
+                                    // bahasa, fallback ke konstanta model untuk kode baru.
+                                    $refundStatusLabel = fn (string $code, string $fallback): string => trans()->has("admin.refund_accounts.statuses.{$code}")
+                                        ? __("admin.refund_accounts.statuses.{$code}")
+                                        : $fallback;
+                                    $refundAccount = $refundDestination['account'];
+                                @endphp
+                                @if($refundAccount)
+                                    {{-- Nomor hanya tersamar di sini. Nomor utuh dikirim
+                                         lewat tombol di bawah dan setiap pembukaan
+                                         tercatat di audit log. --}}
+                                    <div class="mt-3 rounded-lg border border-emerald-200 bg-emerald-50/70 px-4 py-3 dark:border-emerald-900/60 dark:bg-emerald-900/20"
+                                         data-refund-account-box>
+                                        <p class="text-xs font-bold text-emerald-900 dark:text-emerald-200">{{ __('admin.refund_account_box_title') }}</p>
                                         <p class="mt-1 text-sm font-semibold text-slate-800 dark:text-slate-100">
-                                            {{ $booking->user->refund_bank_name }} · {{ $booking->user->refund_account_number }}
+                                            {{ $refundAccount->bank?->name ?? __('admin.refund_accounts.unknown_bank') }} ·
+                                            <span class="font-mono tabular-nums" data-refund-account-number>{{ $refundAccount->maskedNumber() }}</span>
                                         </p>
                                         <p class="text-[11px] text-slate-600 dark:text-slate-300">
-                                            a.n. {{ $booking->user->refund_account_holder }}
+                                            {{ __('admin.refund_account_box_holder', ['name' => $refundAccount->account_holder_name]) }}
                                         </p>
                                         <p class="mt-1 text-[10px] text-emerald-800/80 dark:text-emerald-200/70">
-                                            Diisi pemilik di aplikasi. Cocokkan dengan nama pasien sebelum transfer.
+                                            {{ $refundStatusLabel($refundAccount->verification_status, $refundAccount->statusLabel()) }}. {{ __('admin.refund_account_box_hint') }}
                                         </p>
+                                        <div class="mt-2 flex flex-wrap items-center gap-2">
+                                            <button type="button"
+                                                    class="admin-btn-secondary"
+                                                    data-refund-reveal="{{ route('admin.bookings.refund-account.reveal', $booking->id) }}">
+                                                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility</span>
+                                                {{ __('admin.refund_account_reveal_button') }}
+                                            </button>
+                                            <span class="text-[10px] leading-4 text-emerald-800/80 dark:text-emerald-200/70">
+                                                {{ __('admin.refund_account_reveal_hint') }}
+                                            </span>
+                                        </div>
+                                        <p class="mt-1 hidden text-[11px] font-semibold text-rose-600" data-refund-reveal-error role="alert"></p>
+                                    </div>
+                                @elseif($refundDestination['has_blocked_only'])
+                                    {{-- Rekening yang ditolak/dinonaktifkan tidak boleh dipakai
+                                         sebagai tujuan transfer, jadi klinik diminta meminta
+                                         rekening baru sebelum mengirim uang. --}}
+                                    <div class="mt-3 rounded-lg border border-amber-200 bg-amber-50/70 px-4 py-3 dark:border-amber-900/60 dark:bg-amber-900/20">
+                                        <p class="text-xs font-bold text-amber-900 dark:text-amber-200">{{ __('admin.refund_account_blocked_title') }}</p>
+                                        <p class="mt-1 text-[11px] leading-5 text-amber-900/80 dark:text-amber-200/80">{{ __('admin.refund_account_blocked_body') }}</p>
                                     </div>
                                 @endif
                                 <div class="mt-3 rounded-lg border border-sky-200 bg-sky-50/60 px-4 py-3 dark:border-sky-900/60 dark:bg-sky-900/20">
@@ -879,6 +912,60 @@
                 document.body.removeChild(area);
                 done();
             }
+        });
+    });
+
+    // ── Nomor rekening tujuan refund ──────────────────────────────────────
+    // Nomor utuh tidak pernah ikut di HTML. Admin memintanya lewat tombol dan
+    // server mencatat permintaan itu di audit log.
+    document.querySelectorAll('[data-refund-reveal]').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const box = button.closest('[data-refund-account-box]');
+            if (!box) return;
+
+            const numberEl = box.querySelector('[data-refund-account-number]');
+            const errorEl = box.querySelector('[data-refund-reveal-error]');
+            const csrf = document.querySelector('meta[name="csrf-token"]');
+            const failedText = @json(__('admin.refund_account_reveal_failed'));
+
+            const showError = function (message) {
+                if (errorEl) {
+                    errorEl.textContent = message;
+                    errorEl.classList.remove('hidden');
+                }
+                button.disabled = false;
+            };
+
+            button.disabled = true;
+            if (errorEl) errorEl.classList.add('hidden');
+
+            fetch(button.getAttribute('data-refund-reveal'), {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': csrf ? csrf.getAttribute('content') : '',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                },
+                credentials: 'same-origin'
+            })
+                .then(function (response) {
+                    return response.json().catch(function () { return {}; })
+                        .then(function (body) { return { ok: response.ok, status: response.status, body: body }; });
+                })
+                .then(function (result) {
+                    const data = result.body && result.body.data;
+
+                    if (!result.ok || !data || !data.account_number) {
+                        const message = (result.body && result.body.message)
+                            || (result.status === 429 ? @json(__('admin.refund_account_reveal_throttled')) : failedText);
+                        showError(message);
+                        return;
+                    }
+
+                    if (numberEl) numberEl.textContent = data.account_number;
+                    button.remove();
+                })
+                .catch(function () { showError(failedText); });
         });
     });
 

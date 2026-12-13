@@ -12,9 +12,8 @@ use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
- * Dua alur uang/komunikasi yang sebelumnya berhenti:
- * - rekening refund harus bisa diisi pemilik;
- * - permintaan layanan harus bisa dibatalkan sebelum menjadi booking.
+ * Permintaan layanan harus bisa dibatalkan sebelum menjadi booking.
+ * (Rekening refund diuji terpisah di RefundAccountApiTest.)
  */
 class RefundAccountAndServiceCancelTest extends TestCase
 {
@@ -59,37 +58,6 @@ class RefundAccountAndServiceCancelTest extends TestCase
             'Authorization' => 'Bearer '.$this->owner->createToken('refund-account')->plainTextToken,
             'Accept' => 'application/json',
         ]);
-    }
-
-    public function test_owner_can_save_and_read_refund_account(): void
-    {
-        $this->api()->putJson('/api/auth/profile', [
-            'refund_bank_name' => 'BCA',
-            'refund_account_number' => '1234567890',
-            'refund_account_holder' => 'Pemilik Refund',
-        ])->assertOk()
-            ->assertJsonPath('data.refund_bank_name', 'BCA')
-            ->assertJsonPath('data.refund_account_complete', true);
-
-        $this->assertDatabaseHas('users', [
-            'id' => $this->owner->id,
-            'refund_bank_name' => 'BCA',
-            'refund_account_number' => '1234567890',
-        ]);
-
-        $this->api()->getJson('/api/auth/profile')
-            ->assertOk()
-            ->assertJsonPath('data.refund_account_holder', 'Pemilik Refund')
-            ->assertJsonPath('data.refund_account_complete', true);
-    }
-
-    public function test_refund_account_cannot_be_saved_partially(): void
-    {
-        $this->api()->putJson('/api/auth/profile', [
-            'refund_bank_name' => 'BCA',
-            'refund_account_number' => '',
-            'refund_account_holder' => '',
-        ])->assertStatus(422);
     }
 
     public function test_owner_can_cancel_service_request_before_booking(): void

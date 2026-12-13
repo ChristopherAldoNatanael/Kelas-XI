@@ -63,6 +63,7 @@ import com.christopheraldoo.petheal.ui.screens.profile.EditProfileScreen
 import com.christopheraldoo.petheal.ui.screens.profile.ProfileScreen
 import com.christopheraldoo.petheal.ui.screens.settings.AboutScreen
 import com.christopheraldoo.petheal.ui.screens.settings.HelpSupportScreen
+import com.christopheraldoo.petheal.ui.screens.settings.DevicesSecurityScreen
 import com.christopheraldoo.petheal.ui.screens.settings.PrivacySecurityScreen
 import com.christopheraldoo.petheal.ui.screens.payment.PaymentScreen
 import com.christopheraldoo.petheal.ui.screens.caregiver.CaregiverHubScreen
@@ -870,6 +871,7 @@ fun PetHealNavHost(
                     goTo(Screen.PetShopOrderDetail.createRoute(orderId))
                 },
                 onOpenCaregivers = { goTo(Screen.CaregiverHub.route) },
+                onOpenDevicesSecurity = { goTo(Screen.DevicesSecurity.route) },
                 // Kelas bug yang sama dengan PetDetail: buka tab dari
                 // sub-halaman wajib lewat mekanisme tab, bukan navigate().
                 onOpenBookings = { navigateTab(com.christopheraldoo.petheal.ui.components.PetHealTab.Bookings) },
@@ -880,6 +882,13 @@ fun PetHealNavHost(
         // Settings Screens
         composable(Screen.PrivacySecurity.route) {
             PrivacySecurityScreen(
+                onNavigateBack = { goBack() },
+                onNavigateToDevices = { goTo(Screen.DevicesSecurity.route) }
+            )
+        }
+
+        composable(Screen.DevicesSecurity.route) {
+            DevicesSecurityScreen(
                 onNavigateBack = { goBack() }
             )
         }

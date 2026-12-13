@@ -1341,13 +1341,15 @@ class AdminAuthController extends Controller
     /**
      * Update admin password — wajib kode verifikasi email.
      *
-     * Urutan sengaja: cek password lama dulu (kesalahan ketik umum tidak
-     * menghabiskan percobaan kode), baru verifikasi kode, baru simpan.
+     * Kata sandi saat ini sengaja TIDAK diminta. Admin yang benar-benar lupa
+     * sandinya tetap harus bisa menggantinya setelah berhasil masuk, dan
+     * verifikasi ulang tetap ada: kode 6 digit yang dikirim ke email akun
+     * (jalur yang sama dengan reset sandi). Tanpa sesi admin yang sah DAN kode
+     * itu, permintaan tetap ditolak.
      */
     public function updatePassword(Request $request, PasswordOtpFlow $flow)
     {
         $request->validate([
-            'current_password' => 'required|string',
             'new_password' => ['required', 'string', 'confirmed', new StrongPassword],
             'code' => ['required', 'array', 'size:6'],
             'code.*' => ['required', 'digits:1'],
@@ -1358,10 +1360,6 @@ class AdminAuthController extends Controller
         ]);
 
         $admin = Auth::user();
-
-        if (! Hash::check($request->input('current_password'), $admin->password)) {
-            return back()->withErrors(['current_password' => __('auth.password_incorrect')]);
-        }
 
         $result = $flow->verify(
             $admin,

@@ -66,6 +66,7 @@ import com.christopheraldoo.petheal.R
 import com.christopheraldoo.petheal.data.model.CaptchaConfig
 import com.christopheraldoo.petheal.data.repository.Result
 import com.christopheraldoo.petheal.ui.components.OtpInput
+import com.christopheraldoo.petheal.ui.components.PasswordStrengthMeter
 import com.christopheraldoo.petheal.ui.components.TurnstileBox
 import com.christopheraldoo.petheal.util.SecurityInputs
 import com.christopheraldoo.petheal.ui.theme.Error
@@ -544,7 +545,7 @@ internal fun ResetPasswordSheet(
                             )
                         )
                         Spacer(modifier = Modifier.height(12.dp))
-                        PasswordStrength(password = password)
+                        PasswordStrengthMeter(password = password)
                     }
 
                     else -> Column(
@@ -658,59 +659,5 @@ internal fun ResetPasswordSheet(
                 }
             }
         }
-    }
-}
-
-/**
- * Tiga batang tipis + satu kalimat yang menyebut aturan yang belum terpenuhi.
- * Sengaja bukan skor angka: user hanya perlu tahu apa yang harus ditambahkan.
- */
-@Composable
-private fun PasswordStrength(password: String) {
-    val rules = SecurityInputs.passwordRules(password)
-    val hasLength = rules[0].satisfied
-    val hasMixedCase = rules[1].satisfied && rules[2].satisfied
-    val hasDigitOrSymbol = rules[3].satisfied && rules[4].satisfied
-    val score = listOf(hasLength, hasMixedCase, hasDigitOrSymbol).count { it }
-
-    val caption = when {
-        !hasLength -> stringResource(R.string.reset_rule_length)
-        !password.any { it.isUpperCase() } -> stringResource(R.string.reset_rule_case)
-        !hasDigitOrSymbol -> stringResource(R.string.reset_rule_digit)
-        else -> stringResource(R.string.reset_strength_strong)
-    }
-    val activeColor = when {
-        score <= 1 -> ErrorStrong
-        score == 2 -> Tertiary
-        else -> SuccessDeep
-    }
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            repeat(3) { index ->
-                val filled = index < score
-                val color by animateColorAsState(
-                    targetValue = if (filled) activeColor else Outline,
-                    animationSpec = tween(220),
-                    label = "pw-strength-$index"
-                )
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(color)
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(7.dp))
-        Text(
-            text = caption,
-            fontSize = 11.sp,
-            color = if (score >= 3) SuccessDeep else TextSecondary
-        )
     }
 }

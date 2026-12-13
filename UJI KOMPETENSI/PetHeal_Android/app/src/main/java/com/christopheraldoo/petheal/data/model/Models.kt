@@ -11,9 +11,8 @@ data class User(
     val role: String? = null,
     val phone: String? = null,
     val photo: String? = null,
-    @SerializedName("refund_bank_name") val refundBankName: String? = null,
-    @SerializedName("refund_account_number") val refundAccountNumber: String? = null,
-    @SerializedName("refund_account_holder") val refundAccountHolder: String? = null,
+    /** Rekening refund dikelola endpoint terpisah; nomor selalu tersamar. */
+    @SerializedName("refund_accounts") val refundAccounts: List<RefundAccountData> = emptyList(),
     @SerializedName("refund_account_complete") val refundAccountComplete: Boolean = false,
     // PHASE 7: backend binds every user to one clinic (userResponse includes it).
     val clinic: ClinicRef? = null,

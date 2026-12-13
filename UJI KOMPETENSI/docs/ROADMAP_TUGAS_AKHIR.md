@@ -28,9 +28,10 @@
 | Manual pengguna | ✅ Selesai | `docs/ta/MANUAL_ADMIN.md`, `MANUAL_DOKTER.md`, `MANUAL_PEMILIK.md` |
 | Matriks uji black-box | ✅ Selesai | `docs/ta/MATRIKS_PENGUJIAN.md` |
 | Usability test | ✅ Instrumen siap | `docs/ta/INSTRUMEN_USABILITY.md` (perlu dijalankan) |
+| Perangkat & keamanan akun | ✅ Selesai | `PetHeal_Backend/docs/SECURITY_DEVICES.md`, `tests/Feature/AuthDeviceSecurityTest.php` (13 test) |
 
-Angka uji terakhir: **780 test backend**, **124 test Android**, **8 test E2E**,
-**134 operasi API** terdokumentasi, Pint & Larastan hijau.
+Angka uji terakhir: **793 test backend**, **129 test Android**, **8 test E2E**,
+**139 operasi API** terdokumentasi, Pint & Larastan hijau.
 
 ---
 

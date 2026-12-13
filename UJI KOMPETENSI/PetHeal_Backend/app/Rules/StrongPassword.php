@@ -41,6 +41,35 @@ class StrongPassword implements ValidationRule
         private readonly ?string $identityEmail = null,
     ) {}
 
+    /**
+     * Syarat kebijakan dalam urutan tampil, dipakai semua indikator kekuatan
+     * sandi di web. Label sengaja disimpan di sini supaya checklist di halaman
+     * mana pun tidak pernah berbeda dari aturan yang benar-benar ditegakkan.
+     *
+     * @return array<string, string>
+     */
+    public static function uiRules(): array
+    {
+        return [
+            'length' => 'Minimal '.self::MIN_LENGTH.' karakter',
+            'upper' => 'Ada huruf besar',
+            'lower' => 'Ada huruf kecil',
+            'digit' => 'Ada angka',
+            'common' => 'Bukan kata sandi umum',
+        ];
+    }
+
+    /**
+     * Daftar kata sandi umum (huruf kecil) untuk pemeriksaan cepat di peramban.
+     * Server tetap menjadi penentu akhir.
+     *
+     * @return list<string>
+     */
+    public static function commonPasswords(): array
+    {
+        return self::COMMON;
+    }
+
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
         if (! is_string($value)) {

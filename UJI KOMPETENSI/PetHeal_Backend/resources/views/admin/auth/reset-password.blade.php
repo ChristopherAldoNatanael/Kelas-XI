@@ -74,7 +74,10 @@
 
         <div class="field">
             <label for="password">{{ __('auth.reset_new_password') }}</label>
-            <input id="password" type="password" name="password" required autocomplete="new-password" placeholder="{{ __('auth.reset_password_placeholder') }}">
+            <input id="password" type="password" name="password" required autocomplete="new-password"
+                   aria-describedby="pws-status-password pws-rules-password"
+                   placeholder="{{ __('auth.reset_password_placeholder') }}">
+            <x-password-strength for="password" />
         </div>
 
         <div class="field">

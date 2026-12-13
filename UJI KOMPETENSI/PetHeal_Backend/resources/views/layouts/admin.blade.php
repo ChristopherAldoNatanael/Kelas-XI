@@ -101,7 +101,9 @@
                 'bookings' => route('admin.bookings.index'),
                 'payments' => route('admin.payments.index'),
             ],
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
+            // JSON_HEX_* mencegah teks yang memuat "</script>" menutup tag lebih
+            // awal (flash message/terjemahan bisa memuat teks dari pengguna).
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}
     </script>
     <div id="sidebar-backdrop" class="fixed inset-0 z-50 hidden bg-slate-950/50 backdrop-blur-sm lg:hidden"></div>
 
@@ -523,6 +525,22 @@
                         @endif
                         <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">category</span>
                         <span class="sidebar-text">{{ __('clinics.service_categories') }}</span>
+                    </a>
+                    <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.banks.*') ? 'active-nav-item' : '' }} relative"
+                       href="{{ route('admin.banks.index') }}" @if(request()->routeIs('admin.banks.*')) aria-current="page" @endif>
+                        @if(request()->routeIs('admin.banks.*'))
+                        <div class="active-indicator" aria-hidden="true"></div>
+                        @endif
+                        <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">account_balance</span>
+                        <span class="sidebar-text">{{ __('menu.bank_catalog') }}</span>
+                    </a>
+                    <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.refund-accounts.*') ? 'active-nav-item' : '' }} relative"
+                       href="{{ route('admin.refund-accounts.index') }}" @if(request()->routeIs('admin.refund-accounts.*')) aria-current="page" @endif>
+                        @if(request()->routeIs('admin.refund-accounts.*'))
+                        <div class="active-indicator" aria-hidden="true"></div>
+                        @endif
+                        <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">receipt_long</span>
+                        <span class="sidebar-text">{{ __('menu.refund_accounts') }}</span>
                     </a>
                     @endif
                     {{-- Profil klinik bukan halaman terpisah lagi: hidup sebagai

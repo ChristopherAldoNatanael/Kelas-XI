@@ -169,7 +169,10 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    // Null = ikut skema APP_URL: instalasi https otomatis memakai cookie Secure,
+    // sedangkan pengembangan lokal (http://127.0.0.1) tetap bisa login. Nilai
+    // eksplisit di .env selalu menang.
+    'secure' => env('SESSION_SECURE_COOKIE', str_starts_with((string) env('APP_URL', ''), 'https://')),
 
     /*
     |--------------------------------------------------------------------------

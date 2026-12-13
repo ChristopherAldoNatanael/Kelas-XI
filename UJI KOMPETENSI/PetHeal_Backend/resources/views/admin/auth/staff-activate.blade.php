@@ -40,7 +40,10 @@
         <div class="field">
             <label for="password">Kata sandi baru</label>
             <input id="password" type="password" name="password" required autofocus
-                   autocomplete="new-password" minlength="8" placeholder="Minimal 8 karakter, ada huruf besar, huruf kecil, dan angka">
+                   autocomplete="new-password" minlength="8"
+                   aria-describedby="pws-status-password pws-rules-password"
+                   placeholder="Minimal 8 karakter, ada huruf besar, huruf kecil, dan angka">
+            <x-password-strength for="password" />
             <p class="hint">Gunakan kombinasi yang tidak dipakai di layanan lain.</p>
         </div>
 

@@ -51,6 +51,7 @@
             <li><strong>Data hewan:</strong> nama, jenis, ras, tanggal lahir/perkiraan usia, berat, foto, alergi, dan riwayat vaksinasi.</li>
             <li><strong>Kunjungan:</strong> jadwal, dokter, layanan, keluhan, diagnosis, tindakan, resep, lampiran pemeriksaan, dan biaya.</li>
             <li><strong>Pembayaran:</strong> nominal, status, metode, dan referensi transaksi dari penyedia pembayaran. Nomor kartu tidak pernah disimpan di server PetHeal.</li>
+            <li><strong>Rekening pengembalian dana (opsional):</strong> nama bank, nomor rekening, dan nama pemilik rekening. Hanya diisi bila dana perlu dikembalikan; nomornya disimpan terenkripsi.</li>
             <li><strong>Akun staf klinik:</strong> nama, email, peran, klinik, waktu masuk terakhir, dan jejak audit tindakan.</li>
             <li><strong>Teknis:</strong> alamat IP dan waktu permintaan untuk keamanan serta pencegahan penyalahgunaan.</li>
         </ul>
@@ -59,6 +60,7 @@
         <ul>
             <li>Menjalankan layanan yang diminta: booking, antrian, rekam medis, resep, dan pembayaran.</li>
             <li>Mengirim pengingat jadwal, hasil pemeriksaan, dan notifikasi terkait kunjungan.</li>
+            <li>Mengembalikan dana pembatalan ke rekening yang Anda simpan, setelah diperiksa staf klinik.</li>
             <li>Menjaga keamanan akun dan mencegah akses tidak sah.</li>
             <li>Memenuhi kewajiban pencatatan medis dan audit sesuai praktik kedokteran hewan.</li>
         </ul>
@@ -66,13 +68,14 @@
         <h2>3. Siapa yang dapat melihat</h2>
         <ul>
             <li>Staf klinik yang menangani kunjungan, dibatasi pada klinik tempat kunjungan terjadi.</li>
+            <li>Staf klinik yang memproses pengembalian dana melihat nomor rekening Anda hanya setelah tindakan itu dibuka secara sengaja, dan setiap pembukaan tercatat di jejak audit.</li>
             <li>Pemilik hewan, untuk data hewan dan rekam medis miliknya.</li>
             <li>Penyedia pembayaran, hanya data yang diperlukan untuk memproses transaksi.</li>
             <li>Penyedia email dan notifikasi, untuk mengirim kode verifikasi dan pengingat.</li>
         </ul>
 
         <h2>4. Penyimpanan dan retensi</h2>
-        <p>Rekam medis disimpan sesuai kebutuhan praktik kedokteran hewan dan dapat diarsipkan setelah masa retensi. Data akun yang tidak lagi diperlukan dapat dihapus, kecuali data yang wajib dipertahankan untuk catatan medis, pembukuan, atau sengketa.</p>
+        <p>Rekam medis disimpan sesuai kebutuhan praktik kedokteran hewan dan dapat diarsipkan setelah masa retensi. Data akun yang tidak lagi diperlukan dapat dihapus, kecuali data yang wajib dipertahankan untuk catatan medis, pembukuan, atau sengketa. Rekening pengembalian dana ikut terhapus saat akun dihapus, dan dapat Anda hapus sendiri kapan saja dari menu profil.</p>
 
         <h2>5. Hak Anda</h2>
         <ul>
@@ -84,7 +87,7 @@
         <p>Permintaan dapat diajukan dari aplikasi (menu privasi) atau melalui email di bawah. Kami memverifikasi identitas sebelum memproses permintaan.</p>
 
         <h2>6. Keamanan</h2>
-        <p>Akses memakai sesi terautentikasi dan kata sandi ter-hash. Lampiran rekam medis disimpan terenkripsi dan dibuka lewat tautan bertanda tangan berumur pendek. Setiap tindakan penting pada data klinis dan pembayaran dicatat di jejak audit.</p>
+        <p>Akses memakai sesi terautentikasi dan kata sandi ter-hash. Lampiran rekam medis disimpan terenkripsi dan dibuka lewat tautan bertanda tangan berumur pendek. Nomor rekening pengembalian dana disimpan terenkripsi dan hanya ditampilkan dalam bentuk tersamar, kecuali dibuka sengaja oleh staf klinik untuk memproses transfer. Setiap tindakan penting pada data klinis, pembayaran, dan rekening pengembalian dana dicatat di jejak audit.</p>
 
         <h2>7. Kontak</h2>
         <p>Pertanyaan atau permintaan terkait privasi: <a href="mailto:halo@petheal.id">halo@petheal.id</a>. Sertakan nama akun dan klinik yang digunakan agar kami dapat memverifikasi.</p>

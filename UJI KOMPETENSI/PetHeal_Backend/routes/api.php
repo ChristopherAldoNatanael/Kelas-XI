@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\CaptchaController;
 use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\ClinicReviewController;
 use App\Http\Controllers\Api\DashboardController;
+use App\Http\Controllers\Api\DeviceSecurityController;
 use App\Http\Controllers\Api\DeviceTokenController;
 use App\Http\Controllers\Api\DoctorController;
 use App\Http\Controllers\Api\HealthController;
@@ -23,12 +24,14 @@ use App\Http\Controllers\Api\PetShopController;
 use App\Http\Controllers\Api\PetShopOrderController;
 use App\Http\Controllers\Api\PrivacyRequestController;
 use App\Http\Controllers\Api\PublicClinicController;
+use App\Http\Controllers\Api\RefundAccountController;
 use App\Http\Controllers\Api\ServiceController;
 use App\Http\Controllers\Api\ServiceRequestController;
 use App\Http\Controllers\Api\VaccinationController;
 use App\Http\Controllers\Api\WeightRecordController;
 use App\Http\Controllers\ChatSseController;
 use App\Http\Middleware\ApiAuthenticate;
+use App\Http\Middleware\TrackDeviceActivity;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -116,9 +119,33 @@ Route::get('/chat/stream', [ChatSseController::class, 'api'])
     ->middleware('throttle:chat-stream');
 
 // Protected routes (authentication required)
-Route::middleware(['throttle:api', ApiAuthenticate::class])->group(function () {
+Route::middleware(['throttle:api', ApiAuthenticate::class, TrackDeviceActivity::class])->group(function () {
     // Auth routes
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+    // Perangkat & aktivitas keamanan akun (lihat docs/SECURITY_DEVICES.md).
+    Route::get('/auth/devices', [DeviceSecurityController::class, 'index']);
+    Route::patch('/auth/devices/{device}', [DeviceSecurityController::class, 'update']);
+    Route::delete('/auth/devices/{device}', [DeviceSecurityController::class, 'destroy']);
+    Route::get('/auth/security-events', [DeviceSecurityController::class, 'events']);
+    Route::post('/auth/security-events/read', [DeviceSecurityController::class, 'markEventsRead']);
+
+    // Rekening pengembalian dana — validasi lokal tanpa API bank.
+    // Lihat docs/REFUND_ACCOUNT.md. Rate limit memakai config, bukan angka
+    // yang tersebar di route.
+    Route::get('/banks', [RefundAccountController::class, 'banks']);
+    Route::get('/banks/{code}/validation-rules', [RefundAccountController::class, 'validationRules']);
+
+    Route::prefix('auth/refund-accounts')
+        ->middleware('throttle:'.max(1, (int) config('refund_account.rate_limit_per_minute', 30)).',1')
+        ->group(function () {
+            Route::post('/validate', [RefundAccountController::class, 'validateAccount']);
+            Route::get('/', [RefundAccountController::class, 'index']);
+            Route::post('/', [RefundAccountController::class, 'store']);
+            Route::match(['put', 'patch'], '/{refundAccount}', [RefundAccountController::class, 'update']);
+            Route::delete('/{refundAccount}', [RefundAccountController::class, 'destroy']);
+            Route::post('/{refundAccount}/primary', [RefundAccountController::class, 'setPrimary']);
+        });
 
     // Cabut seluruh sesi di semua perangkat (audit B4). Dipakai setelah ganti
     // kata sandi dan saat pengguna mencurigai akunnya dipakai orang lain.

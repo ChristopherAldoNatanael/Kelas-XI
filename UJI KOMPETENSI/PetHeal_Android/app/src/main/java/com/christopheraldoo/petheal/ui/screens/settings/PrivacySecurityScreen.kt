@@ -20,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Notifications
@@ -69,6 +70,7 @@ import com.christopheraldoo.petheal.ui.theme.SurfaceVariant
 @Composable
 fun PrivacySecurityScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToDevices: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateLifecycleAware()
@@ -282,6 +284,15 @@ fun PrivacySecurityScreen(
                     label = if (isGoogleAccount) "Keamanan Akun Google" else "Reset Password",
                     onClick = { showPasswordDialog = true }
                 )
+                Divider(color = secondaryColor.copy(alpha = 0.2f))
+                // Satu pintu untuk dua pertanyaan: "masuk di mana saja?" dan
+                // "ada aktivitas mencurigakan?". Daftar + pemantauan berasal
+                // dari server, bukan perkiraan aplikasi.
+                SettingsActionRow(
+                    icon = Icons.Default.Devices,
+                    label = "Perangkat & Keamanan",
+                    onClick = onNavigateToDevices
+                )
             }
 
             SettingsSectionCard(title = "Privasi") {
@@ -380,7 +391,9 @@ fun PrivacySecurityScreen(
                     }
                     Text("Hanya pengaturan yang benar-benar aktif yang ditampilkan di sini.", color = textColor, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "Kunci rekam medis memakai sidik jari atau PIN perangkat. Login biometrik dan autentikasi dua langkah belum tersedia karena belum ada perlindungan akun yang nyata di server.",
+                        "Kunci rekam medis memakai sidik jari atau PIN perangkat. " +
+                            "Sesi, perangkat yang masuk, dan aktivitas mencurigakan dipantau di server — " +
+                            "buka Perangkat & Keamanan untuk memeriksa dan mengeluarkan sesi lain.",
                         color = secondaryColor,
                         fontSize = 13.sp,
                         lineHeight = 20.sp,

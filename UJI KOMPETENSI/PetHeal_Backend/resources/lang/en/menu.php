@@ -34,6 +34,11 @@ return [
     'logout' => 'Logout',
     'users' => 'Users',
 
+    // Bank catalog & refund accounts (super_admin). Page copy lives in
+    // resources/lang/{id,en}/admin.php sections bank_catalog/refund_accounts.
+    'bank_catalog' => 'Bank Catalog',
+    'refund_accounts' => 'Refund Accounts',
+
     'pet_shop' => 'Product Sales',
     'pet_shop_dashboard' => 'Pet Shop Overview',
     'pet_shop_products' => 'Pet Shop Products',

@@ -12,8 +12,8 @@
 
 | Lapisan | Jumlah | Perintah | Status |
 |---|---|---|---|
-| Backend (PHPUnit) | **780 test**, 4.730 assertion | `vendor/bin/phpunit` | Lulus semua |
-| Android unit (JVM) | **124 test** | `.\gradlew testDebugUnitTest` | Lulus semua |
+| Backend (PHPUnit) | **812 test**, 4.891 assertion | `vendor/bin/phpunit` | Lulus semua |
+| Android unit (JVM) | **135 test** (1 skip: probe backend) | `.\gradlew testDebugUnitTest` | Lulus semua |
 | Android instrumentasi | **6 test** (Keystore + cache) | `.\gradlew connectedDebugAndroidTest` | Belum dijalankan (butuh emulator) |
 | Web E2E (Playwright) | **8 test** (4 publik + 4 panel) | `cd e2e && npx playwright test` | Lulus semua |
 | Kontrak API | 134 operasi / 116 path | `tests/Feature/OpenApiContractTest.php` | Lulus |
@@ -63,6 +63,9 @@ Xdebug/PCOV tidak aktif; di CI driver terpasang.
 | FR-62 | Nonaktifkan klinik | `Phase5SuperAdminTest` |
 | FR-63 | Satu APK multi-klinik | `MultiClinicDiscoveryTest`, `Phase1TenantIsolationTest` |
 | FR-70…72 | Notifikasi, chat, email | `FcmNotificationTest`, `ChatConversationTest`, `VerificationMailerTest`, `BrevoApiTransportTest` |
+| FR-09 | Perangkat & sesi akun | `AuthDeviceSecurityTest` (13 kasus), `DeviceSecurityFormattingTest` (Android) |
+| FR-10, FR-11 | Rekening refund & validasi format lokal (tanpa API bank) | `BankAccountValidationTest` (10 kasus), `RefundAccountApiTest` (9 kasus), `RefundAccountLogicTest` (Android, 8 kasus) |
+| FR-84, FR-85 | Pemantauan aktivitas mencurigakan | `AuthDeviceSecurityTest` (perangkat baru, banyak IP, sesi dicabut), `AuthDeviceSecurityTest::test_aktivitas_keamanan_bisa_dibaca_dan_ditandai` |
 | FR-80…83 | Privasi, retensi, backup | `P33PrivacyRetentionLegalHoldTest`, `P44AdminPrivacyDashboardTest`, `P42KeyBackupAndAlertTest` |
 | NFR-03 | Header keamanan | `SecurityHeadersTest` |
 | NFR-04 | Isolasi tenant (25 kasus) | `Phase1TenantIsolationTest` |
@@ -93,6 +96,11 @@ di bawah dijalankan di depan penguji.
 | BB-13 | Offline Android | Matikan data → buka daftar hewan | Data terakhir tampil + banner "data tersimpan" | |
 | BB-14 | Refund | Admin buat refund + bukti | Status refund tercatat, riwayat utuh | |
 | BB-15 | Nonaktifkan staf | Admin nonaktifkan staf → staf coba masuk | Ditolak dengan pesan jelas | |
+| BB-16 | Perangkat & keamanan | Login di dua perangkat → Settings → Perangkat & Keamanan | Dua perangkat tampil; yang dipakai berlabel "Perangkat ini" | |
+| BB-17 | Keluarkan perangkat | Keluarkan perangkat lain → buka aplikasi di perangkat itu | Perangkat itu diminta login ulang; perangkat ini tetap masuk | |
+| BB-18 | Peringatan otomatis | Login dari perangkat baru | Aktivitas "Login dari perangkat baru" + notifikasi muncul | |
+| BB-19 | Rekening refund | Profil → Rekening pengembalian dana → pilih bank → isi nomor & nama pemilik → centang kepemilikan → Periksa format | Status jujur “format sesuai, belum diverifikasi bank”; tidak ada klaim verifikasi bank | |
+| BB-20 | Nomor rekening salah | Pilih BCA, isi 0000000000, tekan Verifikasi | Pesan "rekening tidak ditemukan"; tombol simpan tidak muncul | |
 
 ---
 
@@ -106,6 +114,7 @@ di bawah dijalankan di depan penguji.
 | NFR-06 | Periksa log & Sentry setelah error buatan | Sentry | Tidak ada token/PII |
 | NFR-08 | 5 responden mengerjakan 5 tugas | Instrumen SUS | Lihat `INSTRUMEN_USABILITY.md` |
 | NFR-12 | Jalankan semua perintah di bagian 1 | CLI | Semua hijau |
+| FR-84 | Login dari 3 IP berbeda (perangkat berbeda) dalam 24 jam | Uji manual/otomatis | Satu peringatan "Akun dipakai dari beberapa lokasi" |
 
 ---
 
