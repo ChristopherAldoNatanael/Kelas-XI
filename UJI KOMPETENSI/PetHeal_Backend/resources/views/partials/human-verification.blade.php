@@ -15,12 +15,17 @@
     $hvSiteKey = $turnstileSiteKey ?? null;
     $hvFallback = (bool) ($captchaFallback ?? false);
     $hvAction = $purpose ?? 'form';
+
+    // Callback Turnstile bersifat GLOBAL per nama, jadi setiap kartu memakai
+    // nama unik. Tanpa ini, dua form ber-Turnstile di satu halaman saling
+    // menimpa dan tombol form yang salah bisa terbuka.
+    $hvUid = 'hv'.substr(md5($hvAction.'|'.($hvSiteKey ?? '').'|'.uniqid('', true)), 0, 8);
 @endphp
 
-<div class="hv-card" data-hv-card>
+<div class="hv-card" data-hv-card data-hv-uid="{{ $hvUid }}">
     <div class="hv-head">
         <label class="hv-label">Verifikasi keamanan</label>
-        <span class="hv-chip" data-hv-chip>{{ $hvMode === 'turnstile' ? 'Menunggu' : 'Wajib diisi' }}</span>
+        <span class="hv-chip" data-hv-chip aria-live="polite">{{ $hvMode === 'turnstile' ? 'Menunggu' : 'Wajib diisi' }}</span>
     </div>
 
     @if ($hvMode === 'turnstile' && !empty($hvSiteKey))
@@ -31,10 +36,10 @@
                  data-language="id"
                  data-size="flexible"
                  data-action="{{ $hvAction }}"
-                 data-callback="hvTurnstileOk"
-                 data-error-callback="hvTurnstileFail"
-                 data-expired-callback="hvTurnstileFail"
-                 data-timeout-callback="hvTurnstileFail"></div>
+                 data-callback="hvOk{{ $hvUid }}"
+                 data-error-callback="hvFail{{ $hvUid }}"
+                 data-expired-callback="hvExpired{{ $hvUid }}"
+                 data-timeout-callback="hvExpired{{ $hvUid }}"></div>
 
             <div class="hv-loading" data-hv-loading>
                 <span class="hv-dot"></span> Memuat verifikasi Cloudflare…
@@ -44,7 +49,7 @@
         <p class="hv-note">Dijalankan Cloudflare. Tidak ada data pribadi yang dikirim.</p>
 
         @if ($hvFallback)
-            <details class="hv-fallback">
+            <details class="hv-fallback" data-hv-fallback>
                 <summary>Verifikasi tidak muncul? Pakai soal alternatif</summary>
                 <div class="hv-fallback-body">
                     <input type="hidden" name="captcha_id" value="{{ data_get($captcha, 'captcha_id') }}">
@@ -69,7 +74,17 @@
         <p class="hv-error" role="alert">{{ $errors->first('captcha_answer') }}</p>
     @endif
 
+    {{-- Pesan status: kedaluwarsa / gagal dimuat / belum selesai. Dibacakan
+         pembaca layar karena tombol kirim dalam keadaan nonaktif. --}}
+    <p class="hv-error" data-hv-error hidden role="alert"></p>
+
     <p class="hv-gate" data-hv-gate hidden>Selesaikan verifikasi di atas untuk melanjutkan.</p>
+
+    {{-- Tanpa JavaScript verifikasi tidak bisa diselesaikan, dan tombol kirim
+         sengaja dibiarkan mati oleh server. Pengguna harus tahu alasannya. --}}
+    <noscript>
+        <p class="hv-error">Aktifkan JavaScript di peramban untuk menyelesaikan verifikasi keamanan. Tombol kirim dinonaktifkan sampai verifikasi selesai.</p>
+    </noscript>
 </div>
 
 <style>
@@ -157,84 +172,256 @@
 </style>
 
 <script>
-    // Status kartu + kunci tombol kirim sampai verifikasi selesai.
+    // Mengunci tombol kirim sampai verifikasi selesai (UX, bukan keamanan —
+    // server tetap memverifikasi token lewat HumanVerificationGate).
+    //
+    // Perilaku yang dijaga:
+    // - keadaan awal: tombol mati;
+    // - sesudah Cloudflare sukses: tombol terbuka;
+    // - token kedaluwarsa / widget gagal / timeout: tombol mati lagi dan
+    //   pengguna melihat alasan yang bisa ditindaklanjuti;
+    // - Enter di kolom teks tidak bisa melewati tombol yang mati (implicit
+    //   submission tetap memicu `submit`, jadi dicegat);
+    // - setiap kartu hanya mengurus form-nya sendiri (satu halaman boleh
+    //   punya lebih dari satu form ber-Turnstile).
     (function () {
         var script = document.currentScript;
-        var card = script && script.closest('.hv-card');
         var form = script && script.closest('form');
 
-        function mark(ok) {
-            document.querySelectorAll('.hv-card').forEach(function (el) {
-                el.classList.toggle('is-ok', ok);
-                el.classList.toggle('is-error', !ok);
-                var chip = el.querySelector('[data-hv-chip]');
-                if (chip) chip.textContent = ok ? 'Selesai' : 'Gagal';
-            });
-            document.dispatchEvent(new CustomEvent(ok ? 'hv:verified' : 'hv:failed'));
+        // Kartu dan blok <script> ini adalah SAUDARA, bukan induk-anak: partial
+        // menaruh <style> + <script> setelah </div> kartu. Karena itu
+        // `script.closest('.hv-card')` SELALU null dan dulu seluruh penguncian
+        // tombol tidak pernah berjalan (tombol bisa diklik tanpa verifikasi).
+        // Cari kartu terdekat dengan menelusuri elemen sebelumnya.
+        function nearestCard(node, fallbackForm) {
+            var el = node ? node.previousElementSibling : null;
+
+            while (el) {
+                if (el.matches('[data-hv-card]')) return el;
+                el = el.previousElementSibling;
+            }
+
+            // Cadangan: satu kartu di dalam form yang sama.
+            var scope = fallbackForm || document;
+            var cards = scope.querySelectorAll('[data-hv-card]');
+
+            return cards.length === 1 ? cards[0] : null;
         }
 
-        window.hvTurnstileOk = function () { mark(true); };
-        window.hvTurnstileFail = function () { mark(false); };
-
+        var card = nearestCard(script, form);
         if (!card || !form) return;
 
-        var submit = form.querySelector('button[type="submit"], input[type="submit"]');
+        var uid = card.getAttribute('data-hv-uid') || '';
+        var chip = card.querySelector('[data-hv-chip]');
         var gate = card.querySelector('[data-hv-gate]');
-        var isTurnstile = !!card.querySelector('.cf-turnstile');
+        var errorNode = card.querySelector('[data-hv-error]');
+        var widget = card.querySelector('.cf-turnstile');
+        var loading = card.querySelector('[data-hv-loading]');
+        var fallbackDetails = card.querySelector('[data-hv-fallback]');
+        var fallbackInput = fallbackDetails ? fallbackDetails.querySelector('.hv-input') : null;
 
-        function lock(on) {
-            if (submit) {
+        // Tombol submit TIDAK boleh di-cache saat skrip berjalan: partial ini
+        // disisipkan SEBELUM tombol di dalam <form>, jadi query saat itu selalu
+        // kosong dan tombol tidak pernah terkunci. Ambil ulang tiap kali.
+        function submitButtons() {
+            return Array.prototype.slice.call(
+                form.querySelectorAll('button[type="submit"], input[type="submit"]')
+            );
+        }
+
+        var verified = false;
+        var locked = true;
+        // true = pengguna sedang memakai soal alternatif. Error Turnstile yang
+        // datang belakangan tidak boleh mengunci ulang tombolnya.
+        var fallbackActive = false;
+
+        function setMessage(text) {
+            if (!errorNode) return;
+            errorNode.textContent = text || '';
+            errorNode.hidden = !text;
+        }
+
+        function setChip(text, tone) {
+            if (!chip) return;
+            chip.textContent = text;
+            if (tone) {
+                chip.setAttribute('data-hv-tone', tone);
+            } else {
+                chip.removeAttribute('data-hv-tone');
+            }
+        }
+
+        /**
+         * Kunci/buka tombol kirim.
+         *
+         * Tombol sudah DIRENDER `disabled data-hv-locked` oleh server, jadi
+         * keadaan awal selalu "tidak bisa diklik" walau skrip ini gagal jalan
+         * atau halaman dimuat lambat. Skrip hanya boleh membuka tombol yang
+         * memang dikunci oleh gerbang ini (punya atribut `data-hv-locked`),
+         * supaya tidak mengaktifkan tombol yang sengaja dimatikan kode lain.
+         */
+        function lock(on, message) {
+            locked = on;
+
+            submitButtons().forEach(function (submit) {
                 if (on) {
-                    if (!submit.dataset.hvOriginalDisabled) {
-                        submit.dataset.hvOriginalDisabled = submit.disabled ? '1' : '0';
-                    }
                     submit.disabled = true;
+                    submit.setAttribute('data-hv-locked', '1');
                     submit.setAttribute('aria-disabled', 'true');
                     submit.classList.add('hv-disabled');
-                } else {
-                    submit.disabled = submit.dataset.hvOriginalDisabled === '1';
+                } else if (submit.hasAttribute('data-hv-locked')) {
+                    submit.disabled = false;
+                    submit.removeAttribute('data-hv-locked');
                     submit.removeAttribute('aria-disabled');
                     submit.classList.remove('hv-disabled');
                 }
-            }
+            });
+
             if (gate) gate.hidden = !on;
+            setMessage(message || '');
         }
 
-        if (isTurnstile) {
+        function markOk() {
+            verified = true;
+            card.classList.add('is-ok');
+            card.classList.remove('is-error');
+            setChip('Terverifikasi');
+            lock(false);
+        }
+
+        /**
+         * @param {string} reason 'expired' | 'error' | 'unavailable'
+         */
+        function markFail(reason) {
+            verified = false;
+            card.classList.remove('is-ok');
+            card.classList.add('is-error');
+
+            // Placeholder "Memuat verifikasi…" tidak boleh menutupi pesan.
+            if (loading) loading.hidden = true;
+            if (reason !== 'expired' && fallbackDetails) fallbackDetails.open = true;
+
+            if (reason === 'expired') {
+                setChip('Kedaluwarsa');
+                lock(true, 'Verifikasi kedaluwarsa. Selesaikan ulang verifikasi di atas sebelum mengirim.');
+            } else if (reason === 'unavailable') {
+                setChip('Gagal dimuat');
+                lock(true, 'Verifikasi Cloudflare tidak dapat dimuat. Muat ulang halaman, atau jawab soal alternatif di bawah.');
+            } else {
+                setChip('Gagal');
+                lock(true, 'Verifikasi gagal. Coba lagi, atau jawab soal alternatif di bawah.');
+            }
+        }
+
+        // Callback Turnstile memakai nama global unik per kartu.
+        //
+        // Callback GAGAL bisa datang berkali-kali (mis. error 110200 diulang
+        // setiap widget mencoba menggambar ulang). Tanpa penjaga, callback itu
+        // mengunci ulang tombol SETELAH pengguna menjawab soal alternatif —
+        // pengguna terjebak dengan tombol mati padahal verifikasi sudah selesai.
+        window['hvOk' + uid] = function () { markOk(); };
+        window['hvFail' + uid] = function () {
+            if (!verified && !fallbackActive) markFail('error');
+        };
+        window['hvExpired' + uid] = function () {
+            if (!fallbackActive) markFail('expired');
+        };
+
+        // Jalur cadangan: soal alternatif. Server tetap yang memutuskan
+        // (captcha mandiri diverifikasi ulang lewat HumanVerificationGate).
+        if (fallbackInput) {
+            fallbackInput.addEventListener('input', function () {
+                if (this.value.trim() === '') {
+                    verified = false;
+                    fallbackActive = false;
+                    card.classList.remove('is-ok');
+                    card.classList.remove('is-error');
+                    setChip('Menunggu');
+                    lock(true, '');
+                } else {
+                    verified = true;
+                    fallbackActive = true;
+                    card.classList.add('is-ok');
+                    card.classList.remove('is-error');
+                    setChip('Terverifikasi');
+                    lock(false);
+                }
+            });
+        }
+
+        // Skrip lain (mis. hitungan kunci perangkat setelah salah sandi) boleh
+        // membuka semua tombol; kartu ini mengunci ulang tombolnya sendiri
+        // selama verifikasi belum selesai.
+        document.addEventListener('petheal:hv-relock', function () {
+            if (!verified) lock(true);
+        });
+
+        // Implicit submission (Enter) tidak melewati tombol yang mati.
+        form.addEventListener('submit', function (event) {
+            if (locked || !verified) {
+                event.preventDefault();
+                if (gate) gate.hidden = false;
+                if (!errorNode || errorNode.hidden) {
+                    setMessage('Selesaikan verifikasi keamanan terlebih dahulu.');
+                }
+            }
+        });
+
+        if (widget) {
             lock(true);
 
-            // Placeholder dilepas hanya setelah iframe Cloudflare benar-benar
-            // punya tinggi (artinya widget terlihat dan bisa diklik).
-            var widgetNode = card.querySelector('.cf-turnstile');
-            var loadingNode = card.querySelector('[data-hv-loading]');
-            if (widgetNode && loadingNode) {
-                var tries = 0;
-                var watch = setInterval(function () {
-                    var frame = widgetNode.querySelector('iframe');
-                    if ((frame && frame.offsetHeight > 12) || ++tries > 40) {
-                        if (frame && frame.offsetHeight > 12) loadingNode.hidden = true;
-                        clearInterval(watch);
-                    }
-                }, 300);
-            }
+            // Placeholder hanya dilepas setelah iframe Cloudflare benar-benar
+            // punya tinggi (widget terlihat dan bisa diklik). Bila skrip tidak
+            // pernah datang, jalur alternatif dibuka otomatis supaya tidak ada
+            // jalan buntu.
+            var tries = 0;
+            var watch = window.setInterval(function () {
+                var frame = widget.querySelector('iframe');
+                tries += 1;
 
-            // Jalur cadangan: begitu soal alternatif diisi, tombol dibuka.
-            var fallbackInput = card.querySelector('.hv-fallback .hv-input');
-            if (fallbackInput) {
-                fallbackInput.addEventListener('input', function () {
-                    lock(this.value.trim() === '');
-                });
-            }
+                if (frame && frame.offsetHeight > 12) {
+                    if (loading) loading.hidden = true;
+                    window.clearInterval(watch);
+                    return;
+                }
 
-            document.addEventListener('hv:verified', function () { lock(false); });
-            document.addEventListener('hv:failed', function () { lock(true); });
+                // ~8 detik tanpa iframe: widget tidak akan datang (hostname
+                // tidak terdaftar / skrip diblokir). Jalur alternatif dibuka
+                // supaya pengguna tidak terkunci di layar ini.
+                if (tries > 26) {
+                    window.clearInterval(watch);
+                    if (!verified) markFail('unavailable');
+                }
+            }, 300);
+
+            // Turnstile melempar TurnstileError (mis. 110200 = domain tidak
+            // terdaftar) sebagai error global, bukan lewat error-callback.
+            // Tangkap supaya pesan muncul seketika, bukan menunggu watchdog.
+            window.addEventListener('error', function (event) {
+                var message = (event && event.message) || '';
+
+                if (message.indexOf('Turnstile') !== -1 && !verified && !fallbackActive) {
+                    markFail('unavailable');
+                }
+            }, true);
         } else {
+            // Provider captcha mandiri: tombol hidup setelah jawaban diisi.
             var nativeInput = card.querySelector('.hv-input[name="captcha_answer"]');
-            var refreshState = function () {
-                lock(!nativeInput || nativeInput.value.trim() === '');
+            var refreshNative = function () {
+                var answered = !!nativeInput && nativeInput.value.trim() !== '';
+                verified = answered;
+                lock(!answered);
+                setChip(answered ? 'Terverifikasi' : 'Wajib diisi');
             };
-            if (nativeInput) nativeInput.addEventListener('input', refreshState);
-            refreshState();
+
+            if (nativeInput) {
+                nativeInput.addEventListener('input', refreshNative);
+                refreshNative();
+            } else {
+                // Tidak ada widget dan tidak ada soal: jangan pernah membiarkan
+                // tombol mati tanpa jalan keluar (tidak ada yang bisa dijawab).
+                lock(false);
+            }
         }
     })();
 </script>

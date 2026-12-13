@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Master obat milik satu klinik.
@@ -83,7 +84,14 @@ class Medicine extends Model
         return $this->hasMany(MedicineStockMovement::class);
     }
 
-    public function batches()
+    /**
+     * Batch stok obat (sumber kebenaran FEFO & tanggal kedaluwarsa).
+     * Tipe dikembalikan eksplisit agar agregasi `withSum(['batches as …'])`
+     * dapat diperiksa statis.
+     *
+     * @return HasMany<MedicineBatch, $this>
+     */
+    public function batches(): HasMany
     {
         return $this->hasMany(MedicineBatch::class);
     }

@@ -202,13 +202,24 @@
                     <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">medical_information</span>
                     <span class="sidebar-text">{{ __('doctor.nav_service_requests') }}</span>
                 </a>
+                {{-- Lencana "belum dibaca" dihitung server (doctor.chats.unread)
+                     dan diperbarui resources/js/admin/chat-badge.js tanpa
+                     memuat ulang halaman. Tanpa JavaScript, tautan tetap
+                     berfungsi seperti sebelumnya — hanya tanpa angka. --}}
                 <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('doctor.chats.*') ? 'active-nav-item' : '' }} relative"
-                   href="{{ route('doctor.chats.index') }}" @if(request()->routeIs('doctor.chats.*')) aria-current="page" @endif>
+                   href="{{ route('doctor.chats.index') }}" @if(request()->routeIs('doctor.chats.*')) aria-current="page" @endif
+                   data-chat-nav
+                   data-chat-unread-url="{{ route('doctor.chats.unread') }}"
+                   data-chat-list-url="{{ route('doctor.chats.index') }}">
                     @if(request()->routeIs('doctor.chats.*'))
                     <div class="active-indicator" aria-hidden="true"></div>
                     @endif
                     <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">forum</span>
                     <span class="sidebar-text">Pesan Pemilik</span>
+                    <span class="sidebar-badge" data-chat-badge hidden
+                          aria-label="{{ __('doctor.chat_unread_badge', ['count' => 0]) }}"
+                          data-unread-label="{{ __('doctor.chat_unread_badge', ['count' => '__COUNT__']) }}"
+                          data-unread-label-many="{{ __('doctor.chat_unread_badge_many', ['count' => '__COUNT__']) }}">0</span>
                 </a>
                 <p class="section-label sidebar-text px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400 mb-2 mt-4">Dokumentasi</p>
                 <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('doctor.medical-records.*') ? 'active-nav-item' : '' }} relative"

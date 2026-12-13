@@ -545,7 +545,7 @@
                     <a href="{{ route('admin.password.request') }}" class="forgot-link">{{ __('auth.forgot_password') }}</a>
                 </div>
 
-                <button type="submit" class="btn-submit" id="submitBtn">
+                <button type="submit" class="btn-submit" id="submitBtn" disabled data-hv-locked>
                     <div class="spinner"></div>
                     <span class="btn-text">Masuk →</span>
                 </button>
@@ -623,9 +623,13 @@
                     clearInterval(timer);
                     box.remove();
                     buttons.forEach(function (b) {
+                        // Tombol yang dikunci verifikasi manusia tidak boleh
+                        // dibuka di sini walau hitungan kunci perangkat selesai.
+                        if (b.hasAttribute('data-hv-locked')) return;
                         b.disabled = false;
                         b.classList.remove('hv-disabled');
                     });
+                    document.dispatchEvent(new CustomEvent('petheal:hv-relock'));
                     return;
                 }
                 paint();

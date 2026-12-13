@@ -2,7 +2,7 @@
 
 > **Baca ini dulu sebelum menyentuh kode.** Dokumen ini merangkum keadaan
 > proyek setelah putaran 3 (2026-12-13), apa yang sudah/belum dikerjakan, dan
-> jebakan yang harus dihindari. Diperbarui: 2026-12-13 (putaran 3).
+> jebakan yang harus dihindari. Diperbarui: 2026-12-13 (putaran 4).
 
 ---
 
@@ -207,3 +207,63 @@ Catatan lingkungan:
 Perintah yang **jangan** dijalankan tanpa waktu luang: `:benchmark:connectedBenchmarkAndroidTest`
 (bisa >30 menit). Untuk sekadar memastikan modul tidak rusak, cukup
 `:benchmark:assembleBenchmark`.
+
+---
+
+## 11. Putaran 4 — laporan keranjang & kunci biometrik (baca sebelum menyentuh kedua area)
+
+### 11.1 Pet Shop: umpan balik keranjang
+
+- **Akar masalah**: `PetShopProductViewModel` sudah mengisi `notice` +
+  `addedToCart`, tetapi `PetShopProductScreen` membuang `notice` di
+  `LaunchedEffect` dan tidak pernah membaca `addedToCart` → tidak ada umpan
+  balik sama sekali (sukses maupun gagal).
+- **Sekarang**: `PetShopProductUiState.cartFeedback: PetShopCartFeedback?`
+  (id naik setiap hasil). Layar menampilkan Snackbar dengan aksi
+  **"Lihat Keranjang"**; galat memakai jalur yang sama (`isError`), penjaga
+  ketuk ganda 600 ms, dan Snackbar lama di-`dismiss()` sebelum yang baru.
+- Jangan menampilkan pesan sebelum `repository.addToCart()` mengembalikan
+  hasil: repository mengembalikan `String?` (pesan galat), bukan status
+  optimistis.
+
+### 11.2 Kunci biometrik rekam medis
+
+Empat penyebab yang diperbaiki (semuanya nyata di kode lama):
+
+1. `BiometricPrompt.authenticate()` tidak dibungkus `try/catch` →
+   `IllegalArgumentException`/`IllegalStateException` mematikan alur tanpa pesan.
+2. Prompt diminta dari `LaunchedEffect` saat composable pertama tersusun;
+   bila Activity belum `RESUMED`, transaksi dialog ditolak dan dialog tidak
+   pernah muncul. Sekarang `BiometricLock.prompt()` menolak berjalan sebelum
+   `RESUMED` dan gerbang menunggu event `ON_RESUME`.
+3. `onFailed` kosong (gerbang) → pengguna tidak tahu kenapa tidak terbuka.
+   Sekarang setiap `ERROR_*` punya pesan; `onAttemptFailed` memberi
+   "Sidik jari tidak dikenali" tanpa menutup prompt.
+4. Dua sumber status: `MedicalRecordsScreen` memakai `remember` sendiri
+   sedangkan detail/lab memakai `MedicalRecordAccessSession`. Sekarang layar
+   daftar memakai `MedicalRecordLockViewModel` + sesi bersama, dan
+   `AccountDataJanitor.clearAccountScopedData()` memanggil
+   `MedicalRecordAccessSession.lock()` (logout **dan** 401, bukan hanya 401).
+
+Seam yang tidak boleh dihapus/diubah namanya:
+`MedicalRecordGateContent`, `MedicalRecordGateUiState`,
+`MedicalRecordGateTags` (termasuk `Error` dan `SettingsButton`),
+`MedicalRecordAccessSession`, `BiometricLock.availabilityMessage`.
+
+Aturan: jangan pernah memanggil `viewModel.onUnlocked()` dari klik tombol.
+Hanya `BiometricLock.prompt(...).onSuccess` yang boleh membuka kunci.
+
+### 11.3 Orientasi
+
+`MainActivity` adalah satu-satunya activity aplikasi dan memakai
+`android:screenOrientation="portrait"` (terverifikasi dengan
+`aapt2 dump xmltree` pada APK debug: `screenOrientation=1`). Activity dari
+library (Google Sign-In, Firebase Auth, Compose preview, Play Core) tidak
+dikunci — bukan antarmuka PetHeal.
+
+### 11.4 Angka verifikasi putaran 4
+
+`assembleDebug` ✅ · `assembleDebugAndroidTest` ✅ ·
+`testDebugUnitTest` 209/0 ✅ · `lintDebug` 0 error/100 warning ✅ ·
+`check_design_system.sh` lulus (512/1300/175/336) ✅ ·
+**uji perangkat (fingerprint, rotasi, Snackbar) BELUM dijalankan**.

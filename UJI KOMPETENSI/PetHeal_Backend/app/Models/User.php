@@ -6,6 +6,7 @@ use App\Traits\HasPhotoUrl;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -207,7 +208,12 @@ class User extends Authenticatable
     /**
      * Profil dokter yang terhubung ke akun ini (khusus role doctor).
      */
-    public function doctor()
+    /**
+     * Profil dokter milik akun staf (NULL untuk pasien/pemilik hewan).
+     *
+     * @return HasOne<Doctor, $this>
+     */
+    public function doctor(): HasOne
     {
         return $this->hasOne(Doctor::class);
     }

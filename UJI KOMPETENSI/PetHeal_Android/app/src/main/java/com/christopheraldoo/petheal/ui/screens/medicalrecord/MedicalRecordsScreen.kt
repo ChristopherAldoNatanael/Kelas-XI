@@ -67,6 +67,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Divider
@@ -95,6 +96,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.fragment.app.FragmentActivity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
@@ -137,7 +139,7 @@ import com.christopheraldoo.petheal.util.formatRupiah
 import com.christopheraldoo.petheal.util.formatRupiahCompact
 import com.christopheraldoo.petheal.util.MedicalRecordPdfResult
 import com.christopheraldoo.petheal.util.BiometricLock
-import com.christopheraldoo.petheal.ui.security.MedicalRecordAccessSession
+import com.christopheraldoo.petheal.ui.security.MedicalRecordLockViewModel
 import com.christopheraldoo.petheal.util.saveOrOpenMedicalRecordPdf
 import com.christopheraldoo.petheal.util.saveOrOpenPdf
 import com.christopheraldoo.petheal.util.speciesLabelOf
@@ -160,20 +162,54 @@ fun MedicalRecordsScreen(
     val state by viewModel.listState.collectAsStateLifecycleAware()
     val context = LocalContext.current
     val activity = context as? FragmentActivity
-    // Sesi terbuka dipakai bersama dengan layar detail/lab (audit SEC-03).
-    var medicalRecordsUnlocked by remember { mutableStateOf(MedicalRecordAccessSession.isUnlocked()) }
+
+    // Satu sumber kebenaran untuk sesi terbuka: dipakai bersama layar detail,
+    // laboratorium, dan tautan notifikasi (audit SEC-03). Sebelumnya layar ini
+    // memakai flag `remember` sendiri sehingga membuka kunci di layar detail
+    // tidak berlaku di sini, dan sebaliknya.
+    val lockViewModel: MedicalRecordLockViewModel = hiltViewModel()
+    val sessionUnlocked by lockViewModel.unlocked.collectAsStateLifecycleAware()
+
+    var unlockError by remember { mutableStateOf<String?>(null) }
+    var promptAttempted by remember { mutableStateOf(false) }
+
+    val locked = state.medicalRecordLockEnabled == true && !sessionUnlocked
 
     LaunchedEffect(Unit) {
         viewModel.loadRecords()
     }
 
-    LaunchedEffect(state.medicalRecordLockEnabled) {
-        if (state.medicalRecordLockEnabled == true && !medicalRecordsUnlocked) {
-            BiometricLock.prompt(
-                activity = activity,
-                onSuccess = { MedicalRecordAccessSession.unlock(); medicalRecordsUnlocked = true },
-                onFailed = { medicalRecordsUnlocked = false }
-            )
+    // Kegagalan verifikasi selalu dilaporkan; kunci tidak pernah dibuka tanpa
+    // hasil autentikasi yang sukses.
+    fun attemptUnlock() {
+        unlockError = null
+        val started = BiometricLock.prompt(
+            activity = activity,
+            onSuccess = {
+                unlockError = null
+                lockViewModel.onUnlocked()
+            },
+            onError = { message -> unlockError = message },
+            onCancel = { unlockError = null },
+            onAttemptFailed = { unlockError = "Sidik jari tidak dikenali. Coba lagi." }
+        )
+
+        if (!started && unlockError == null) {
+            unlockError = "Verifikasi tidak dapat dimulai. Coba lagi."
+        }
+    }
+
+    // Prompt otomatis hanya sekali per kunjungan layar. BiometricLock sendiri
+    // menolak tampil bila Activity belum RESUMED, jadi tidak ada dialog yang
+    // hilang tanpa pesan.
+    LaunchedEffect(locked, state.medicalRecordLockEnabled) {
+        if (locked && !promptAttempted) {
+            promptAttempted = true
+            attemptUnlock()
+        }
+        if (!locked) {
+            promptAttempted = false
+            unlockError = null
         }
     }
 
@@ -182,15 +218,10 @@ fun MedicalRecordsScreen(
         return
     }
 
-    if (state.medicalRecordLockEnabled == true && !medicalRecordsUnlocked) {
+    if (locked) {
         MedicalRecordsLocked(
-            onUnlock = {
-                BiometricLock.prompt(
-                    activity = activity,
-                    onSuccess = { MedicalRecordAccessSession.unlock(); medicalRecordsUnlocked = true },
-                    onFailed = { medicalRecordsUnlocked = false }
-                )
-            }
+            onUnlock = { attemptUnlock() },
+            errorMessage = unlockError
         )
         return
     }
@@ -1056,7 +1087,7 @@ internal fun parseLocalDate(value: String?): LocalDate? {
  * yang sempat terlihat di belakang dialog.
  */
 @Composable
-private fun MedicalRecordsLocked(onUnlock: () -> Unit) {
+private fun MedicalRecordsLocked(onUnlock: () -> Unit, errorMessage: String? = null) {
     Surface(modifier = Modifier.fillMaxSize(), color = Brand.page) {
         Column(
             modifier = Modifier
@@ -1094,13 +1125,27 @@ private fun MedicalRecordsLocked(onUnlock: () -> Unit) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 8.dp)
             )
+            if (!errorMessage.isNullOrBlank()) {
+                Text(
+                    errorMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = com.christopheraldoo.petheal.ui.theme.Brand.danger,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .padding(top = 10.dp)
+                        .testTag("medical_records_lock_error")
+                )
+            }
             Button(
                 onClick = onUnlock,
                 modifier = Modifier.padding(top = 20.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Primary)
             ) {
                 Icon(Icons.Filled.Fingerprint, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text("Buka kunci", modifier = Modifier.padding(start = 8.dp))
+                Text(
+                    if (errorMessage.isNullOrBlank()) "Buka kunci" else "Coba lagi",
+                    modifier = Modifier.padding(start = 8.dp)
+                )
             }
         }
     }

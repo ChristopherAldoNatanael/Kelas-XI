@@ -816,6 +816,59 @@
     transition: opacity 0.26s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* Lencana jumlah pesan belum dibaca (sidebar dokter → "Pesan Pemilik").
+   Angka berasal dari server (doctor.chats.unread). `[hidden]` harus ditulis
+   eksplisit karena `display: inline-flex` di bawah mengalahkan aturan
+   `[hidden] { display: none }` bawaan browser. */
+.sidebar-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    margin-left: auto;
+    padding: 0 0.375rem;
+    border-radius: 999px;
+    background: #be123c;
+    color: #ffffff;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
+.sidebar-badge[hidden] {
+    display: none;
+}
+
+/* Saat sidebar diciutkan hanya ikon yang tampil: lencana disembunyikan agar
+   tidak menutupi ikon. Status belum-dibaca tetap terbaca oleh pembaca layar
+   lewat aria-label pada tautan, dan titik kecil menandai adanya pesan baru.
+   Aturan ini dibatasi ke layar desktop karena di mobile sidebar tampil sebagai
+   laci penuh: label ikut terlihat, jadi lencana angkanya juga harus terlihat. */
+@media (min-width: 1024px) {
+    #sidebar.sidebar-collapsed .sidebar-badge,
+    #sidebar.app-sidebar.sidebar-collapsed .sidebar-badge,
+    #sidebar.app-sidebar.sidebar-collapsing .sidebar-badge {
+        display: none;
+    }
+
+    #sidebar.sidebar-collapsed .nav-link.has-unread::after,
+    #sidebar.app-sidebar.sidebar-collapsed .nav-link.has-unread::after,
+    #sidebar.app-sidebar.sidebar-collapsing .nav-link.has-unread::after {
+        content: "";
+        position: absolute;
+        top: 0.5rem;
+        right: 0.6rem;
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 999px;
+        background: #be123c;
+    }
+}
+
 .app-sidebar nav {
     padding: 0.75rem 0.625rem 1.5rem;
     transition: padding 0.5s cubic-bezier(0.4, 0, 0.2, 1);

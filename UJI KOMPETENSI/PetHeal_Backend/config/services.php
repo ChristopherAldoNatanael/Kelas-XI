@@ -196,6 +196,21 @@ return [
         // "hanya untuk pengujian" di widget dan tidak memverifikasi apa pun.
         // Default: ditolak, apa pun environment-nya.
         'allow_test_keys' => (bool) env('TURNSTILE_ALLOW_TEST_KEYS', false),
+
+        // Hostname tempat token Turnstile diterbitkan. Kosong = host request +
+        // host APP_URL/ASSET_URL (lokal, ngrok, dan domain produksi sekaligus).
+        // Isi eksplisit bila aplikasi dilayani lewat beberapa domain.
+        'allowed_hostnames' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('TURNSTILE_ALLOWED_HOSTNAMES', ''))
+        ))),
+
+        // Aksi widget tambahan yang tetap dianggap sah. `auth` dipakai widget
+        // Turnstile aplikasi Android (ui/components/TurnstileBox.kt).
+        'extra_actions' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', (string) env('TURNSTILE_EXTRA_ACTIONS', 'auth'))
+        ))),
     ],
 
 ];

@@ -16,6 +16,22 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/**
+ * Hasil satu aksi keranjang, siap ditampilkan sebagai kartu notifikasi.
+ *
+ * Dipisah menjadi judul + konteks (bukan satu kalimat panjang) supaya kartu
+ * bisa menampilkan hierarki yang enak dibaca: "Ditambahkan ke keranjang" lalu
+ * "Amoxicillin · 2 item".
+ */
+data class PetShopCartFeedback(
+    val id: Long,
+    val title: String,
+    val message: String? = null,
+    val isError: Boolean = false,
+    val showCartAction: Boolean = false,
+    val actionLabel: String? = null
+)
+
 data class PetShopProductUiState(
     val isLoading: Boolean = true,
     val error: String? = null,
@@ -25,6 +41,14 @@ data class PetShopProductUiState(
     val cartCount: Int = 0,
     val notice: String? = null,
     val addedToCart: Boolean = false,
+    /**
+     * Umpan balik sekali-pakai untuk Snackbar keranjang.
+     *
+     * `id` naik setiap kali ada hasil baru, sehingga dua penambahan berturut
+     * dengan teks yang sama tetap memicu Snackbar baru (tanpa ini LaunchedEffect
+     * menganggap nilainya tidak berubah).
+     */
+    val cartFeedback: PetShopCartFeedback? = null,
     /** Klinik yang bisa dipilih sebagai tempat pengambilan, terurut jarak. */
     val pickupClinics: List<PetShopClinicAvailability> = emptyList(),
     val selectedClinicId: Int? = null,
@@ -69,6 +93,18 @@ class PetShopProductViewModel @Inject constructor(
 
     private var latitude: Double? = null
     private var longitude: Double? = null
+
+    /**
+     * Penjaga ketuk ganda: operasi keranjang sinkron (DataStore), tetapi
+     * penekanan beruntun tetap bisa menumpuk Snackbar. Jeda pendek membuat
+     * satu niat pengguna = satu notifikasi.
+     */
+    private var lastCartActionAt = 0L
+    private var feedbackSequence = 0L
+
+    private companion object {
+        const val CART_ACTION_DEBOUNCE_MS = 600L
+    }
 
     init {
         viewModelScope.launch {
@@ -262,18 +298,80 @@ class PetShopProductViewModel @Inject constructor(
         val product = state.product ?: return
         val variant = state.selectedVariant ?: return
 
-        if (!state.canAddToCart) {
-            _uiState.update {
-                it.copy(notice = "Stok di klinik ini tidak mencukupi untuk jumlah yang dipilih.")
-            }
+        val now = System.currentTimeMillis()
+        if (now - lastCartActionAt < CART_ACTION_DEBOUNCE_MS) return
+        lastCartActionAt = now
+
+        if (state.quantity <= 0) {
+            publishFeedback(
+                title = "Jumlah belum benar",
+                message = "Pilih jumlah minimal 1 item.",
+                isError = true
+            )
             return
         }
 
+        if (!state.canAddToCart) {
+            publishFeedback(
+                title = "Stok tidak mencukupi",
+                message = "Stok ${product.name} di klinik ini tidak cukup untuk ${state.quantity} item.",
+                isError = true
+            )
+            return
+        }
+
+        // Baris yang sama bisa sudah ada di keranjang: pesan dibedakan supaya
+        // pengguna tahu jumlahnya bertambah, bukan tertimpa.
+        val existingQuantity = repository.cart.value
+            .firstOrNull { it.variantId == variant.id }
+            ?.quantity ?: 0
+
         val error = repository.addToCart(product, variant, state.quantity)
+
+        if (error != null) {
+            _uiState.update { it.copy(notice = null, addedToCart = false) }
+            publishFeedback(
+                title = "Gagal menambahkan",
+                message = error,
+                isError = true
+            )
+            return
+        }
+
+        val totalInCart = existingQuantity + state.quantity
+        val itemLabel = if (totalInCart == 1) "1 item" else "$totalInCart item"
+
+        _uiState.update { it.copy(notice = null, addedToCart = true) }
+        publishFeedback(
+            title = if (existingQuantity > 0) "Jumlah diperbarui" else "Ditambahkan ke keranjang",
+            message = "${product.name} · $itemLabel",
+            isError = false,
+            showCartAction = true
+        )
+    }
+
+    /**
+     * Umpan balik hanya diterbitkan SETELAH operasi selesai. Repository
+     * mengembalikan pesan galat (stok kurang, beda klinik, varian habis) —
+     * tidak pernah ada pesan sukses sebelum hasilnya diketahui.
+     */
+    private fun publishFeedback(
+        title: String,
+        message: String?,
+        isError: Boolean,
+        showCartAction: Boolean = false
+    ) {
+        feedbackSequence += 1
         _uiState.update {
             it.copy(
-                notice = error ?: "Ditambahkan ke keranjang.",
-                addedToCart = error == null
+                cartFeedback = PetShopCartFeedback(
+                    id = feedbackSequence,
+                    title = title,
+                    message = message,
+                    isError = isError,
+                    showCartAction = showCartAction,
+                    actionLabel = if (showCartAction) "Lihat keranjang" else null
+                )
             )
         }
     }
@@ -284,5 +382,11 @@ class PetShopProductViewModel @Inject constructor(
 
     fun consumeAddedToCart() {
         _uiState.update { it.copy(addedToCart = false) }
+    }
+
+    fun consumeCartFeedback(id: Long) {
+        _uiState.update {
+            if (it.cartFeedback?.id == id) it.copy(cartFeedback = null) else it
+        }
     }
 }

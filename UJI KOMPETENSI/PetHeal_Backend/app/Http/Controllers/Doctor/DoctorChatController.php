@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Doctor;
 use App\Http\Controllers\Controller;
 use App\Models\ChatConversation;
 use App\Models\ChatMessage;
+use App\Models\Doctor;
 use App\Services\ChatService;
 use Illuminate\Http\Request;
 
@@ -21,7 +22,7 @@ class DoctorChatController extends Controller
     public function index(Request $request)
     {
         $doctor = $request->user()->doctor;
-        abort_unless($doctor, 404);
+        abort_unless($doctor instanceof Doctor, 404);
 
         $search = trim((string) $request->query('q', ''));
 
@@ -110,6 +111,53 @@ class DoctorChatController extends Controller
     }
 
     /**
+     * Jumlah pesan pemilik yang belum dibaca dokter ini.
+     *
+     * Dipakai lencana sidebar "Pesan Pemilik". Angka SELALU dihitung server:
+     * klien tidak boleh menaikkan penghitung sendiri, karena lencana yang
+     * tidak sinkron dengan status baca di database menyesatkan dokter (mis.
+     * setelah tab lain membaca percakapan yang sama).
+     *
+     * Batas data: `doctor_id` akun yang login + `clinic_id` dokter tersebut.
+     * Pesan yang dikirim dokter sendiri tidak pernah dihitung.
+     */
+    public function unreadTotal(Request $request)
+    {
+        $doctor = $request->user()->doctor;
+        abort_unless($doctor instanceof Doctor, 404);
+
+        $conversations = ChatConversation::query()
+            ->where('doctor_id', $doctor->id)
+            ->where('clinic_id', $doctor->clinic_id)
+            ->select('id')
+            ->withCount(['messages as unread_for_doctor' => function ($query) {
+                $query->whereRaw('chat_messages.id > COALESCE(chat_conversations.doctor_last_read_message_id, 0)')
+                    ->where('sender_role', '!=', ChatMessage::ROLE_DOCTOR);
+            }])
+            ->orderByDesc('id')
+            ->get();
+
+        // Satu query agregat untuk semua percakapan: tidak ada N+1 walau
+        // dokter punya ratusan percakapan.
+        $unread = (int) $conversations->sum('unread_for_doctor');
+
+        return response()->json([
+            'success' => true,
+            'unread' => $unread,
+            // `unread_for_doctor` adalah agregat withCount (bukan kolom), jadi
+            // dibaca lewat getAttribute agar tetap lolos analisis statis.
+            'conversations' => $conversations
+                ->filter(fn (ChatConversation $conversation) => (int) $conversation->getAttribute('unread_for_doctor') > 0)
+                ->map(fn (ChatConversation $conversation) => [
+                    'id' => (int) $conversation->id,
+                    'unread' => (int) $conversation->getAttribute('unread_for_doctor'),
+                ])
+                ->values(),
+            'server_time' => now()->toIso8601String(),
+        ]);
+    }
+
+    /**
      * Long-poll untuk portal dokter. Request selesai segera setelah ada pesan
      * baru atau setelah ~0,9 detik, sehingga tab lain dan pengiriman balasan
      * tidak tertahan di server satu-worker.
@@ -158,7 +206,7 @@ class DoctorChatController extends Controller
     private function conversationForDoctor(Request $request, int $id): ChatConversation
     {
         $doctor = $request->user()->doctor;
-        abort_unless($doctor, 404);
+        abort_unless($doctor instanceof Doctor, 404);
 
         return ChatConversation::where('doctor_id', $doctor->id)
             ->where('clinic_id', $doctor->clinic_id)

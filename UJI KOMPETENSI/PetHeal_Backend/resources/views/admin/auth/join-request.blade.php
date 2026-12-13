@@ -909,7 +909,7 @@
 
                     <div class="btn-row">
                         <button type="button" class="btn-ghost" id="backToStep1">← Kembali</button>
-                        <button type="submit" class="btn-submit" id="submitBtn">
+                        <button type="submit" class="btn-submit" id="submitBtn" disabled data-hv-locked>
                             <div class="spinner"></div>
                             <span class="btn-text">Kirim kode verifikasi</span>
                         </button>

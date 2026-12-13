@@ -4,6 +4,43 @@ Format: tanggal (YYYY-MM-DD) • kategori • perubahan • alasan (ID audit)
 
 ---
 
+## 2026-12-13 (putaran 4) — Umpan balik keranjang & perbaikan kunci biometrik
+
+Verifikasi: `assembleDebug` ✅, `assembleDebugAndroidTest` ✅,
+`testDebugUnitTest` **209 tes / 0 gagal** ✅, `lintDebug` **0 error / 100
+warning** ✅, `tools/check_design_system.sh` **lulus** (512/1300/175/336).
+**Uji perangkat belum dilakukan** (tidak ada perangkat/emulator di sesi ini).
+
+### Pet Shop — umpan balik "Tambah ke Keranjang"
+
+| Perubahan | Berkas | Alasan |
+|---|---|---|
+| `PetShopCartFeedback(id, message, isError, showCartAction)` + `publishFeedback()` | `ui/screens/petshop/PetShopProductViewModel.kt` | Dulu `notice`/`addedToCart` diisi tetapi langsung dibuang layar, jadi pengguna tidak tahu produk masuk keranjang (atau gagal masuk) |
+| `SnackbarHostState` + Snackbar aksi **"Lihat Keranjang"** | `ui/screens/petshop/PetShopProductScreen.kt` | Umpan balik hanya setelah operasi sukses; pesan galat memakai jalur yang sama |
+| Penjaga ketuk ganda 600 ms + `dismiss()` Snackbar lama | sama | Tap cepat tidak menumpuk notifikasi |
+| Tag stabil `PetShopProductTags` | sama | Siap untuk uji UI tanpa koordinat |
+
+### Kunci biometrik rekam medis — akar masalah nyata
+
+| Perubahan | Berkas | Alasan |
+|---|---|---|
+| `availability()` + `availabilityMessage()` (peta `BiometricManager`) | `util/BiometricLock.kt` | Perangkat tanpa sensor / belum mendaftar / sensor sibuk dulu hanya menghasilkan `false` tanpa penjelasan |
+| Prompt menolak berjalan bila Activity belum `RESUMED`, hanya satu prompt aktif, semua exception ditangkap, fallback autentikator biometrik | `util/BiometricLock.kt` | `FragmentManager` menolak transaksi dialog saat layar baru dibuka; OEM tertentu menolak kombinasi `BIOMETRIC_WEAK + DEVICE_CREDENTIAL` |
+| Setiap `ERROR_*` dipetakan ke pesan (lockout, tidak ada sidik jari, sensor sibuk, timeout, penyimpanan penuh) | `util/BiometricLock.kt` | Dulu `onFailed` kosong sehingga tombol tampak "tidak berfungsi" |
+| Prompt otomatis menunggu `ON_RESUME`, error tampil di layar + tombol "Coba lagi" | `ui/security/MedicalRecordAccessGate.kt` | Alasan utama dialog tidak pernah muncul saat layar dibuka dari notifikasi/deep link |
+| Panduan + tombol "Buka pengaturan keamanan perangkat" saat tidak ada sidik jari/PIN | sama | Fallback aman: konten tetap tidak dirender, tidak ada bypass |
+| Sesi terbuka memakai `MedicalRecordLockViewModel` bersama | `ui/screens/medicalrecord/MedicalRecordsScreen.kt` | Dua sumber status (flag `remember` vs sesi) membuat kunci tidak konsisten antar layar |
+| `MedicalRecordAccessSession.lock()` di `clearAccountScopedData()` | `data/local/AccountDataJanitor.kt` | Logout/akun berganti tidak boleh mewarisi status "rekam medis terbuka" |
+| 2 kasus UI baru (error tampil, panduan tanpa bypass) | `androidTest/.../MedicalRecordGateUiTest.kt` | Mengunci perilaku keamanan di level composable |
+
+### Lain-lain
+
+- Orientasi portrait diverifikasi ulang lewat `aapt2 dump xmltree`: satu-satunya
+  activity aplikasi (`MainActivity`) memakai `screenOrientation="portrait"`;
+  activity library (Google/Firebase/Play) sengaja tidak dikunci.
+
+---
+
 ## 2026-12-13 (putaran 3) — Pengujian ViewModel, pemecahan layar, privasi ekspor
 
 Verifikasi awal diulang sebelum menyentuh kode: `assembleDebug`, `lintDebug`,

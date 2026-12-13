@@ -23,11 +23,14 @@ return [
         ."object-src 'none'; "
         ."frame-ancestors 'self'; "
         ."form-action 'self'; "
-        ."script-src 'self' 'unsafe-inline' https://app.midtrans.com https://app.sandbox.midtrans.com; "
+        // Cloudflare Turnstile wajib diizinkan di sini: skrip widget, iframe
+        // tantangan, dan panggilan siteverify dari browser. Tanpa entri ini CSP
+        // (saat mulai ditegakkan) akan mematikan verifikasi manusia.
+        ."script-src 'self' 'unsafe-inline' https://app.midtrans.com https://app.sandbox.midtrans.com https://challenges.cloudflare.com; "
         ."style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         ."font-src 'self' data: https://fonts.gstatic.com; "
         ."img-src 'self' data: blob: https:; "
         ."connect-src 'self' https:; "
-        ."frame-src 'self' https://app.midtrans.com https://app.sandbox.midtrans.com;"
+        ."frame-src 'self' https://app.midtrans.com https://app.sandbox.midtrans.com https://challenges.cloudflare.com;"
     ),
 ];

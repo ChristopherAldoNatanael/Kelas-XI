@@ -44,7 +44,7 @@
 
         @include('partials.human-verification', ['purpose' => 'admin_password_send'])
 
-        <button type="submit" class="btn">{{ __('auth.forgot_send') }}</button>
+        <button type="submit" class="btn" disabled data-hv-locked>{{ __('auth.forgot_send') }}</button>
     </form>
 
     <div class="foot-links">

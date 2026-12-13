@@ -17,6 +17,11 @@ return [
     'nav_bookings' => 'Booking Saya',
     'nav_queue' => 'Antrian Pasien',
     'nav_service_requests' => 'Evaluasi Layanan',
+    // Label aksesibel lencana sidebar "Pesan Pemilik". Angka dikirim lewat
+    // parameter `count`; resources/js/admin/chat-badge.js mengganti
+    // `__COUNT__` dengan jumlah sebenarnya.
+    'chat_unread_badge' => ':count pesan belum dibaca',
+    'chat_unread_badge_many' => ':count pesan belum dibaca',
     'nav_records' => 'Rekam Medis',
     'nav_schedule' => 'Jadwal & Cuti',
     'nav_profile' => 'Profil Saya',

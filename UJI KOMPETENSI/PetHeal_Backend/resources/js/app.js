@@ -4,6 +4,7 @@ import { initAdminUI } from './admin/ui';
 import { initAdminLayout } from './admin/layout';
 import { initCommandPalette } from './admin/command-palette';
 import { initAdminNotifications } from './admin/notifications';
+import { initDoctorChatBadge } from './admin/chat-badge';
 import { initAutoRefresh } from './admin/auto-refresh';
 import { initDoctorSchedule } from './admin/doctor-schedule';
 import { initDoctorProfile } from './admin/doctor-profile';
@@ -28,6 +29,10 @@ initCommandPalette();
 
 // Lonceng notifikasi staf: polling 30 detik, hanya bila elemennya ada.
 initAdminNotifications();
+
+// Lencana "Pesan Pemilik" pada sidebar dokter: satu endpoint agregat,
+// disegarkan saat tab kembali aktif / tab lain membaca percakapan.
+initDoctorChatBadge();
 
 // Papan antrian bisa memperbarui dirinya tanpa WebSocket.
 initAutoRefresh();

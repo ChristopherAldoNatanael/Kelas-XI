@@ -214,7 +214,9 @@ class DoctorMedicalRecordController extends DoctorPortalController
                 'integer',
                 Rule::exists('medicines', 'id')->where('clinic_id', $doctor->clinic_id),
             ],
-            'prescription.*.quantity' => 'nullable|numeric|min:0',
+            // Batas atas menjaga input iseng (mis. 1e9 tablet) tidak pernah
+            // masuk ke transaksi stok; nilai 0 tetap boleh untuk baris kosong.
+            'prescription.*.quantity' => 'nullable|numeric|min:0|max:100000',
             'prescription.*.dose' => 'nullable|string|max:100',
             'prescription.*.route' => 'nullable|string|max:50',
             'prescription.*.frequency' => 'nullable|string|max:50',
@@ -472,7 +474,9 @@ class DoctorMedicalRecordController extends DoctorPortalController
                 'integer',
                 Rule::exists('medicines', 'id')->where('clinic_id', $doctor->clinic_id),
             ],
-            'prescription.*.quantity' => 'nullable|numeric|min:0',
+            // Batas atas menjaga input iseng (mis. 1e9 tablet) tidak pernah
+            // masuk ke transaksi stok; nilai 0 tetap boleh untuk baris kosong.
+            'prescription.*.quantity' => 'nullable|numeric|min:0|max:100000',
             'prescription.*.dose' => 'nullable|string|max:100',
             'prescription.*.route' => 'nullable|string|max:50',
             'prescription.*.frequency' => 'nullable|string|max:50',

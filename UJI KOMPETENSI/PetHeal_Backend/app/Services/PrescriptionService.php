@@ -100,8 +100,14 @@ class PrescriptionService
                 }
 
                 $quantity = (float) ($row['quantity'] ?? 0);
+
+                // Baris berisi obat WAJIB punya jumlah. Sebelumnya baris ini
+                // dilewati diam-diam: dokter mengira obat diresepkan, padahal
+                // tidak ada yang tersimpan dan stok tidak berkurang.
                 if ($quantity <= 0) {
-                    continue;
+                    throw new RuntimeException(
+                        "Jumlah obat {$medicine->name} harus lebih dari 0 {$medicine->unit}."
+                    );
                 }
 
                 // Batch kedaluwarsa TIDAK boleh dipakai. Cek stok layak pakai

@@ -16,6 +16,10 @@ return [
     'nav_bookings' => 'My bookings',
     'nav_queue' => 'Patient queue',
     'nav_service_requests' => 'Service reviews',
+    // Accessible label for the "Owner messages" sidebar badge. The number is
+    // injected through the `count` parameter by chat-badge.js.
+    'chat_unread_badge' => ':count unread messages',
+    'chat_unread_badge_many' => ':count unread messages',
     'nav_records' => 'Medical records',
     'nav_schedule' => 'Schedule & leave',
     'nav_profile' => 'My profile',

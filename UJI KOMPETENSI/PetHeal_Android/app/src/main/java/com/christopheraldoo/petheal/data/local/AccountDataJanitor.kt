@@ -1,6 +1,7 @@
 package com.christopheraldoo.petheal.data.local
 
 import android.content.Context
+import com.christopheraldoo.petheal.ui.security.MedicalRecordAccessSession
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -42,6 +43,12 @@ class AccountDataJanitor @Inject constructor(
      * Aman dipanggil berulang (idempoten).
      */
     suspend fun clearAccountScopedData() = withContext(Dispatchers.IO) {
+        // Sesi "rekam medis terbuka" hanya hidup di memori proses. Tanpa
+        // penutupan di sini, akun berikutnya pada perangkat yang sama akan
+        // mewarisi status terbuka dari akun sebelumnya. Objek ini murni flag
+        // (tanpa Context/DI), jadi tidak membentuk siklus dependensi.
+        MedicalRecordAccessSession.lock()
+
         deleteDirectories()
         deleteTemporaryExports()
         offlineCache.clear()

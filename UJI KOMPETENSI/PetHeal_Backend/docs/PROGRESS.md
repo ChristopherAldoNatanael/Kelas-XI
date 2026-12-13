@@ -847,3 +847,54 @@ akun yang baru dibuat setelah kode OTP diverifikasi.
 ## Cara Update File Ini
 - Setiap selesai fase di PLAN.md: tambah seksi `## YYYY-MM-DD â€” Fase N ...`, isi: file diubah, keputusan, hasil tes (curl/http code), masalah tersisa.
 - Contoh: `- Ubah Admin/BookingController.php:12 tambah where clinic_id. Tes: admin A /admin/bookings hanya 5 data A. Sisa: export PDF belum filter.`
+
+## 2026-12-13 - Enam perbaikan fitur (PetShop, Turnstile, lencana chat, biometrik, portrait, resep)
+
+Rincian lengkap (akar masalah, perubahan, hasil tes, risiko): `docs/LAPORAN_IMPLEMENTASI_FITUR.md`.
+
+- **Lencana "Pesan Pemilik"**: endpoint baru `GET /doctor/chats/unread-count`
+  (agregat per dokter + klinik, tanpa pesan dokter sendiri), lencana sidebar
+  + `resources/js/admin/chat-badge.js` (poll 15 dtk, segar saat tab aktif,
+  `BroadcastChannel`, sinyal `petheal:chat-sync`). Mekanisme + batasnya di
+  `docs/CHAT_REALTIME.md`. Tes: `DoctorChatUnreadBadgeTest` (7).
+- **Turnstile**: token sekali pakai (cache 5 menit), validasi aksi + hostname,
+  callback per kartu (`hvOk<hvUid>`), status kedaluwarsa/gagal yang jelas, dan
+  `submit` dicegat selama verifikasi belum selesai (celah Enter). Tes:
+  `TurnstileHardeningTest` (11). Dokumentasi: `docs/VERIFIKASI_MANUSIA.md` §3a.
+- **Resep**: combobox pencarian obat (`doctor/medicines/search`,
+  `admin/medicines/search` + `MedicineSearchService`), tombol hapus baris,
+  subtotal per obat, ringkasan total, `medicine_cost` terisi otomatis, batas
+  jumlah 100000, dan penolakan baris "obat tanpa jumlah" (dulu dilewati
+  diam-diam). Harga tetap 100% dari master obat di server. Tes:
+  `DoctorPrescriptionFlowTest` (15).
+- **Tipe relasi**: `Medicine::batches()`, `User::doctor()`, `Doctor::clinic()`
+  diberi anotasi agar Larastan bisa memeriksa agregasi baru (PHPStan kini 0 error).
+- **Verifikasi**: `phpunit` penuh **865 test / 7708 assertion OK**; Pint PASS;
+  PHPStan level 5 tanpa error; `view:cache` OK; `npm run build` OK
+  (`public/build` diperbarui).
+
+### Susulan: combobox obat (ketik + dropdown)
+
+- Kolom **Obat** kini combobox dua arah: tombol panah `[data-medicine-toggle]`,
+  klik kolom, fokus Tab, dan panah keyboard membuka daftar obat klinik;
+  mengetik tetap menyaring (`openList()` di partial resep). Setelah memilih,
+  klik panah menampilkan daftar penuh untuk mengganti obat.
+- Endpoint `doctor.medicines.search` tanpa `q` mengembalikan daftar (maks 20,
+  urut nama, tanpa obat nonaktif) — diuji di `DoctorPrescriptionFlowTest`.
+- Interaksi diverifikasi di Chrome headless (harness statis, data palsu):
+  dropdown 4 opsi, filter "melo" → 1 opsi "stok habis" (disabled), panah+Enter
+  memilih obat & mengisi subtotal/total/biaya obat, baris baru ikut berfungsi.
+- `DoctorPrescriptionFlowTest` **17 test** lulus; Pint PASS.
+
+### Susulan: tombol form web mati dari server + notifikasi Pet Shop
+
+- Enam form ber-Turnstile kini merender `<button type="submit" disabled
+  data-hv-locked>`; `lock()` hanya membuka tombol yang punya atribut itu, skrip
+  kunci perangkat melewatinya, dan `<noscript>` menjelaskan kebutuhan
+  JavaScript. Diuji di Chrome headless: login/forgot/register `disabled=true`
+  sebelum verifikasi, lalu `disabled=false` + `POST 302` setelah soal alternatif
+  dijawab. `TurnstileHardeningTest` **13 test** (termasuk pemeriksaan keenam
+  berkas Blade).
+- Android: Snackbar Pet Shop diganti `PetShopToast` (kartu putih, ikon status,
+  judul + konteks, aksi "Lihat keranjang"), pesan dipisah judul/konteks di
+  ViewModel; gerbang design system tetap lulus (512/1300/175/336).

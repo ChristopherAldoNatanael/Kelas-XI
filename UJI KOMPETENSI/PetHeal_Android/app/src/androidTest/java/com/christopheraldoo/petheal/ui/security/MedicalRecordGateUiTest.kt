@@ -109,4 +109,49 @@ class MedicalRecordGateUiTest {
         compose.onNodeWithText(secret).assertIsDisplayed()
         compose.onNodeWithTag(MedicalRecordGateTags.UnlockButton).assertDoesNotExist()
     }
+
+    /**
+     * Kegagalan verifikasi (sidik jari tidak dikenali, kunci terkunci, sensor
+     * sibuk) harus terlihat pengguna. Sebelumnya callback gagal tidak melakukan
+     * apa pun sehingga tombol tampak "tidak berfungsi".
+     */
+        @Test
+    fun authenticationErrorIsShownAndContentStaysHidden() {
+        setContent(
+            MedicalRecordGateUiState(
+                loading = false,
+                locked = true,
+                canAuthenticate = true,
+                errorMessage = "Sidik jari tidak dikenali. Coba lagi."
+            )
+        )
+
+        compose.onNodeWithTag(MedicalRecordGateTags.Error).assertIsDisplayed()
+        compose.onNodeWithText("Coba lagi").assertIsDisplayed()
+        compose.onNodeWithText(secret).assertDoesNotExist()
+        compose.onNodeWithTag(MedicalRecordGateTags.Content).assertDoesNotExist()
+    }
+
+    /**
+     * Tidak ada sidik jari/PIN terdaftar: gerbang menampilkan panduan +
+     * tautan pengaturan keamanan, dan tetap TIDAK merender rekam medis.
+     */
+        @Test
+    fun missingEnrollmentShowsGuidanceWithoutUnlocking() {
+        val guidance = "Belum ada sidik jari yang terdaftar di perangkat ini."
+
+        setContent(
+            MedicalRecordGateUiState(
+                loading = false,
+                locked = true,
+                canAuthenticate = false,
+                availabilityMessage = guidance
+            )
+        )
+
+        compose.onNodeWithText(guidance).assertIsDisplayed()
+        compose.onNodeWithTag(MedicalRecordGateTags.SettingsButton).assertIsDisplayed()
+        compose.onNodeWithTag(MedicalRecordGateTags.UnlockButton).assertDoesNotExist()
+        compose.onNodeWithText(secret).assertDoesNotExist()
+    }
 }

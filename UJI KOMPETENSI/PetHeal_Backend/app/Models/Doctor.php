@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Traits\HasPhotoUrl;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
@@ -98,7 +99,8 @@ class Doctor extends Model
     /**
      * Get the clinic this doctor belongs to
      */
-    public function clinic()
+    /** @return BelongsTo<Clinic, $this> */
+    public function clinic(): BelongsTo
     {
         return $this->belongsTo(Clinic::class);
     }

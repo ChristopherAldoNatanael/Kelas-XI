@@ -22,6 +22,23 @@ class HumanVerificationGate
 
     public const PROVIDER_NATIVE = 'native';
 
+    /**
+     * Aksi widget Turnstile yang sah untuk tiap tujuan verifikasi.
+     *
+     * Halaman web mengirim `data-action="<purpose>"`, sedangkan aplikasi
+     * Android memakai satu widget dengan aksi `auth` untuk semua alur
+     * login/daftar (`ui/components/TurnstileBox.kt`). Halaman login admin dan
+     * dokter berbagi satu Blade (`admin.auth.login`), jadi keduanya mengirim
+     * aksi `login` — karena itu alias ini diperlukan supaya token yang sah
+     * tidak ditolak hanya karena nama purpose di controller lebih spesifik.
+     *
+     * @var array<string, array<int, string>>
+     */
+    private const ACTION_ALIASES = [
+        'admin_login' => ['login'],
+        'doctor_login' => ['login'],
+    ];
+
     public function __construct(
         private readonly TurnstileService $turnstile,
         private readonly CaptchaService $native,
@@ -85,7 +102,9 @@ class HumanVerificationGate
         if ($this->provider() === self::PROVIDER_TURNSTILE) {
             $result = $this->turnstile->verify(
                 is_string($token) ? $token : null,
-                $request->ip()
+                $request->ip(),
+                $this->allowedActions($purpose),
+                $this->allowedHostnames($request)
             );
 
             if ($result['ok']) {
@@ -143,6 +162,53 @@ class HumanVerificationGate
         }
 
         return ['ok' => false, 'payload' => $this->nativePayload($nativeError)];
+    }
+
+    /**
+     * Aksi widget yang boleh dipakai untuk purpose ini: purpose itu sendiri,
+     * alias lama (halaman login bersama), dan aksi aplikasi Android.
+     *
+     * @return array<int, string>
+     */
+    private function allowedActions(string $purpose): array
+    {
+        $actions = array_merge([$purpose], self::ACTION_ALIASES[$purpose] ?? []);
+
+        foreach ((array) config('services.turnstile.extra_actions', ['auth']) as $extra) {
+            $actions[] = (string) $extra;
+        }
+
+        return array_values(array_unique(array_filter($actions, fn ($a) => $a !== '')));
+    }
+
+    /**
+     * Hostname tempat token diterbitkan. Daftar eksplisit dari konfigurasi
+     * menang; bila kosong, host yang sedang melayani request + host APP_URL
+     * dianggap sah (lokal, ngrok, atau domain produksi yang sudah dipasang).
+     *
+     * @return array<int, string>
+     */
+    private function allowedHostnames(Request $request): array
+    {
+        $configured = (array) config('services.turnstile.allowed_hostnames', []);
+        $configured = array_values(array_filter(array_map('strval', $configured), fn ($h) => $h !== ''));
+
+        if ($configured !== []) {
+            return $configured;
+        }
+
+        $hosts = [$request->getHost()];
+
+        foreach (['app.url', 'app.asset_url'] as $key) {
+            $parsed = parse_url((string) config($key));
+            $host = is_array($parsed) ? ($parsed['host'] ?? null) : null;
+
+            if (is_string($host) && $host !== '') {
+                $hosts[] = $host;
+            }
+        }
+
+        return array_values(array_unique($hosts));
     }
 
     private function nativePayload(array $error): array

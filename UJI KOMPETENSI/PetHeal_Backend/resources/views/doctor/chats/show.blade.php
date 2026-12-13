@@ -192,6 +192,11 @@
 
         if (nearBottom()) scrollToBottom();
         lastId = Math.max(lastId, Number(message.id));
+
+        // Pesan baru sudah ditandai dibaca di server oleh long-poll, jadi
+        // lencana sidebar (chat-badge.js) perlu diminta menyegarkan angka
+        // otoritatif — tidak cukup menebak dari penghitung lokal.
+        window.dispatchEvent(new CustomEvent('petheal:chat-sync'));
     }
 
     /**

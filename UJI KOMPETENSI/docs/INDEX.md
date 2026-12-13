@@ -40,6 +40,8 @@ Baca sesuai kebutuhan, **jangan** menyalin isi dokumen lain ke sini.
 | Audit hasil kerja agent 2026-12-12 (status per temuan) | `AUDIT_AI_AGENT_2026-12-12.md` | Semua temuan P0/P1 sudah diperbaiki; P2 sisa = aksi manual |
 | Perangkat, sesi & aktivitas mencurigakan | `PetHeal_Backend/docs/SECURITY_DEVICES.md` | Skema, aturan deteksi, API, UI |
 | Rekening pengembalian dana (validasi lokal) | `PetHeal_Backend/docs/REFUND_ACCOUNT.md` | 136 bank, validasi format di Laravel tanpa API bank/berbayar |
+| Lencana "Pesan Pemilik" portal dokter | `PetHeal_Backend/docs/CHAT_REALTIME.md` | Angka otoritatif server + polling 15 dtk |
+| Laporan implementasi fitur terbaru | `PetHeal_Backend/docs/LAPORAN_IMPLEMENTASI_FITUR.md` | Akar masalah, perubahan, hasil tes, risiko |
 | Kontrak API | `PetHeal_Backend/API_DOCUMENTATION.md` + `public/openapi.json` | Dijaga `OpenApiContractTest` |
 | Aturan multi-tenant | `PetHeal_Backend/docs/TENANCY_RULES.md`, `CONSTRAINTS.md` | Fail-closed |
 | Skema database | `PetHeal_Backend/docs/DB_SCHEMA.md` | 96 tabel |

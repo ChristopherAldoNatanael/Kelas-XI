@@ -51,12 +51,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import kotlinx.coroutines.delay
 import com.christopheraldoo.petheal.data.model.PetShopClinicAvailability
 import com.christopheraldoo.petheal.ui.components.Dimens
 import com.christopheraldoo.petheal.ui.components.ErrorState
@@ -115,14 +117,51 @@ fun PetShopProductScreen(
         }
     }
 
+    // Umpan balik keranjang tampil sebagai kartu Pet Shop sendiri (bukan
+    // Snackbar sistem). Hanya muncul SETELAH repository menyatakan hasilnya,
+    // dan galat memakai kartu yang sama dengan nada merah.
+    val cartToast = uiState.cartFeedback?.let { feedback ->
+        PetShopToastData(
+            id = feedback.id,
+            title = feedback.title,
+            message = feedback.message,
+            tone = if (feedback.isError) PetShopToastTone.Error else PetShopToastTone.Success,
+            actionLabel = if (feedback.showCartAction) feedback.actionLabel else null
+        )
+    }
+
+    // Pesan non-keranjang (mis. klinik pengambilan berubah) memakai kartu yang
+    // sama dengan nada netral, supaya layar ini tidak pernah menampilkan dua
+    // jenis notifikasi yang berbeda gaya.
+    val noticeToast = uiState.notice?.let { notice ->
+        PetShopToastData(
+            id = Long.MIN_VALUE,
+            title = notice,
+            tone = PetShopToastTone.Info
+        )
+    }
+
+    val toast = cartToast ?: noticeToast
+
+    // Durasi: cukup untuk dibaca, tidak menghalangi. Galat mendapat waktu
+    // lebih lama karena biasanya butuh tindakan pengguna.
+    LaunchedEffect(uiState.cartFeedback?.id) {
+        val feedback = uiState.cartFeedback ?: return@LaunchedEffect
+        delay(if (feedback.isError) 6000 else 3800)
+        viewModel.consumeCartFeedback(feedback.id)
+    }
+
     LaunchedEffect(uiState.notice) {
-        uiState.notice?.let { viewModel.consumeNotice() }
+        if (uiState.notice == null) return@LaunchedEffect
+        delay(4200)
+        viewModel.consumeNotice()
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Background)
+            .testTag(PetShopProductTags.Root)
     ) {
         when {
             uiState.isLoading -> ProductSkeleton(onNavigateBack, onOpenCart, onOpenOrders, uiState.cartCount)
@@ -235,7 +274,33 @@ fun PetShopProductScreen(
                 }
             }
         }
+
+        // Kartu diberi jarak dari bilah pembelian agar tombol "Lihat keranjang"
+        // tidak tertutup bilah itu dan target sentuh tetap ≥48dp.
+        PetShopToast(
+            data = toast,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(horizontal = 14.dp)
+                .padding(bottom = 94.dp),
+            onAction = {
+                uiState.cartFeedback?.let { viewModel.consumeCartFeedback(it.id) }
+                onOpenCart()
+            },
+            onDismiss = {
+                uiState.cartFeedback?.let { viewModel.consumeCartFeedback(it.id) }
+                if (uiState.notice != null) viewModel.consumeNotice()
+            }
+        )
     }
+}
+
+/** Tag stabil untuk pengujian UI layar detail produk Pet Shop. */
+internal object PetShopProductTags {
+    const val Root = "petshop_product_root"
+    const val CartToast = "petshop_product_cart_toast"
+    const val CartToastAction = "petshop_product_cart_toast_action"
 }
 
 /** Foto produk full-bleed dengan tombol melayang di atasnya. */

@@ -30,6 +30,18 @@ class TurnstileService
 
     public const REASON_UNAVAILABLE = 'unavailable';
 
+    /**
+     * Token sudah pernah diverifikasi. Turnstile sendiri mengembalikan
+     * `timeout-or-duplicate`, tetapi cache lokal membuat percobaan replay
+     * ditolak tanpa memanggil Cloudflare lagi.
+     */
+    public const REASON_REPLAYED = 'replayed_token';
+
+    /** Token diterbitkan untuk aksi/hostname lain (widget dipakai ulang). */
+    public const REASON_ACTION_MISMATCH = 'action_mismatch';
+
+    public const REASON_HOSTNAME_MISMATCH = 'hostname_mismatch';
+
     public function enabled(): bool
     {
         $siteKey = (string) config('services.turnstile.site_key');
@@ -76,10 +88,18 @@ class TurnstileService
     }
 
     /**
+     * Verifikasi token ke Cloudflare siteverify.
+     *
+     * @param  array<int, string>  $allowedActions  aksi widget yang sah untuk aksi ini
+     * @param  array<int, string>  $allowedHostnames  hostname yang sah (kosong = tidak diperiksa)
      * @return array{ok:bool,reason:?string}
      */
-    public function verify(?string $token, ?string $ip = null): array
-    {
+    public function verify(
+        ?string $token,
+        ?string $ip = null,
+        array $allowedActions = [],
+        array $allowedHostnames = []
+    ): array {
         if (! $this->enabled()) {
             return ['ok' => false, 'reason' => self::REASON_DISABLED];
         }
@@ -88,6 +108,17 @@ class TurnstileService
 
         if ($token === '' || strlen($token) > 2048) {
             return ['ok' => false, 'reason' => self::REASON_MISSING];
+        }
+
+        // Token Turnstile hanya boleh dipakai sekali. Cache 5 menit (umur token
+        // Cloudflare) menolak token yang diputar ulang dari tab lama atau
+        // permintaan yang di-replay, tanpa membebani siteverify.
+        $replayKey = 'turnstile:used:'.hash('sha256', $token);
+
+        if (Cache::has($replayKey)) {
+            Log::info('Turnstile menolak token yang sudah dipakai', ['reason' => 'replay']);
+
+            return ['ok' => false, 'reason' => self::REASON_REPLAYED];
         }
 
         // Cloudflare baru saja tidak dapat dihubungi: jangan menunggu timeout
@@ -130,6 +161,32 @@ class TurnstileService
 
         if (($body['success'] ?? false) === true) {
             Cache::forget(self::UNAVAILABLE_CACHE_KEY);
+
+            // Aksi & hostname hanya diperiksa bila Cloudflare mengembalikannya.
+            // Token tanpa field itu (mis. respons versi lama) tetap diterima
+            // supaya tidak ada pengguna yang terkunci, tetapi token yang JELAS
+            // diterbitkan untuk form lain ditolak.
+            $action = isset($body['action']) ? (string) $body['action'] : '';
+            $normalisedActions = array_values(array_filter(array_map('strval', $allowedActions), fn ($a) => $a !== ''));
+
+            if ($action !== '' && $normalisedActions !== [] && ! in_array($action, $normalisedActions, true)) {
+                Log::warning('Turnstile: aksi token tidak cocok', ['action' => $action]);
+
+                return ['ok' => false, 'reason' => self::REASON_ACTION_MISMATCH];
+            }
+
+            $hostname = isset($body['hostname']) ? (string) $body['hostname'] : '';
+            $normalisedHosts = array_values(array_filter(array_map('strval', $allowedHostnames), fn ($h) => $h !== ''));
+
+            if ($hostname !== '' && $normalisedHosts !== [] && ! in_array($hostname, $normalisedHosts, true)) {
+                Log::warning('Turnstile: hostname token tidak cocok', ['hostname' => $hostname]);
+
+                return ['ok' => false, 'reason' => self::REASON_HOSTNAME_MISMATCH];
+            }
+
+            // Tandai terpakai SETELAH Cloudflare menyetujui, agar kegagalan
+            // jaringan tidak membuang token yang masih sah.
+            Cache::put($replayKey, true, 300);
 
             return ['ok' => true, 'reason' => null];
         }

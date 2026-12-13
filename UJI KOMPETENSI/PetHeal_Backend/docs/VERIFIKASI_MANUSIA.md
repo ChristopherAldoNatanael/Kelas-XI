@@ -59,6 +59,12 @@ Sengaja **tidak** dijaga (jangan ditambah tanpa keputusan baru):
 - **Android: kartu tampil sejak awal.** `LoginViewModel.init` dan
   `RegisterViewModel.init` memanggil `refreshCaptcha()` sehingga provider +
   soal sudah ada saat layar dibuka.
+- **Tombol lahir dalam keadaan MATI dari server.** Setiap tombol kirim pada form
+  ber-Turnstile wajib ditulis `<button type="submit" disabled data-hv-locked …>`.
+  JavaScript hanya boleh membuka tombol yang punya `data-hv-locked` (lihat
+  `lock()` di partial), sehingga kegagalan memuat skrip tidak pernah
+  meninggalkan tombol yang bisa diklik tanpa verifikasi. Tanpa JavaScript,
+  `<noscript>` menjelaskan mengapa tombol tidak bisa dipakai.
 - **Tombol mati sampai verifikasi selesai.** `Masuk`, `Lanjutkan dengan Google`,
   `Daftar`, `Kirim kode` memakai syarat yang sama:
   Turnstile aktif → token harus ada; provider native → jawaban soal harus diisi.
@@ -81,7 +87,9 @@ Sengaja **tidak** dijaga (jangan ditambah tanpa keputusan baru):
    + `->with($gate->viewData('<purpose_baru>'))`.
 2. Method GET yang merender form: kirim `$gate->viewData('<purpose_baru>')`.
 3. View: `@include('partials.human-verification', ['purpose' => '<purpose_baru>'])`
-   di dalam `<form>`, sebelum tombol submit.
+   di dalam `<form>`, sebelum tombol submit, dan beri tombolnya
+   `disabled data-hv-locked` (tanpa itu tombol bisa diklik sebelum verifikasi
+   bila skrip gagal jalan).
 4. Android (bila ada): tampilkan `TurnstileBox` saat
    `captchaConfig.isTurnstile && !showNativeFallback`, dan pakai `refreshCaptcha()`
    (lihat `RegisterViewModel`) agar soal cadangan siap.
@@ -150,3 +158,95 @@ ia menahan percobaan berikutnya selama beberapa menit.
   tombol `Masuk` / `Lanjutkan dengan Google` (`LoginViewModel.deviceLockSeconds`).
 - Uji: `php artisan test --filter=DeviceLockoutTest` (4 tes: tangga, isolasi
   antar perangkat, reset saat sukses, dan 429 lewat HTTP).
+
+## 3a. Pengerasan server (putaran 2026-12-13 lanjutan)
+
+Penguncian tombol di browser **hanya UX**. Keputusan akhir tetap di
+`HumanVerificationGate::verify()` → `TurnstileService::verify()`. Yang ditambahkan:
+
+| Pemeriksaan | Alasan |
+| --- | --- |
+| **Token sekali pakai** (`Cache` 5 menit, kunci `turnstile:used:<sha256>`) | Token yang di-replay dari tab lama / permintaan yang diulang ditolak lebih awal, tanpa memanggil Cloudflare lagi. Token ditandai terpakai **hanya setelah** siteverify menyetujui. |
+| **Aksi (`action`)** | Widget web mengirim `data-action="<purpose>"`. Controller menerima `action` itu, alias halaman login bersama (`login` untuk `admin_login`/`doctor_login`), dan `auth` (widget Android). Token yang jelas milik form lain ditolak (`action_mismatch`). |
+| **Hostname** | Daftar eksplisit `TURNSTILE_ALLOWED_HOSTNAMES` (koma) menang; bila kosong, dipakai host request + host `APP_URL`/`ASSET_URL`. Token dari domain lain ditolak (`hostname_mismatch`). |
+| **Kegagalan jaringan** | Tetap `unavailable` (cache 60 detik) → captcha mandiri sebagai fallback, bukan memblokir semua pengguna. |
+
+Konfigurasi baru di `config/services.php`:
+
+```php
+'turnstile' => [
+    'allowed_hostnames' => env('TURNSTILE_ALLOWED_HOSTNAMES', ''), // opsional
+    'extra_actions'     => env('TURNSTILE_EXTRA_ACTIONS', 'auth'), // aksi Android
+],
+```
+
+Perilaku klien (`partials/human-verification.blade.php`, putaran yang sama):
+
+- Callback Turnstile kini **unik per kartu** (`hvOk<hvUid>`), jadi dua form
+  ber-Turnstile di satu halaman tidak saling membuka tombol.
+- Token kedaluwarsa / widget gagal dimuat / timeout mematikan tombol lagi dan
+  menampilkan pesan (`data-hv-error`), bukan diam saja.
+- Tombol yang dimatikan tidak bisa dilewati dengan menekan **Enter** pada kolom
+  teks (`submit` dicegat selama verifikasi belum selesai).
+- Skrip lain yang membuka semua tombol (mis. hitungan kunci perangkat setelah
+  salah sandi) memicu `petheal:hv-relock`, sehingga tombol form ber-Turnstile
+  tetap terkunci.
+
+Test pengunci: `tests/Feature/TurnstileHardeningTest.php` (11 test) —
+replay, aksi lain, hostname lain, metadata kosong, alias login admin, aksi
+`auth` Android, token palsu, markup pengunci pada halaman login & lupa sandi,
+dan bukti secret tidak muncul di HTML.
+
+## 6a. Audit nyata di browser (2026-12-13, lanjutan) — widget mati total
+
+Diverifikasi dengan Chrome headless (`agent-browser`) pada `/admin/login`.
+Temuan berurutan; semuanya sudah diperbaiki.
+
+| Gejala di browser | Penyebab nyata | Perbaikan |
+| --- | --- | --- |
+| `Memuat verifikasi Cloudflare…` tidak pernah hilang, tombol **Masuk** tetap bisa diklik | `document.currentScript.closest('.hv-card')` = `null`: partial menaruh `<style>` + `<script>` **setelah** `</div>` kartu (saudara, bukan induk). Skrip keluar lebih awal → seluruh penguncian tidak pernah berjalan | `nearestCard()` menelusuri elemen sebelumnya + cadangan "satu kartu dalam form" |
+| Tombol tetap hidup walau chip "Gagal" | Daftar tombol submit di-query **saat skrip berjalan**, padahal partial disisipkan **sebelum** tombol → array kosong | `submitButtons()` di-query ulang setiap kali `lock()` dipanggil |
+| Pengguna menjawab soal alternatif, tombol sempat terbuka lalu mati lagi | Callback `data-error-callback` Turnstile dipanggil berulang (error 110200) dan mengunci ulang | `hvFail`/`hvExpired` tidak menurunkan status bila pengguna sedang memakai jalur alternatif (`fallbackActive`) atau sudah terverifikasi |
+| `Uncaught TurnstileError: Error 110200` | **Konfigurasi Cloudflare**: hostname yang dipakai (mis. `127.0.0.1`, `localhost`, domain ngrok) belum terdaftar pada widget sitekey `0x4AAAAAAGaqhazrCknUtjrV` | Daftarkan di dashboard Cloudflare → Turnstile → widget → *Hostnames*, atau kosongkan `TURNSTILE_SITE_KEY`/`TURNSTILE_SECRET_KEY` agar sistem otomatis memakai captcha mandiri |
+| CSP report-only tidak memuat domain Cloudflare | `config/security.php` hanya mengizinkan Midtrans di `script-src`/`frame-src` | `https://challenges.cloudflare.com` ditambahkan ke `script-src`, `frame-src` (aman saat CSP mulai ditegakkan) |
+
+Bukti uji end-to-end (bukan asumsi): setelah perbaikan, mengisi soal alternatif
+membuat chip menjadi `Terverifikasi` dan tombol aktif; submit menghasilkan
+`POST /admin/login → 302` dengan pesan "Email atau password salah", artinya
+HumanVerificationGate meloloskan verifikasi alternatif dan menolak kredensial —
+bukan menolak captcha.
+
+Konsekuensi operasional: selama hostname belum didaftarkan di Cloudflare,
+pengguna tetap bisa masuk lewat soal alternatif (jalur fallback otomatis
+terbuka setelah ±8 detik atau saat Turnstile melempar error). Widget Cloudflare
+sendiri tidak akan tampil sampai hostname diperbaiki.
+
+## 3b. Mengapa tombol sempat tetap aktif (perbaikan 2026-12-13, lanjutan)
+
+Penguncian sebelumnya **hanya** dilakukan oleh JavaScript. Bila skrip tidak
+menemukan kartu/form (mis. struktur markup berubah) atau halaman disajikan
+tanpa menjalankan skrip, tombol tetap aktif — dan itulah yang terlihat oleh
+pengguna.
+
+Sekarang keadaan aman adalah keadaan **default HTML**, bukan hasil skrip:
+
+| Lapisan | Fungsi |
+| --- | --- |
+| Server (Blade) | `<button type="submit" disabled data-hv-locked>` pada keenam form ber-Turnstile |
+| `lock(true)` | Menambah `aria-disabled` + `hv-disabled`, menjaga `data-hv-locked` |
+| `lock(false)` | Hanya membuka tombol yang punya `data-hv-locked` (tidak menyentuh tombol yang dimatikan kode lain) |
+| Skrip kunci perangkat (login) | Melewati tombol ber-`data-hv-locked` saat hitungan selesai + memicu `petheal:hv-relock` |
+| `<noscript>` | Memberi tahu pengguna bahwa verifikasi membutuhkan JavaScript |
+
+Diuji di Chrome headless (setelah mengosongkan cache view):
+
+| Halaman | Sebelum verifikasi | Sesudah soal alternatif dijawab |
+| --- | --- | --- |
+| `/admin/login` | `disabled=true`, `data-hv-locked`, chip "Gagal" (Cloudflare 110200) | `disabled=false`, chip "Terverifikasi", submit → `POST 302` |
+| `/admin/forgot-password` | `disabled=true`, `data-hv-locked` | (jalur sama, satu komponen) |
+| `/admin/register` (step 2) | `disabled=true`, `data-hv-locked`, skrip aktif (1 callback, 1 kartu) | (jalur sama) |
+
+Test penjaga: `TurnstileHardeningTest` (13 test) — termasuk
+`test_every_turnstile_form_ships_a_server_disabled_submit_button` yang membaca
+keenam berkas Blade, sehingga form aktivasi staf/dokter/pasien (yang butuh token
+di database) tetap terjaga tanpa membuat data palsu.

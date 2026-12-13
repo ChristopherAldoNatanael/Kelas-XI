@@ -60,7 +60,7 @@
 
         @include('partials.human-verification', ['purpose' => 'patient_activate'])
 
-        <button type="submit" class="btn">Aktifkan akun saya</button>
+        <button type="submit" class="btn" disabled data-hv-locked>Aktifkan akun saya</button>
     </form>
 
     <div class="foot-links">

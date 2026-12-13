@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DoctorController;
 use App\Http\Controllers\Admin\MedicalRecordController;
 use App\Http\Controllers\Admin\MedicineController;
+use App\Http\Controllers\Admin\MedicineSearchController;
 use App\Http\Controllers\Admin\MedicineStockController;
 use App\Http\Controllers\Admin\MonthlyReportController;
 use App\Http\Controllers\Admin\NotificationCenterController;
@@ -47,6 +48,7 @@ use App\Http\Controllers\Doctor\DoctorProfileController;
 use App\Http\Controllers\Doctor\DoctorQueueController;
 use App\Http\Controllers\Doctor\DoctorScheduleController;
 use App\Http\Controllers\Doctor\DoctorServiceRequestController;
+use App\Http\Controllers\Doctor\MedicineSearchController as DoctorMedicineSearchController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PatientActivationController;
 use App\Http\Controllers\PublicClinicController;
@@ -383,6 +385,10 @@ Route::middleware(['admin.auth'])->prefix('admin')->name('admin.')->group(functi
     Route::post('/services/import', [ServiceController::class, 'import'])->name('services.import');
     Route::resource('services', ServiceController::class)->except(['show']);
 
+    // Combobox resep: pencarian obat per klinik (maks 50 baris per permintaan).
+    // Harus SEBELUM resource `medicines` supaya tidak dicocokkan sebagai {id}.
+    Route::get('/medicines/search', MedicineSearchController::class)->name('medicines.search');
+
     // Stok obat. Rute aksi khusus didaftarkan SEBELUM resource supaya
     // `/medicines/{id}/stock-in` tidak tertangkap sebagai {medicine} biasa.
     Route::get('/medicines/template/csv', [MedicineController::class, 'downloadTemplateCsv'])->name('medicines.template.csv');
@@ -550,6 +556,9 @@ Route::prefix('doctor')->name('doctor.')->group(function () {
         Route::post('/queue/{id}/check-in', [DoctorQueueController::class, 'checkIn'])->name('queue.check-in');
 
         // Percakapan pemilik. Stream SSE memakai sesi dokter yang sama.
+        // `unread-count` didaftarkan sebelum `/chats/{id}` (yang dibatasi
+        // whereNumber) supaya lencana sidebar punya endpoint JSON stabil.
+        Route::get('/chats/unread-count', [DoctorChatController::class, 'unreadTotal'])->name('chats.unread');
         Route::get('/chats', [DoctorChatController::class, 'index'])->name('chats.index');
         Route::get('/chats/{id}', [DoctorChatController::class, 'show'])->whereNumber('id')->name('chats.show');
         Route::post('/chats/{id}/messages', [DoctorChatController::class, 'send'])->whereNumber('id')->name('chats.messages');
@@ -568,6 +577,9 @@ Route::prefix('doctor')->name('doctor.')->group(function () {
         Route::post('/bookings/{id}/complete', [DoctorBookingController::class, 'complete'])->name('bookings.complete');
         Route::post('/bookings/{id}/cancel', [DoctorBookingController::class, 'cancel'])->name('bookings.cancel');
         Route::post('/bookings/{id}/chat', [DoctorBookingController::class, 'chat'])->name('bookings.chat');
+
+        // Pencarian obat untuk combobox resep (dibatasi klinik dokter ini).
+        Route::get('/medicines/search', DoctorMedicineSearchController::class)->name('medicines.search');
 
         Route::get('/medical-records', [DoctorMedicalRecordController::class, 'index'])->name('medical-records.index');
         Route::get('/medical-records/create/{bookingId}', [DoctorMedicalRecordController::class, 'create'])->name('medical-records.create');

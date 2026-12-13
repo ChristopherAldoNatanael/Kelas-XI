@@ -20,7 +20,7 @@ abstract class DoctorPortalController extends Controller
         $user = Auth::user();
         $doctor = $user?->doctor;
 
-        abort_unless($doctor, 403, 'Profil dokter tidak ditemukan untuk akun ini.');
+        abort_unless($doctor instanceof Doctor, 403, 'Profil dokter tidak ditemukan untuk akun ini.');
 
         // Sabuk pengaman kedua: akun dan profil praktik wajib berada di klinik
         // yang sama. Middleware `doctor.auth` sudah memeriksa ini, tetapi

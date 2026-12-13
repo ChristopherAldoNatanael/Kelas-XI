@@ -244,7 +244,7 @@ class MedicalRecordController extends Controller
                     ? Rule::exists('medicines', 'id')->where('clinic_id', $clinicId)
                     : 'integer',
             ],
-            'prescription.*.quantity' => 'nullable|numeric|min:0',
+            'prescription.*.quantity' => 'nullable|numeric|min:0|max:100000',
             'prescription.*.dose' => 'nullable|string|max:100',
             'prescription.*.route' => 'nullable|string|max:50',
             'prescription.*.frequency' => 'nullable|string|max:50',

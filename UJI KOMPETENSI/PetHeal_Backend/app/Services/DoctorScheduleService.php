@@ -157,6 +157,9 @@ class DoctorScheduleService
         }
 
         $dayName = strtolower(Carbon::parse($date)->format('l'));
+        // Data lama di database bisa berupa string CSV walaupun cast model
+        // menyatakan array; penanganan lama dipertahankan apa adanya.
+        /** @var mixed $rawDays */
         $rawDays = $clinic->operating_days;
 
         if (is_string($rawDays)) {
