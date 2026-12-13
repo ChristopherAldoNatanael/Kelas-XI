@@ -393,6 +393,33 @@
         @apply mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400;
     }
 
+    /* Checkbox admin.
+       Kontrol asli dirender berbeda-beda antar peramban/sistem operasi (di
+       Chrome headless bisa tampak seperti kotak gelap). Bentuknya disamakan
+       manual supaya tanda centang selalu terbaca jelas di semua perangkat,
+       termasuk saat dicetak. */
+    .admin-checkbox {
+        @apply h-4 w-4 flex-shrink-0 cursor-pointer appearance-none rounded border border-slate-300 bg-white bg-center bg-no-repeat align-middle transition;
+        background-size: 0.75rem 0.75rem;
+    }
+
+    .admin-checkbox:checked {
+        @apply border-emerald-600 bg-emerald-600;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%23fff'%3E%3Cpath d='M6.3 11.4 3 8.1l1.2-1.2 2.1 2.1 4.5-4.5L12 5.7z'/%3E%3C/svg%3E");
+    }
+
+    .admin-checkbox:focus-visible {
+        @apply outline-none ring-2 ring-emerald-500/40 ring-offset-1 ring-offset-white dark:ring-offset-slate-900;
+    }
+
+    .dark .admin-checkbox {
+        @apply border-slate-600 bg-slate-800;
+    }
+
+    .dark .admin-checkbox:checked {
+        @apply border-emerald-500 bg-emerald-500;
+    }
+
     .admin-btn-primary {
         @apply inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800;
     }

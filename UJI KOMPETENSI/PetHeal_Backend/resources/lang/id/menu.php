@@ -9,6 +9,17 @@ return [
     'overview' => 'Ringkasan',
     'administration' => 'Administrasi',
 
+    // Judul grup navigasi (bukan nama menu). Dipakai sidebar agar urutan menu
+    // terbaca per domain, dan ikut diterjemahkan saat bahasa diganti.
+    'section_overview' => 'Ringkasan',
+    'section_ops' => 'Operasional',
+    'section_clinical' => 'Klinis',
+    'section_finance' => 'Keuangan & Penjualan',
+    'section_access' => 'Klinik & Akses',
+    'section_catalog' => 'Data & Katalog Global',
+    'section_oversight' => 'Pengawasan Sistem',
+    'section_settings' => 'Pengaturan',
+
     // Sidebar menu items
     'patients' => 'Pasien',
     'queue' => 'Antrian',
@@ -25,6 +36,10 @@ return [
     'medical_records' => 'Rekam Medis',
     'payments' => 'Pembayaran',
     'clinics' => 'Klinik',
+    'super_admins' => 'Akun Super Admin',
+    'service_categories' => 'Kategori Layanan',
+    'monthly_report' => 'Laporan Bulanan',
+    'notification_templates' => 'Template Notifikasi',
     'clinic_profile' => 'Profil Klinik',
     'join_requests' => 'Permintaan Gabung',
     'audit_logs' => 'Log Audit',

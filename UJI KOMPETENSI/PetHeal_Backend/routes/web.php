@@ -34,6 +34,7 @@ use App\Http\Controllers\Admin\ServiceCategoryController;
 use App\Http\Controllers\Admin\ServiceController;
 use App\Http\Controllers\Admin\ServiceRequestController;
 use App\Http\Controllers\Admin\StaffController;
+use App\Http\Controllers\Admin\SuperAdminController;
 use App\Http\Controllers\Admin\SystemMonitoringController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\WalkInController;
@@ -213,6 +214,37 @@ Route::middleware(['admin.auth'])->prefix('admin')->name('admin.')->group(functi
     // PHASE 3 (F-02): notification templates are GLOBAL (AppSetting, no
     // clinic column) — any clinic admin could rewrite push copy for ALL
     // clinics. Restricted to super_admin like join-requests/clinics.
+    // Pengelolaan akun super admin (web). Lapisan keamanannya sengaja tidak
+    // memakai middleware `super_admin` biasa: RequireSuperAdminManagementAccess
+    // mengembalikan 404 untuk akun non-super_admin supaya keberadaan halaman
+    // ini tidak terungkap, lalu mewajibkan 2FA + langkah tambahan (sandi +
+    // TOTP) yang kedaluwarsa setiap SUPERADMIN_REAUTH_TTL menit.
+    Route::prefix('super-admins')->name('super-admins.')->group(function () {
+        // Halaman kunci: satu-satunya rute yang boleh diakses sebelum langkah
+        // tambahan diverifikasi.
+        Route::get('/unlock', [SuperAdminController::class, 'showUnlock'])
+            ->middleware('throttle:superadmin-unlock')
+            ->name('unlock');
+        Route::post('/unlock', [SuperAdminController::class, 'unlock'])
+            ->middleware('throttle:superadmin-unlock')
+            ->name('unlock.post');
+
+        Route::middleware(['superadmin.management', 'throttle:superadmin-management'])->group(function () {
+            Route::get('/', [SuperAdminController::class, 'index'])->name('index');
+            Route::post('/', [SuperAdminController::class, 'store'])->name('store');
+            Route::post('/lock', [SuperAdminController::class, 'lock'])->name('lock');
+            Route::post('/{user}/reset-password', [SuperAdminController::class, 'resetPassword'])
+                ->whereNumber('user')
+                ->name('reset-password');
+            Route::post('/{user}/reset-2fa', [SuperAdminController::class, 'resetTwoFactor'])
+                ->whereNumber('user')
+                ->name('reset-2fa');
+            Route::post('/{user}/toggle-disabled', [SuperAdminController::class, 'toggleDisabled'])
+                ->whereNumber('user')
+                ->name('toggle-disabled');
+        });
+    });
+
     Route::get('/notification-settings', [NotificationSettingsController::class, 'index'])->middleware('super_admin')->name('notification-settings.index');
     Route::put('/notification-settings', [NotificationSettingsController::class, 'update'])->middleware('super_admin')->name('notification-settings.update');
 

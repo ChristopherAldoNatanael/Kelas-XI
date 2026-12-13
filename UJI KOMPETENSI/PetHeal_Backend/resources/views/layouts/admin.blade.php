@@ -259,7 +259,10 @@
                 </div>
                 @else
                 @if($isSuperAdmin && !$clinic)
-                <p class="section-label sidebar-text px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400 mb-4 mt-2">{{ __('menu.super_admin') }}</p>
+                {{-- Mode ringkasan sistem: super admin belum memilih klinik, jadi
+                     hanya menu tingkat platform yang tampil (tanpa menu
+                     operasional klinik). --}}
+                <p class="section-label sidebar-text px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400 mb-2 mt-2">{{ __('menu.section_overview') }}</p>
                 <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl {{ request()->routeIs('admin.dashboard') ? 'active-nav-item' : 'font-medium' }} relative"
                    href="{{ route('admin.dashboard') }}" @if(request()->routeIs('admin.dashboard')) aria-current="page" @endif>
                     @if(request()->routeIs('admin.dashboard'))
@@ -269,7 +272,7 @@
                     <span class="sidebar-text text-sm">{{ __('menu.system_overview') }}</span>
                 </a>
                 @else
-                <p class="section-label sidebar-text px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400 mb-2 mt-4">Ikhtisar</p>
+                <p class="section-label sidebar-text px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400 mb-2 mt-4">{{ __('menu.section_overview') }}</p>
                 <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl {{ request()->routeIs('admin.dashboard') ? 'active-nav-item' : 'font-medium' }} relative"
                    href="{{ route('admin.dashboard') }}" @if(request()->routeIs('admin.dashboard')) aria-current="page" @endif>
                     @if(request()->routeIs('admin.dashboard'))
@@ -278,7 +281,7 @@
                     <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">grid_view</span>
                     <span class="sidebar-text text-sm">{{ __('menu.overview') }}</span>
                 </a>
-                <p class="section-label sidebar-text px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400 mb-2 mt-4">Operasional</p>
+                <p class="section-label sidebar-text px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400 mb-2 mt-4">{{ __('menu.section_ops') }}</p>
                 <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.queue.*') ? 'active-nav-item' : '' }} relative"
                    href="{{ route('admin.queue.index') }}" @if(request()->routeIs('admin.queue.*')) aria-current="page" @endif>
                     @if(request()->routeIs('admin.queue.*'))
@@ -395,7 +398,7 @@
                         </a>
                     </div>
                 </div>
-                <p class="section-label sidebar-text px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400 mb-2 mt-4">Klinis</p>
+                <p class="section-label sidebar-text px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400 mb-2 mt-4">{{ __('menu.section_clinical') }}</p>
                 <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.medical-records.*') ? 'active-nav-item' : '' }} relative"
                    href="{{ route('admin.medical-records.index') }}" @if(request()->routeIs('admin.medical-records.*')) aria-current="page" @endif>
                     @if(request()->routeIs('admin.medical-records.*'))
@@ -432,7 +435,7 @@
                     <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">reviews</span>
                     <span class="sidebar-text">Ulasan Pasien</span>
                 </a>
-                <p class="section-label sidebar-text px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400 mb-2 mt-4">Keuangan &amp; Penjualan</p>
+                <p class="section-label sidebar-text px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400 mb-2 mt-4">{{ __('menu.section_finance') }}</p>
                 <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.payments.*') ? 'active-nav-item' : '' }} relative"
                    href="{{ route('admin.payments.index') }}" @if(request()->routeIs('admin.payments.*')) aria-current="page" @endif>
                     @if(request()->routeIs('admin.payments.*'))
@@ -444,8 +447,15 @@
                 @endif
 
                 {{-- Pet Shop: domain penjualan produk, terpisah dari layanan
-                     medis & stok obat. Satu parent agar navigasi tetap ringkas. --}}
+                     medis & stok obat. Satu parent agar navigasi tetap ringkas.
+
+                     Super admin yang masih berada di ringkasan sistem (belum
+                     memilih klinik) tidak melihat grup ini: seluruh isinya data
+                     operasional per klinik. Konfigurasi globalnya (Kategori
+                     Produk, Merchant Klinik) pindah ke grup "Data & Katalog
+                     Global" di bawah. --}}
                 @php($petShopActive = request()->routeIs('admin.pet-shop.*'))
+                @unless($isSuperAdmin && !$clinic)
                 <div class="sidebar-nav-group" data-nav-group>
                     <button type="button"
                             class="nav-link flex w-full items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ $petShopActive ? 'active-nav-item' : '' }} relative"
@@ -485,24 +495,26 @@
                            @if(request()->routeIs('admin.pet-shop.sales.*')) aria-current="page" @endif>
                             {{ __('menu.pet_shop_sales') }}
                         </a>
-                        @if($isSuperAdmin)
-                            <a href="{{ route('admin.pet-shop.categories.index') }}"
-                               class="sidebar-sublink {{ request()->routeIs('admin.pet-shop.categories.*') ? 'is-active' : '' }}"
-                               @if(request()->routeIs('admin.pet-shop.categories.*')) aria-current="page" @endif>
-                                {{ __('menu.pet_shop_categories') }}
-                            </a>
-                            <a href="{{ route('admin.pet-shop.merchants.index') }}"
-                               class="sidebar-sublink {{ request()->routeIs('admin.pet-shop.merchants.*') ? 'is-active' : '' }}"
-                               @if(request()->routeIs('admin.pet-shop.merchants.*')) aria-current="page" @endif>
-                                {{ __('menu.pet_shop_merchants') }}
-                            </a>
-                        @endif
                     </div>
                 </div>
+                @endunless
 
-                <div class="pt-8">
-                    <p class="section-label sidebar-text px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400 mb-4">{{ __('menu.administration') }}</p>
+                {{-- ── Grup menu platform / administrasi ───────────────────────────
+                     Sebelumnya semua menu super admin (klinik, katalog, audit,
+                     monitoring, setelan) berdesakan dalam satu label
+                     "Administrasi" berisi 11 tautan. Sekarang dipecah per domain
+                     dan diurutkan dari yang paling sering dipakai:
+
+                       Klinik & Akses  → Klinik, Permintaan Gabung, Akun Super Admin
+                       Data & Katalog  → Kategori Layanan, Katalog Bank, Rekening Refund
+                       Pengawasan      → System Monitoring, Log Audit
+                       Pengaturan      → Pengaturan Pembayaran, Pengaturan, Template Notifikasi
+
+                     clinic_admin/admin tetap memakai grup Administrasi (Log Audit,
+                     Laporan Bulanan) tanpa menu platform. --}}
+                <div class="pt-6 space-y-1">
                     @if($isSuperAdmin)
+                    <p class="section-label sidebar-text px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400 mb-2">{{ __('menu.section_access') }}</p>
                     <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.clinics.*') ? 'active-nav-item' : '' }} relative"
                        href="{{ route('admin.clinics.index') }}" @if(request()->routeIs('admin.clinics.*')) aria-current="page" @endif>
                         @if(request()->routeIs('admin.clinics.*'))
@@ -519,23 +531,34 @@
                         <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">person_add</span>
                         <span class="sidebar-text">{{ __('menu.join_requests') }}</span>
                     </a>
-                    {{-- System Monitoring juga tersedia saat super_admin sedang
-                         berada dalam konteks klinik (menu Administrasi). --}}
-                    <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.system-monitoring.*') ? 'active-nav-item' : '' }} relative"
-                       href="{{ route('admin.system-monitoring.index') }}" @if(request()->routeIs('admin.system-monitoring.*')) aria-current="page" @endif>
-                        @if(request()->routeIs('admin.system-monitoring.*'))
+                    {{-- Pengelolaan akun super admin: halaman paling sensitif,
+                         jadi rutenya dijaga middleware tersendiri (2FA + sandi
+                         ulang) dan hanya muncul untuk super_admin. --}}
+                    <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.super-admins.*') ? 'active-nav-item' : '' }} relative"
+                       href="{{ route('admin.super-admins.index') }}" @if(request()->routeIs('admin.super-admins.*')) aria-current="page" @endif>
+                        @if(request()->routeIs('admin.super-admins.*'))
                         <div class="active-indicator" aria-hidden="true"></div>
                         @endif
-                        <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">monitoring</span>
-                        <span class="sidebar-text">{{ __('menu.system_monitoring') }}</span>
+                        <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">shield_person</span>
+                        <span class="sidebar-text">{{ __('menu.super_admins') }}</span>
                     </a>
+                    {{-- Katalog global: master data yang dipakai semua klinik. --}}
+                    <p class="section-label sidebar-text px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400 mb-2 mt-5">{{ __('menu.section_catalog') }}</p>
                     <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.service-categories.*') ? 'active-nav-item' : '' }} relative"
                        href="{{ route('admin.service-categories.index') }}" @if(request()->routeIs('admin.service-categories.*')) aria-current="page" @endif>
                         @if(request()->routeIs('admin.service-categories.*'))
                         <div class="active-indicator" aria-hidden="true"></div>
                         @endif
                         <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">category</span>
-                        <span class="sidebar-text">{{ __('clinics.service_categories') }}</span>
+                        <span class="sidebar-text">{{ __('menu.service_categories') }}</span>
+                    </a>
+                    <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.pet-shop.categories.*') ? 'active-nav-item' : '' }} relative"
+                       href="{{ route('admin.pet-shop.categories.index') }}" @if(request()->routeIs('admin.pet-shop.categories.*')) aria-current="page" @endif>
+                        @if(request()->routeIs('admin.pet-shop.categories.*'))
+                        <div class="active-indicator" aria-hidden="true"></div>
+                        @endif
+                        <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">sell</span>
+                        <span class="sidebar-text">{{ __('menu.pet_shop_categories') }}</span>
                     </a>
                     <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.banks.*') ? 'active-nav-item' : '' }} relative"
                        href="{{ route('admin.banks.index') }}" @if(request()->routeIs('admin.banks.*')) aria-current="page" @endif>
@@ -545,6 +568,14 @@
                         <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">account_balance</span>
                         <span class="sidebar-text">{{ __('menu.bank_catalog') }}</span>
                     </a>
+                    <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.pet-shop.merchants.*') ? 'active-nav-item' : '' }} relative"
+                       href="{{ route('admin.pet-shop.merchants.index') }}" @if(request()->routeIs('admin.pet-shop.merchants.*')) aria-current="page" @endif>
+                        @if(request()->routeIs('admin.pet-shop.merchants.*'))
+                        <div class="active-indicator" aria-hidden="true"></div>
+                        @endif
+                        <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">storefront</span>
+                        <span class="sidebar-text">{{ __('menu.pet_shop_merchants') }}</span>
+                    </a>
                     <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.refund-accounts.*') ? 'active-nav-item' : '' }} relative"
                        href="{{ route('admin.refund-accounts.index') }}" @if(request()->routeIs('admin.refund-accounts.*')) aria-current="page" @endif>
                         @if(request()->routeIs('admin.refund-accounts.*'))
@@ -553,7 +584,30 @@
                         <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">receipt_long</span>
                         <span class="sidebar-text">{{ __('menu.refund_accounts') }}</span>
                     </a>
-                    @endif
+
+                    {{-- Pengawasan: kesehatan sistem + jejak audit (juga tersedia
+                         saat super_admin berada dalam konteks klinik). --}}
+                    <p class="section-label sidebar-text px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400 mb-2 mt-5">{{ __('menu.section_oversight') }}</p>
+                    <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.system-monitoring.*') ? 'active-nav-item' : '' }} relative"
+                       href="{{ route('admin.system-monitoring.index') }}" @if(request()->routeIs('admin.system-monitoring.*')) aria-current="page" @endif>
+                        @if(request()->routeIs('admin.system-monitoring.*'))
+                        <div class="active-indicator" aria-hidden="true"></div>
+                        @endif
+                        <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">monitoring</span>
+                        <span class="sidebar-text">{{ __('menu.system_monitoring') }}</span>
+                    </a>
+                    <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.audit-logs') ? 'active-nav-item' : '' }} relative"
+                       href="{{ route('admin.audit-logs') }}" @if(request()->routeIs('admin.audit-logs')) aria-current="page" @endif>
+                        @if(request()->routeIs('admin.audit-logs'))
+                        <div class="active-indicator" aria-hidden="true"></div>
+                        @endif
+                        <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">history</span>
+                        <span class="sidebar-text">{{ __('menu.audit_logs') }}</span>
+                    </a>
+
+                    @else
+                    {{-- Peran klinik: hanya jejak audit + laporan kliniknya sendiri. --}}
+                    <p class="section-label sidebar-text px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400 mb-2">{{ __('menu.administration') }}</p>
                     {{-- Profil klinik bukan halaman terpisah lagi: hidup sebagai
                          tab di Pengaturan supaya tidak ada dua halaman data klinik. --}}
                     <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.audit-logs') ? 'active-nav-item' : '' }} relative"
@@ -564,19 +618,18 @@
                         <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">history</span>
                         <span class="sidebar-text">{{ __('menu.audit_logs') }}</span>
                     </a>
-                    {{-- Laporan bulanan adalah laporan per klinik. Super admin yang
-                         sedang melihat ringkasan seluruh sistem tidak memerlukannya
-                         di sidebar; pindah ke klinik tetap bisa membuka lewat URL. --}}
-                    @unless($isSuperAdmin)
                     <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.reports.*') ? 'active-nav-item' : '' }} relative"
                        href="{{ route('admin.reports.monthly') }}" @if(request()->routeIs('admin.reports.*')) aria-current="page" @endif>
                         @if(request()->routeIs('admin.reports.*'))
                         <div class="active-indicator" aria-hidden="true"></div>
                         @endif
                         <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">summarize</span>
-                        <span class="sidebar-text">Laporan Bulanan</span>
+                        <span class="sidebar-text">{{ __('menu.monthly_report') }}</span>
                     </a>
-                    @endunless
+                    @endif
+
+                    {{-- Pengaturan akun & platform untuk semua peran. --}}
+                    <p class="section-label sidebar-text px-3 text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400 mb-2 mt-5">{{ __('menu.section_settings') }}</p>
                     <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.payment-settings.*') ? 'active-nav-item' : '' }} relative"
                        href="{{ route('admin.payment-settings.index') }}" @if(request()->routeIs('admin.payment-settings.*')) aria-current="page" @endif>
                         @if(request()->routeIs('admin.payment-settings.*'))
@@ -593,7 +646,8 @@
                         <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">settings</span>
                         <span class="sidebar-text">{{ __('menu.settings') }}</span>
                     </a>
-                    {{-- Notification templates are global + super_admin-only; keep the link out of clinic admin sight. --}}
+                    {{-- Template notifikasi bersifat global + khusus super admin;
+                         tautannya dijauhkan dari pandangan admin klinik. --}}
                     @if($isSuperAdmin)
                     <a class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium {{ request()->routeIs('admin.notification-settings.*') ? 'active-nav-item' : '' }} relative"
                        href="{{ route('admin.notification-settings.index') }}" @if(request()->routeIs('admin.notification-settings.*')) aria-current="page" @endif>
@@ -601,16 +655,21 @@
                         <div class="active-indicator" aria-hidden="true"></div>
                         @endif
                         <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">notifications_active</span>
-                        <span class="sidebar-text">{{ __('menu.notifications') }}</span>
+                        <span class="sidebar-text">{{ __('menu.notification_templates') }}</span>
                     </a>
                     @endif
-                    <form method="POST" action="{{ route('admin.logout') }}">
-                        @csrf
-                        <button type="submit" class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium w-full text-left">
-                            <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">logout</span>
-                            <span class="sidebar-text">{{ __('menu.logout') }}</span>
-                        </button>
-                    </form>
+
+                    {{-- Keluar bukan bagian dari grup Pengaturan: dipisah garis supaya
+                         terbaca sebagai aksi keluar, bukan menu setelan. --}}
+                    <div class="mt-4 border-t border-white/10 pt-3">
+                        <form method="POST" action="{{ route('admin.logout') }}">
+                            @csrf
+                            <button type="submit" class="nav-link flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium w-full text-left">
+                                <span class="material-symbols-outlined text-[20px] flex-shrink-0" aria-hidden="true">logout</span>
+                                <span class="sidebar-text">{{ __('menu.logout') }}</span>
+                            </button>
+                        </form>
+                    </div>
                 </div>
                 @endif
             </nav>

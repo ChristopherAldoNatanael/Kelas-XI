@@ -41,7 +41,34 @@ Role yang dipakai:
       **kembalikan ke aktif setelah uji**
 - [ ] clinic_admin membuka URL yang sama → **403**
 
-### A-3. `/admin/bookings/{id}` — kotak rekening refund (paling penting)
+### A-3. `/admin/super-admins` (baru, super_admin) — pengelolaan akun super admin
+Dokumentasi keamanan lengkap: `PetHeal_Backend/docs/SUPER_ADMIN_MANAGEMENT.md`.
+Prasyarat: super_admin sudah punya 2FA aktif (authenticator di ponsel).
+
+- [ ] Sidebar **Administrasi → Akun Super Admin** hanya tampil untuk super_admin
+- [ ] Buka halaman → **terkunci**: diarahkan ke `/admin/super-admins/unlock`
+- [ ] Isi sandi benar + kode 6 digit **salah** → pesan "Sandi atau kode 2FA tidak cocok" +
+      sisa percobaan berkurang, halaman tetap terkunci, baris baru muncul di `/admin/audit-logs`
+- [ ] Isi sandi + kode **benar** → halaman terbuka, muncul badge sisa menit sesi sensitif
+- [ ] Kartu statistik tampil (Total / Aktif / Belum 2FA / Nonaktif) dan tabel akun super admin
+- [ ] Tambah super admin (nama + email + centang pernyataan) → muncul kartu hijau
+      **sandi sementara sekali tampil** + tombol Salin; tutup/refresh halaman → sandi hilang
+- [ ] Login dengan akun baru itu → langsung ke halaman **setup 2FA**, lalu dipaksa
+      ganti sandi (bukan langsung masuk dasbor)
+- [ ] Baris akun lain → **Kelola**: reset sandi / reset 2FA / nonaktifkan. Ketiga form
+      menolak bila email target **tidak diketik ulang sama persis**
+- [ ] Nonaktifkan akun target → status jadi **Nonaktif**, akun itu tidak bisa login,
+      sesinya keluar; aktifkan kembali → bisa login lagi
+- [ ] Baris **akun Anda sendiri** tidak menampilkan form aksi (hanya teks pengarahan)
+- [ ] Klik **Kunci sekarang** → kembali ke halaman kunci
+- [ ] Login sebagai **clinic_admin**, buka `/admin/super-admins` → **404** (bukan 403, bukan tampil)
+- [ ] Cek Log Audit: ada `super_admin.management.unlocked`, `super_admin.account.create`,
+      `super_admin.account.disabled` dengan IP + user agent
+- [ ] Cek `PetHeal_Backend/storage/logs/security-*.log` → kejadian yang sama tercatat
+- [ ] Tunggu 15 menit (atau set `SUPERADMIN_REAUTH_TTL=1` + `php artisan config:clear`)
+      → halaman terkunci otomatis
+
+### A-4. `/admin/bookings/{id}` — kotak rekening refund (paling penting)
 Prasyarat: booking berstatus **cancelled** dengan **paid_amount > 0**, dan pemiliknya
 punya rekening refund. Data lokal sekarang belum punya kombinasi itu — lihat bagian C.
 
@@ -56,13 +83,13 @@ punya rekening refund. Data lokal sekarang belum punya kombinasi itu — lihat b
 - [ ] Buka booking milik pemilik tanpa rekening → bagian rekening tidak tampil, tapi blok
       kontak WhatsApp tetap ada
 
-### A-4. `/privasi` (publik)
+### A-5. `/privasi` (publik)
 - [ ] Buka tanpa login → bagian **1. Data yang dikumpulkan** memuat butir
       "Rekening pengembalian dana (opsional)…"
 - [ ] Bagian **2** memuat butir pengembalian dana, bagian **3** menjelaskan staf klinik hanya
       membuka nomor lewat tindakan sengaja + audit, bagian **4** menyebut rekening ikut terhapus
 
-### A-5. Layout admin (menu + command palette)
+### A-6. Layout admin (menu + command palette)
 - [ ] Sidebar super_admin menampilkan 2 menu baru; clinic_admin **tidak** melihatnya
 - [ ] `Ctrl+K` / `Cmd+K` → command palette terbuka dan bisa mencari booking (regresi
       dari perubahan JSON di layout)

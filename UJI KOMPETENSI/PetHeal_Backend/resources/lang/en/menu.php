@@ -9,6 +9,17 @@ return [
     'overview' => 'Overview',
     'administration' => 'Administration',
 
+    // Sidebar group headings (not menu item names). They keep the menu order
+    // readable per domain and are translated when the language changes.
+    'section_overview' => 'Overview',
+    'section_ops' => 'Operations',
+    'section_clinical' => 'Clinical',
+    'section_finance' => 'Finance & Sales',
+    'section_access' => 'Clinics & Access',
+    'section_catalog' => 'Global Data & Catalog',
+    'section_oversight' => 'System Oversight',
+    'section_settings' => 'Settings',
+
     // Sidebar menu items
     'patients' => 'Patients',
     'queue' => 'Queue',
@@ -25,6 +36,10 @@ return [
     'medical_records' => 'Medical Records',
     'payments' => 'Payments',
     'clinics' => 'Clinics',
+    'super_admins' => 'Super Admin Accounts',
+    'service_categories' => 'Service Categories',
+    'monthly_report' => 'Monthly Report',
+    'notification_templates' => 'Notification Templates',
     'clinic_profile' => 'Clinic Profile',
     'join_requests' => 'Join Requests',
     'audit_logs' => 'Audit Logs',

@@ -236,6 +236,29 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(6)->by('admin-sensitive|'.($request->user()?->id ?: $request->ip()));
         });
 
+        // Pengelolaan akun super admin. Dua lapis:
+        //  - `management` membatasi seluruh aksi di halaman (termasuk GET) per
+        //    akun, supaya sesi yang dicuri tidak bisa dipakai membanjiri sistem.
+        //  - `unlock` jauh lebih ketat karena di situlah sandi + kode TOTP
+        //    ditebak. Batas harian mencegah tebakan pelan-pelan (low-and-slow).
+        RateLimiter::for('superadmin-management', function (Request $request) {
+            $key = 'superadmin-mgmt|'.($request->user()?->id ?: $request->ip());
+
+            return [
+                Limit::perMinute(40)->by($key),
+                Limit::perDay(800)->by($key),
+            ];
+        });
+
+        RateLimiter::for('superadmin-unlock', function (Request $request) {
+            $key = 'superadmin-unlock|'.($request->user()?->id ?: $request->ip());
+
+            return [
+                Limit::perMinute(5)->by($key),
+                Limit::perDay(30)->by($key),
+            ];
+        });
+
         RateLimiter::for('payment', function (Request $request) {
             return Limit::perMinute(10)->by($request->user()?->id ?: $request->ip());
         });

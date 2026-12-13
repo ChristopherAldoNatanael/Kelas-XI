@@ -77,6 +77,18 @@ return [
             'replace_placeholders' => true,
         ],
 
+        // Jejak peristiwa keamanan tingkat tinggi (pengelolaan akun super
+        // admin, perubahan 2FA, penolakan akses halaman sensitif). Dipisah dari
+        // laravel.log supaya bisa dikirim ke monitoring tanpa menenggelamkan
+        // log aplikasi, dan disimpan lebih lama (90 hari) untuk investigasi.
+        'security' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/security.log'),
+            'level' => env('LOG_LEVEL', 'info'),
+            'days' => (int) env('LOG_SECURITY_DAYS', 90),
+            'replace_placeholders' => true,
+        ],
+
         'slack' => [
             'driver' => 'slack',
             'url' => env('LOG_SLACK_WEBHOOK_URL'),

@@ -6,6 +6,7 @@ use App\Http\Middleware\CacheStaticAssets;
 use App\Http\Middleware\CompressResponse;
 use App\Http\Middleware\DoctorAuth;
 use App\Http\Middleware\EnsureSuperAdmin;
+use App\Http\Middleware\RequireSuperAdminManagementAccess;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\UseRequestAssetOrigin;
@@ -59,6 +60,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin.auth' => AdminAuth::class,
             'doctor.auth' => DoctorAuth::class,
             'super_admin' => EnsureSuperAdmin::class,
+            'superadmin.management' => RequireSuperAdminManagementAccess::class,
         ]);
 
         // Add locale middleware to web group
